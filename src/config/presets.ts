@@ -153,10 +153,10 @@ export const PRESETS = [
     description: 'A driven analog-style delay with modulation, filtering, and soft clipping in the feedback loop.',
     nodes: [
       { id: 'in', type: 'audioIn', position: { x: 50, y: 200 }, data: { ...NODE_TYPES.audioIn } },
-      { id: 'mix', type: 'mixer', position: { x: 250, y: 200 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 1.0, min: 0, max: 2, step: 0.01, label: 'Dry' }, gain2: { value: 0.8, min: 0, max: 2, step: 0.01, label: 'FB' } } } },
+      { id: 'mix', type: 'mixer', position: { x: 250, y: 200 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 1.0, min: 0, max: 2, step: 0.01, label: 'Dry' }, gain2: { value: 0.55, min: 0, max: 2, step: 0.01, label: 'FB' } } } },
       { id: 'lpf', type: 'lpf', position: { x: 450, y: 350 }, data: { ...NODE_TYPES.lpf, params: { ...NODE_TYPES.lpf.params, cutoff: { value: 2000, min: 20, max: 20000, step: 10, label: 'Tone' } } } },
       { id: 'lfo', type: 'lfo', position: { x: 450, y: 450 }, data: { ...NODE_TYPES.lfo, params: { ...NODE_TYPES.lfo.params, rate: { value: 0.5, min: 0.01, max: 20, step: 0.01, label: 'Wow Rate' }, depth: { value: 0.03, min: 0, max: 1, step: 0.01, label: 'Wow Dpth' } } } },
-      { id: 'delay', type: 'modDelay', position: { x: 650, y: 350 }, data: { ...NODE_TYPES.modDelay, params: { ...NODE_TYPES.modDelay.params, delayMs: { value: 400, min: 1, max: 2000, step: 1, label: 'Time' } } } },
+      { id: 'delay', type: 'modDelay', position: { x: 650, y: 350 }, data: { ...NODE_TYPES.modDelay, params: { ...NODE_TYPES.modDelay.params, delayMs: { value: 400, min: 1, max: 2000, step: 1, label: 'Time' }, feedback: { value: 0.0, min: -0.99, max: 0.99, step: 0.01, label: 'Int FB' } } } },
       { id: 'clamp', type: 'clamp', position: { x: 850, y: 350 }, data: { ...NODE_TYPES.clamp, params: { ...NODE_TYPES.clamp.params, mode: { value: 1, min: 0, max: 2, step: 1, label: 'Mode' }, threshold: { value: 0.5, min: 0.01, max: 2.0, step: 0.01, label: 'Threshold' }, drive: { value: 1.5, min: 0.1, max: 10.0, step: 0.1, label: 'Drive' } } } },
       { id: 'outMix', type: 'mixer', position: { x: 1050, y: 200 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 1.0, min: 0, max: 2, step: 0.01, label: 'Dry' }, gain2: { value: 0.5, min: 0, max: 2, step: 0.01, label: 'Wet' } } } },
       { id: 'out', type: 'audioOut', position: { x: 1250, y: 200 }, data: { ...NODE_TYPES.audioOut } }
@@ -179,13 +179,13 @@ export const PRESETS = [
     description: 'Ethereal reverb with an octave pitch shifter enclosed inside a feedback loop.',
     nodes: [
       { id: 'in', type: 'audioIn', position: { x: 50, y: 250 }, data: { ...NODE_TYPES.audioIn } },
-      { id: 'in-mix', type: 'mixer', position: { x: 250, y: 250 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params } } },
+      { id: 'in-mix', type: 'mixer', position: { x: 250, y: 250 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 0.45, min: 0, max: 2, step: 0.01, label: 'Input' } } } },
       { id: 'd1', type: 'delay', position: { x: 450, y: 50 }, data: { ...NODE_TYPES.delay, params: { ...NODE_TYPES.delay.params, delayMs: { value: 67.0, min: 1, max: 2000, step: 0.1, label: 'Time' } } } },
       { id: 'd2', type: 'delay', position: { x: 450, y: 150 }, data: { ...NODE_TYPES.delay, params: { ...NODE_TYPES.delay.params, delayMs: { value: 71.0, min: 1, max: 2000, step: 0.1, label: 'Time' } } } },
       { id: 'd3', type: 'delay', position: { x: 450, y: 250 }, data: { ...NODE_TYPES.delay, params: { ...NODE_TYPES.delay.params, delayMs: { value: 73.0, min: 1, max: 2000, step: 0.1, label: 'Time' } } } },
       { id: 'pitch', type: 'pitchShift', position: { x: 450, y: 400 }, data: { ...NODE_TYPES.pitchShift, params: { ...NODE_TYPES.pitchShift.params, semitones: { value: 12.0, min: -24, max: 24, step: 0.1, label: 'Pitch' } } } },
-      { id: 'fdn', type: 'fdn4', position: { x: 700, y: 200 }, data: { ...NODE_TYPES.fdn4, params: { ...NODE_TYPES.fdn4.params, decay: { value: 0.7, min: 0.01, max: 1.0, step: 0.01, label: 'Decay' } } } },
-      { id: 'out-mix', type: 'mixer', position: { x: 950, y: 250 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params } } },
+      { id: 'fdn', type: 'fdn4', position: { x: 700, y: 200 }, data: { ...NODE_TYPES.fdn4, params: { ...NODE_TYPES.fdn4.params, decay: { value: 0.85, min: 0.01, max: 1.0, step: 0.01, label: 'Decay' } } } },
+      { id: 'out-mix', type: 'mixer', position: { x: 950, y: 250 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 0.8, min: 0, max: 2, step: 0.01, label: 'Dry' }, gain2: { value: 0.45, min: 0, max: 2, step: 0.01, label: 'Wet 1' }, gain3: { value: 0.45, min: 0, max: 2, step: 0.01, label: 'Wet 2' }, gain4: { value: 0.45, min: 0, max: 2, step: 0.01, label: 'Shimmer' } } } },
       { id: 'out', type: 'audioOut', position: { x: 1150, y: 250 }, data: { ...NODE_TYPES.audioOut } }
     ],
     edges: [
@@ -199,11 +199,13 @@ export const PRESETS = [
       { id: 'e-d2-f', source: 'd2', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-2' },
       { id: 'e-d3-f', source: 'd3', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-3' },
       { id: 'e-pitch-f', source: 'pitch', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-4' },
-      { id: 'e-f-m1', source: 'fdn', target: 'in-mix', sourceHandle: 'out-1', targetHandle: 'in-2' },
-      { id: 'e-f-m2', source: 'fdn', target: 'in-mix', sourceHandle: 'out-2', targetHandle: 'in-3' },
+      { id: 'e-f-d1', source: 'fdn', target: 'd1', sourceHandle: 'out-1', targetHandle: 'in-1' },
+      { id: 'e-f-d2', source: 'fdn', target: 'd2', sourceHandle: 'out-2', targetHandle: 'in-1' },
+      { id: 'e-f-d3', source: 'fdn', target: 'd3', sourceHandle: 'out-3', targetHandle: 'in-1' },
+      { id: 'e-f-pitch', source: 'fdn', target: 'pitch', sourceHandle: 'out-4', targetHandle: 'in' },
       { id: 'e-f-o1', source: 'fdn', target: 'out-mix', sourceHandle: 'out-1', targetHandle: 'in-2' },
       { id: 'e-f-o2', source: 'fdn', target: 'out-mix', sourceHandle: 'out-2', targetHandle: 'in-3' },
-      { id: 'e-f-o3', source: 'fdn', target: 'out-mix', sourceHandle: 'out-3', targetHandle: 'in-4' },
+      { id: 'e-f-o4', source: 'fdn', target: 'out-mix', sourceHandle: 'out-4', targetHandle: 'in-4' },
       { id: 'e-o-o', source: 'out-mix', target: 'out', sourceHandle: 'out', targetHandle: 'in' },
     ]
   },

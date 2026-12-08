@@ -1,0 +1,905 @@
+{
+  "milestone": "M1.2",
+  "reportType": "memory_efficiency",
+  "generatedAt": "2026-12-08T18:06:02.785Z",
+  "commit": "unavailable (workspace is not a git repository; reference baseline 7421633e64f891f1f923c566d8c9887269a79c24)",
+  "baselineFile": "reports/m1_2_baseline.json",
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "summary48k": {
+    "totalBaselineBytes": 22272000,
+    "totalBaselineMB": 21.2402,
+    "totalFlexibleBytes": 1696528,
+    "totalFlexibleMB": 1.6179,
+    "flexibleReductionPct": 92.38,
+    "totalCompactBytes": 1094952,
+    "totalCompactMB": 1.0442,
+    "compactReductionPct": 95.08,
+    "reallocationsDuringProcess": 0
+  },
+  "presets": [
+    {
+      "id": "schroeder",
+      "name": "Schroeder Reverb",
+      "nodeCount": 8,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 3528000,
+          "baselineMB": 3.3646,
+          "flexibleBytes": 77408,
+          "flexibleMB": 0.0738,
+          "flexibleReductionPct": 97.81,
+          "compactBytes": 44296,
+          "compactMB": 0.0422,
+          "compactReductionPct": 98.74,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 3840000,
+          "baselineMB": 3.6621,
+          "flexibleBytes": 84216,
+          "flexibleMB": 0.0803,
+          "flexibleReductionPct": 97.81,
+          "compactBytes": 48176,
+          "compactMB": 0.0459,
+          "compactReductionPct": 98.75,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 7680000,
+          "baselineMB": 7.3242,
+          "flexibleBytes": 168104,
+          "flexibleMB": 0.1603,
+          "flexibleReductionPct": 97.81,
+          "compactBytes": 96032,
+          "compactMB": 0.0916,
+          "compactReductionPct": 98.75,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "c1",
+            "nodeType": "comb",
+            "capacitySamples": 2394,
+            "allocatedBytes": 19152,
+            "requestedDelayMs": 29.7,
+            "modulationMarginMs": 20.000000000000004
+          },
+          {
+            "nodeId": "c2",
+            "nodeType": "comb",
+            "capacitySamples": 2749,
+            "allocatedBytes": 21992,
+            "requestedDelayMs": 37.1,
+            "modulationMarginMs": 20
+          },
+          {
+            "nodeId": "c3",
+            "nodeType": "comb",
+            "capacitySamples": 2968,
+            "allocatedBytes": 23744,
+            "requestedDelayMs": 41.1,
+            "modulationMarginMs": 20.550000000000004
+          },
+          {
+            "nodeId": "ap1",
+            "nodeType": "allpass",
+            "capacitySamples": 1208,
+            "allocatedBytes": 9664,
+            "requestedDelayMs": 5,
+            "modulationMarginMs": 20
+          },
+          {
+            "nodeId": "ap2",
+            "nodeType": "allpass",
+            "capacitySamples": 1208,
+            "allocatedBytes": 9664,
+            "requestedDelayMs": 1.7,
+            "modulationMarginMs": 23.3
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "c1",
+            "nodeType": "comb",
+            "capacitySamples": 1530,
+            "allocatedBytes": 12240,
+            "requestedDelayMs": 29.7,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "c2",
+            "nodeType": "comb",
+            "capacitySamples": 1885,
+            "allocatedBytes": 15080,
+            "requestedDelayMs": 37.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "c3",
+            "nodeType": "comb",
+            "capacitySamples": 2077,
+            "allocatedBytes": 16616,
+            "requestedDelayMs": 41.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "ap1",
+            "nodeType": "allpass",
+            "capacitySamples": 344,
+            "allocatedBytes": 2752,
+            "requestedDelayMs": 5,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "ap2",
+            "nodeType": "allpass",
+            "capacitySamples": 186,
+            "allocatedBytes": 1488,
+            "requestedDelayMs": 1.7,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "simple-delay",
+      "name": "Simple Echo",
+      "nodeCount": 4,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 705600,
+          "baselineMB": 0.6729,
+          "flexibleBytes": 158824,
+          "flexibleMB": 0.1515,
+          "flexibleReductionPct": 77.49,
+          "compactBytes": 106616,
+          "compactMB": 0.1017,
+          "compactReductionPct": 84.89,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 768000,
+          "baselineMB": 0.7324,
+          "flexibleBytes": 172864,
+          "flexibleMB": 0.1649,
+          "flexibleReductionPct": 77.49,
+          "compactBytes": 116032,
+          "compactMB": 0.1107,
+          "compactReductionPct": 84.89,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 1536000,
+          "baselineMB": 1.4648,
+          "flexibleBytes": 345664,
+          "flexibleMB": 0.3297,
+          "flexibleReductionPct": 77.5,
+          "compactBytes": 232000,
+          "compactMB": 0.2213,
+          "compactReductionPct": 84.9,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "delay",
+            "nodeType": "delay",
+            "capacitySamples": 21608,
+            "allocatedBytes": 172864,
+            "requestedDelayMs": 300,
+            "modulationMarginMs": 150
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "delay",
+            "nodeType": "delay",
+            "capacitySamples": 14504,
+            "allocatedBytes": 116032,
+            "requestedDelayMs": 300,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "nodeCount": 9,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 2822400,
+          "baselineMB": 2.6917,
+          "flexibleBytes": 124320,
+          "flexibleMB": 0.1186,
+          "flexibleReductionPct": 95.6,
+          "compactBytes": 56576,
+          "compactMB": 0.054,
+          "compactReductionPct": 98,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 3072000,
+          "baselineMB": 2.9297,
+          "flexibleBytes": 135280,
+          "flexibleMB": 0.129,
+          "flexibleReductionPct": 95.6,
+          "compactBytes": 61552,
+          "compactMB": 0.0587,
+          "compactReductionPct": 98,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 6144000,
+          "baselineMB": 5.8594,
+          "flexibleBytes": 270304,
+          "flexibleMB": 0.2578,
+          "flexibleReductionPct": 95.6,
+          "compactBytes": 122848,
+          "compactMB": 0.1172,
+          "compactReductionPct": 98,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 3834,
+            "allocatedBytes": 30672,
+            "requestedDelayMs": 29.7,
+            "modulationMarginMs": 50
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 4189,
+            "allocatedBytes": 33512,
+            "requestedDelayMs": 37.1,
+            "modulationMarginMs": 49.99999999999999
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 4381,
+            "allocatedBytes": 35048,
+            "requestedDelayMs": 41.1,
+            "modulationMarginMs": 49.99999999999999
+          },
+          {
+            "nodeId": "d4",
+            "nodeType": "delay",
+            "capacitySamples": 4506,
+            "allocatedBytes": 36048,
+            "requestedDelayMs": 43.7,
+            "modulationMarginMs": 50
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 1530,
+            "allocatedBytes": 12240,
+            "requestedDelayMs": 29.7,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 1885,
+            "allocatedBytes": 15080,
+            "requestedDelayMs": 37.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 2077,
+            "allocatedBytes": 16616,
+            "requestedDelayMs": 41.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d4",
+            "nodeType": "delay",
+            "capacitySamples": 2202,
+            "allocatedBytes": 17616,
+            "requestedDelayMs": 43.7,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "chorus",
+      "name": "Simple Chorus",
+      "nodeCount": 5,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 705600,
+          "baselineMB": 0.6729,
+          "flexibleBytes": 24768,
+          "flexibleMB": 0.0236,
+          "flexibleReductionPct": 96.49,
+          "compactBytes": 12416,
+          "compactMB": 0.0118,
+          "compactReductionPct": 98.24,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 768000,
+          "baselineMB": 0.7324,
+          "flexibleBytes": 26952,
+          "flexibleMB": 0.0257,
+          "flexibleReductionPct": 96.49,
+          "compactBytes": 13512,
+          "compactMB": 0.0129,
+          "compactReductionPct": 98.24,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 1536000,
+          "baselineMB": 1.4648,
+          "flexibleBytes": 53832,
+          "flexibleMB": 0.0513,
+          "flexibleReductionPct": 96.5,
+          "compactBytes": 26952,
+          "compactMB": 0.0257,
+          "compactReductionPct": 98.25,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "mod",
+            "nodeType": "modDelay",
+            "capacitySamples": 3369,
+            "allocatedBytes": 26952,
+            "requestedDelayMs": 20,
+            "modulationMarginMs": 50
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "mod",
+            "nodeType": "modDelay",
+            "capacitySamples": 1689,
+            "allocatedBytes": 13512,
+            "requestedDelayMs": 20,
+            "modulationMarginMs": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "nodeCount": 7,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 2116800,
+          "baselineMB": 2.0187,
+          "flexibleBytes": 56016,
+          "flexibleMB": 0.0534,
+          "flexibleReductionPct": 97.35,
+          "compactBytes": 28496,
+          "compactMB": 0.0272,
+          "compactReductionPct": 98.65,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 2304000,
+          "baselineMB": 2.1973,
+          "flexibleBytes": 60944,
+          "flexibleMB": 0.0581,
+          "flexibleReductionPct": 97.35,
+          "compactBytes": 31000,
+          "compactMB": 0.0296,
+          "compactReductionPct": 98.65,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 4608000,
+          "baselineMB": 4.3945,
+          "flexibleBytes": 121696,
+          "flexibleMB": 0.1161,
+          "flexibleReductionPct": 97.36,
+          "compactBytes": 61800,
+          "compactMB": 0.0589,
+          "compactReductionPct": 98.66,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "mt",
+            "nodeType": "multitap",
+            "capacitySamples": 5202,
+            "allocatedBytes": 41616,
+            "requestedDelayMs": 68.2,
+            "modulationMarginMs": 40
+          },
+          {
+            "nodeId": "ap1",
+            "nodeType": "allpass",
+            "capacitySamples": 1208,
+            "allocatedBytes": 9664,
+            "requestedDelayMs": 4.3,
+            "modulationMarginMs": 20.7
+          },
+          {
+            "nodeId": "ap2",
+            "nodeType": "allpass",
+            "capacitySamples": 1208,
+            "allocatedBytes": 9664,
+            "requestedDelayMs": 1.7,
+            "modulationMarginMs": 23.3
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "mt",
+            "nodeType": "multitap",
+            "capacitySamples": 3378,
+            "allocatedBytes": 27024,
+            "requestedDelayMs": 68.2,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "ap1",
+            "nodeType": "allpass",
+            "capacitySamples": 311,
+            "allocatedBytes": 2488,
+            "requestedDelayMs": 4.3,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "ap2",
+            "nodeType": "allpass",
+            "capacitySamples": 186,
+            "allocatedBytes": 1488,
+            "requestedDelayMs": 1.7,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "nodeCount": 6,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 1411200,
+          "baselineMB": 1.3458,
+          "flexibleBytes": 240032,
+          "flexibleMB": 0.2289,
+          "flexibleReductionPct": 82.99,
+          "compactBytes": 161368,
+          "compactMB": 0.1539,
+          "compactReductionPct": 88.57,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 1536000,
+          "baselineMB": 1.4648,
+          "flexibleBytes": 261248,
+          "flexibleMB": 0.2491,
+          "flexibleReductionPct": 82.99,
+          "compactBytes": 175616,
+          "compactMB": 0.1675,
+          "compactReductionPct": 88.57,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 3072000,
+          "baselineMB": 2.9297,
+          "flexibleBytes": 522368,
+          "flexibleMB": 0.4982,
+          "flexibleReductionPct": 83,
+          "compactBytes": 351104,
+          "compactMB": 0.3348,
+          "compactReductionPct": 88.57,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "pitch",
+            "nodeType": "pitchShift",
+            "capacitySamples": 3848,
+            "allocatedBytes": 30784,
+            "requestedDelayMs": 50,
+            "modulationMarginMs": 30
+          },
+          {
+            "nodeId": "delay",
+            "nodeType": "delay",
+            "capacitySamples": 28808,
+            "allocatedBytes": 230464,
+            "requestedDelayMs": 400,
+            "modulationMarginMs": 200
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "pitch",
+            "nodeType": "pitchShift",
+            "capacitySamples": 2648,
+            "allocatedBytes": 21184,
+            "requestedDelayMs": 50,
+            "modulationMarginMs": 5
+          },
+          {
+            "nodeId": "delay",
+            "nodeType": "delay",
+            "capacitySamples": 19304,
+            "allocatedBytes": 154432,
+            "requestedDelayMs": 400,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "tape-echo",
+      "name": "Tape Echo",
+      "nodeCount": 8,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 705600,
+          "baselineMB": 0.6729,
+          "flexibleBytes": 211744,
+          "flexibleMB": 0.2019,
+          "flexibleReductionPct": 69.99,
+          "compactBytes": 158824,
+          "compactMB": 0.1515,
+          "compactReductionPct": 77.49,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 768000,
+          "baselineMB": 0.7324,
+          "flexibleBytes": 230464,
+          "flexibleMB": 0.2198,
+          "flexibleReductionPct": 69.99,
+          "compactBytes": 172864,
+          "compactMB": 0.1649,
+          "compactReductionPct": 77.49,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 1536000,
+          "baselineMB": 1.4648,
+          "flexibleBytes": 460864,
+          "flexibleMB": 0.4395,
+          "flexibleReductionPct": 70,
+          "compactBytes": 345664,
+          "compactMB": 0.3297,
+          "compactReductionPct": 77.5,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "delay",
+            "nodeType": "modDelay",
+            "capacitySamples": 28808,
+            "allocatedBytes": 230464,
+            "requestedDelayMs": 400,
+            "modulationMarginMs": 200
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "delay",
+            "nodeType": "modDelay",
+            "capacitySamples": 21608,
+            "allocatedBytes": 172864,
+            "requestedDelayMs": 400,
+            "modulationMarginMs": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "nodeCount": 9,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 2822400,
+          "baselineMB": 2.6917,
+          "flexibleBytes": 155856,
+          "flexibleMB": 0.1486,
+          "flexibleReductionPct": 94.48,
+          "compactBytes": 96232,
+          "compactMB": 0.0918,
+          "compactReductionPct": 96.59,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 3072000,
+          "baselineMB": 2.9297,
+          "flexibleBytes": 169600,
+          "flexibleMB": 0.1617,
+          "flexibleReductionPct": 94.48,
+          "compactBytes": 104712,
+          "compactMB": 0.0999,
+          "compactReductionPct": 96.59,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 6144000,
+          "baselineMB": 5.8594,
+          "flexibleBytes": 338944,
+          "flexibleMB": 0.3232,
+          "flexibleReductionPct": 94.48,
+          "compactBytes": 209160,
+          "compactMB": 0.1995,
+          "compactReductionPct": 96.6,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 5624,
+            "allocatedBytes": 44992,
+            "requestedDelayMs": 67,
+            "modulationMarginMs": 50
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 5816,
+            "allocatedBytes": 46528,
+            "requestedDelayMs": 71,
+            "modulationMarginMs": 50
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 5912,
+            "allocatedBytes": 47296,
+            "requestedDelayMs": 73,
+            "modulationMarginMs": 50
+          },
+          {
+            "nodeId": "pitch",
+            "nodeType": "pitchShift",
+            "capacitySamples": 3848,
+            "allocatedBytes": 30784,
+            "requestedDelayMs": 50,
+            "modulationMarginMs": 30
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 3321,
+            "allocatedBytes": 26568,
+            "requestedDelayMs": 67,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 3512,
+            "allocatedBytes": 28096,
+            "requestedDelayMs": 71,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 3608,
+            "allocatedBytes": 28864,
+            "requestedDelayMs": 73,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "pitch",
+            "nodeType": "pitchShift",
+            "capacitySamples": 2648,
+            "allocatedBytes": 21184,
+            "requestedDelayMs": 50,
+            "modulationMarginMs": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "nodeCount": 15,
+      "bySampleRate": {
+        "44100": {
+          "baselineBytes": 5644800,
+          "baselineMB": 5.3833,
+          "flexibleBytes": 509912,
+          "flexibleMB": 0.4863,
+          "flexibleReductionPct": 90.97,
+          "compactBytes": 341344,
+          "compactMB": 0.3255,
+          "compactReductionPct": 93.95,
+          "reallocationsDuringProcess": 0
+        },
+        "48000": {
+          "baselineBytes": 6144000,
+          "baselineMB": 5.8594,
+          "flexibleBytes": 554960,
+          "flexibleMB": 0.5293,
+          "flexibleReductionPct": 90.97,
+          "compactBytes": 371488,
+          "compactMB": 0.3543,
+          "compactReductionPct": 93.95,
+          "reallocationsDuringProcess": 0
+        },
+        "96000": {
+          "baselineBytes": 12288000,
+          "baselineMB": 11.7188,
+          "flexibleBytes": 1109376,
+          "flexibleMB": 1.058,
+          "flexibleReductionPct": 90.97,
+          "compactBytes": 742432,
+          "compactMB": 0.708,
+          "compactReductionPct": 93.96,
+          "reallocationsDuringProcess": 0
+        }
+      },
+      "perNodeBreakdown48k": {
+        "flexible": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 5917,
+            "allocatedBytes": 47336,
+            "requestedDelayMs": 73.1,
+            "modulationMarginMs": 50
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 6695,
+            "allocatedBytes": 53560,
+            "requestedDelayMs": 89.3,
+            "modulationMarginMs": 50.000000000000014
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 7345,
+            "allocatedBytes": 58760,
+            "requestedDelayMs": 101.9,
+            "modulationMarginMs": 50.95000000000002
+          },
+          {
+            "nodeId": "d4",
+            "nodeType": "delay",
+            "capacitySamples": 8051,
+            "allocatedBytes": 64408,
+            "requestedDelayMs": 111.7,
+            "modulationMarginMs": 55.85000000000001
+          },
+          {
+            "nodeId": "d5",
+            "nodeType": "delay",
+            "capacitySamples": 8872,
+            "allocatedBytes": 70976,
+            "requestedDelayMs": 123.1,
+            "modulationMarginMs": 61.54999999999998
+          },
+          {
+            "nodeId": "d6",
+            "nodeType": "delay",
+            "capacitySamples": 9894,
+            "allocatedBytes": 79152,
+            "requestedDelayMs": 137.3,
+            "modulationMarginMs": 68.65
+          },
+          {
+            "nodeId": "d7",
+            "nodeType": "delay",
+            "capacitySamples": 10801,
+            "allocatedBytes": 86408,
+            "requestedDelayMs": 149.9,
+            "modulationMarginMs": 74.95000000000002
+          },
+          {
+            "nodeId": "d8",
+            "nodeType": "delay",
+            "capacitySamples": 11795,
+            "allocatedBytes": 94360,
+            "requestedDelayMs": 163.7,
+            "modulationMarginMs": 81.85
+          }
+        ],
+        "compact": [
+          {
+            "nodeId": "d1",
+            "nodeType": "delay",
+            "capacitySamples": 3613,
+            "allocatedBytes": 28904,
+            "requestedDelayMs": 73.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d2",
+            "nodeType": "delay",
+            "capacitySamples": 4391,
+            "allocatedBytes": 35128,
+            "requestedDelayMs": 89.3,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d3",
+            "nodeType": "delay",
+            "capacitySamples": 4996,
+            "allocatedBytes": 39968,
+            "requestedDelayMs": 101.9,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d4",
+            "nodeType": "delay",
+            "capacitySamples": 5466,
+            "allocatedBytes": 43728,
+            "requestedDelayMs": 111.7,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d5",
+            "nodeType": "delay",
+            "capacitySamples": 6013,
+            "allocatedBytes": 48104,
+            "requestedDelayMs": 123.1,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d6",
+            "nodeType": "delay",
+            "capacitySamples": 6695,
+            "allocatedBytes": 53560,
+            "requestedDelayMs": 137.3,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d7",
+            "nodeType": "delay",
+            "capacitySamples": 7300,
+            "allocatedBytes": 58400,
+            "requestedDelayMs": 149.9,
+            "modulationMarginMs": 2
+          },
+          {
+            "nodeId": "d8",
+            "nodeType": "delay",
+            "capacitySamples": 7962,
+            "allocatedBytes": 63696,
+            "requestedDelayMs": 163.7,
+            "modulationMarginMs": 2
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,7 +6,11 @@
  */
 
 import vm from 'node:vm';
-import { createDspKernelModule, ReverbDspKernelInstance } from '../../src/dsp/runtime/reverbKernel.js';
+import {
+  createDspKernelModule,
+  ReverbDspKernelInstance,
+  ReverbDspKernelOptions,
+} from '../../src/dsp/runtime/reverbKernel.js';
 import { workletCode } from '../../src/audio/workletCode';
 import {
   DspGraph,
@@ -21,8 +25,11 @@ export const STANDARD_SAMPLE_RATES = [44100, 48000, 96000] as const;
 
 const { ReverbDspKernel } = createDspKernelModule();
 
-export function createHeadlessKernel(sampleRate = 48000): ReverbDspKernelInstance {
-  return new ReverbDspKernel({ sampleRate });
+export function createHeadlessKernel(
+  sampleRate = 48000,
+  options: Omit<ReverbDspKernelOptions, 'sampleRate'> = {},
+): ReverbDspKernelInstance {
+  return new ReverbDspKernel({ sampleRate, ...options });
 }
 
 export interface RenderResult {

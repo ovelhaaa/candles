@@ -4,28 +4,21 @@ on:
   push:
     branches:
       - main
-      - master  # Triggers on push to either main or master
-  workflow_dispatch:  # Allows manual triggers from the GitHub Actions tab
+      - master
+  workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queue.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
-    env:
-      ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: 'true'
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -45,12 +38,19 @@ jobs:
       - name: Setup Pages Configuration
         uses: actions/configure-pages@v5
 
-      - name: Upload Build Artifacts
+      - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload the compiled static production files from dist/
+          name: github-pages
           path: './dist'
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

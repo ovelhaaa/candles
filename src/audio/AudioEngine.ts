@@ -9,11 +9,37 @@ import {
   VisualNodeLike,
 } from '../dsp/contract/types';
 import { classifyGraphChange, normalizeDspGraph } from '../dsp/graph/normalizeGraph';
+import { createDspKernelModule, KernelNodeTelemetry } from '../dsp/runtime/reverbKernel.js';
+
+const sharedKernelModule = createDspKernelModule();
 
 export interface GraphSyncResult {
   applied: boolean;
   changeKind: GraphChangeKind;
   normalized: NormalizedGraphResult;
+}
+
+export interface IrAnalysisOptions {
+  sampleRate?: number;
+  disableLimiter?: boolean;
+  blockSize?: number;
+}
+
+export interface IrAnalysisResult {
+  buffer: AudioBuffer | null;
+  channelL: Float32Array;
+  channelR: Float32Array;
+  sampleRate: number;
+  rt60: number;
+  rt60L: number;
+  rt60R: number;
+  edc: Float32Array;
+  edcR: Float32Array;
+  peakL: number;
+  peakR: number;
+  diagnostics: DspDiagnostic[];
+  telemetry: Record<string, KernelNodeTelemetry>;
+  faultCount: number;
 }
 
 export class AudioEngine {
@@ -380,17 +406,18 @@ export class AudioEngine {
     this.isRecording = false;
   }
 
+  /**
+   * Deterministic offline impulse response rendering directly through the shared ReverbDspKernel.
+   * Eliminates the previous OfflineAudioContext + 50ms setTimeout synchronization race and
+   * guarantees bit-exact parity with the headless test suite across both stereo channels.
+   */
   async analyzeIR(
     nodes: VisualNodeLike[],
     edges: VisualEdgeLike[],
     durationSec: number = 3.0,
     macros: Record<string, MacroDefLike> = {},
-  ): Promise<{
-    buffer: AudioBuffer;
-    rt60: number;
-    edc: Float32Array;
-    diagnostics: DspDiagnostic[];
-  }> {
+    options: IrAnalysisOptions = {},
+  ): Promise<IrAnalysisResult> {
     const normalized = normalizeDspGraph(nodes, edges, macros);
     if (normalized.hasErrors) {
       const errMsgs = normalized.diagnostics
@@ -400,86 +427,127 @@ export class AudioEngine {
       throw new Error(`Cannot analyze invalid DSP graph: ${errMsgs}`);
     }
 
-    const sampleRate = this.ctx ? this.ctx.sampleRate : 48000;
-    const offlineCtx = new OfflineAudioContext(2, Math.floor(sampleRate * durationSec), sampleRate);
-    const blob = new Blob([workletCode], { type: 'application/javascript' });
-    const url = URL.createObjectURL(blob);
-    try {
-      await offlineCtx.audioWorklet.addModule(url);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const sampleRate = options.sampleRate ?? (this.ctx ? this.ctx.sampleRate : 48000);
+    const blockSize = options.blockSize ?? 128;
+    const totalSamples = Math.max(128, Math.floor(sampleRate * durationSec));
 
-    const workletNode = new AudioWorkletNode(offlineCtx, 'reverb-dsp-processor', {
-      numberOfInputs: 1,
-      numberOfOutputs: 1,
-      outputChannelCount: [2],
-    });
-
-    workletNode.port.postMessage({
-      type: 'SET_GRAPH',
-      graph: normalized.graph,
-      sampleRate: offlineCtx.sampleRate,
-      resetState: true,
-    });
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    // Dirac impulse
-    const impulseBuffer = offlineCtx.createBuffer(1, 1, sampleRate);
-    impulseBuffer.getChannelData(0)[0] = 1.0;
-
-    const source = offlineCtx.createBufferSource();
-    source.buffer = impulseBuffer;
-    source.connect(workletNode);
-    workletNode.connect(offlineCtx.destination);
-
-    source.start(0);
-
-    const renderedBuffer = await offlineCtx.startRendering();
-
-    // Calculate RT60 & EDC (Note: acoustic metric validation is planned for M1.2)
-    const channelData = renderedBuffer.getChannelData(0);
-    const length = channelData.length;
-    const edc = new Float32Array(length);
-    let sum = 0;
-
-    for (let i = length - 1; i >= 0; i--) {
-      sum += channelData[i] * channelData[i];
-      edc[i] = sum;
-    }
-
-    const maxEdc = edc[0];
-    let rt60 = 0;
-
-    const decimatedEdc = new Float32Array(500);
-    const step = Math.floor(length / 500);
-
-    if (maxEdc > 0) {
-      let t5 = -1;
-      let t25 = -1;
-      for (let i = 0; i < length; i++) {
-        const db = 10 * Math.log10(edc[i] / maxEdc);
-        if (t5 === -1 && db <= -5) t5 = i;
-        if (t25 === -1 && db <= -25) {
-          t25 = i;
-          break;
+    const graphToRender = options.disableLimiter
+      ? {
+          ...normalized.graph,
+          nodes: normalized.graph.nodes.map((n) =>
+            n.type === 'audioOut'
+              ? {
+                  ...n,
+                  parameters: {
+                    ...n.parameters,
+                    limiter: { kind: 'scalar' as const, value: 0 },
+                  },
+                }
+              : n,
+          ),
         }
-      }
-      if (t5 !== -1 && t25 !== -1) {
-        const decayTime = (t25 - t5) / sampleRate;
-        rt60 = decayTime * 3;
-      }
+      : normalized.graph;
 
-      for (let i = 0; i < 500; i++) {
-        const val = edc[Math.min(i * step, length - 1)] / maxEdc;
-        decimatedEdc[i] = 10 * Math.log10(val > 1e-10 ? val : 1e-10);
-      }
-    } else {
-      for (let i = 0; i < 500; i++) decimatedEdc[i] = -100;
+    const kernel = new sharedKernelModule.ReverbDspKernel({
+      sampleRate,
+      telemetryMode: 'offline',
+      enableParamSmoothing: false,
+    });
+    kernel.setGraph(graphToRender, sampleRate, { resetState: true });
+
+    const inL = new Float32Array(totalSamples);
+    const inR = new Float32Array(totalSamples);
+    inL[0] = 1.0;
+    inR[0] = 1.0;
+
+    const channelL = new Float32Array(totalSamples);
+    const channelR = new Float32Array(totalSamples);
+
+    for (let offset = 0; offset < totalSamples; offset += blockSize) {
+      const count = Math.min(blockSize, totalSamples - offset);
+      kernel.processBlock(
+        inL.subarray(offset, offset + count),
+        inR.subarray(offset, offset + count),
+        channelL.subarray(offset, offset + count),
+        channelR.subarray(offset, offset + count),
+        count,
+      );
     }
 
-    return { buffer: renderedBuffer, rt60, edc: decimatedEdc, diagnostics: normalized.diagnostics };
+    const computeChannelEdc = (data: Float32Array) => {
+      const len = data.length;
+      const edcRaw = new Float32Array(len);
+      let sum = 0;
+      let peak = 0;
+      for (let i = len - 1; i >= 0; i--) {
+        const v = data[i];
+        const av = Math.abs(v);
+        if (av > peak) peak = av;
+        sum += v * v;
+        edcRaw[i] = sum;
+      }
+
+      const maxEdc = edcRaw[0];
+      let rt60Val = 0;
+      const decimated = new Float32Array(500);
+      const step = Math.max(1, Math.floor(len / 500));
+
+      if (maxEdc > 0) {
+        let t5 = -1;
+        let t25 = -1;
+        for (let i = 0; i < len; i++) {
+          const db = 10 * Math.log10(edcRaw[i] / maxEdc);
+          if (t5 === -1 && db <= -5) t5 = i;
+          if (t25 === -1 && db <= -25) {
+            t25 = i;
+            break;
+          }
+        }
+        if (t5 !== -1 && t25 !== -1) {
+          rt60Val = ((t25 - t5) / sampleRate) * 3;
+        }
+        for (let i = 0; i < 500; i++) {
+          const val = edcRaw[Math.min(i * step, len - 1)] / maxEdc;
+          decimated[i] = 10 * Math.log10(val > 1e-10 ? val : 1e-10);
+        }
+      } else {
+        decimated.fill(-100);
+      }
+
+      return { rt60: rt60Val, edc: decimated, peak };
+    };
+
+    const leftMetrics = computeChannelEdc(channelL);
+    const rightMetrics = computeChannelEdc(channelR);
+
+    let audioBuffer: AudioBuffer | null = null;
+    if (this.ctx) {
+      audioBuffer = this.ctx.createBuffer(2, totalSamples, sampleRate);
+      audioBuffer.copyToChannel(channelL, 0);
+      audioBuffer.copyToChannel(channelR, 1);
+    } else if (typeof OfflineAudioContext !== 'undefined') {
+      const tmpCtx = new OfflineAudioContext(2, totalSamples, sampleRate);
+      audioBuffer = tmpCtx.createBuffer(2, totalSamples, sampleRate);
+      audioBuffer.copyToChannel(channelL, 0);
+      audioBuffer.copyToChannel(channelR, 1);
+    }
+
+    return {
+      buffer: audioBuffer,
+      channelL,
+      channelR,
+      sampleRate,
+      rt60: leftMetrics.rt60,
+      rt60L: leftMetrics.rt60,
+      rt60R: rightMetrics.rt60,
+      edc: leftMetrics.edc,
+      edcR: rightMetrics.edc,
+      peakL: leftMetrics.peak,
+      peakR: rightMetrics.peak,
+      diagnostics: normalized.diagnostics,
+      telemetry: kernel.getTelemetrySnapshot(),
+      faultCount: kernel.totalFaultCount,
+    };
   }
 
   audioBufferToWav(buffer: AudioBuffer) {

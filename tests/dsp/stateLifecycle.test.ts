@@ -5,7 +5,8 @@ import { createHeadlessKernel, makeEdge, makeNode } from '../helpers/harness';
 import { asymmetricStereo, impulse, peakAmplitude, silence } from '../helpers/signals';
 
 test('State lifecycle: creation, compatible reuse, tail preservation on param updates, and orphan GC', () => {
-  const kernel = createHeadlessKernel(48000);
+  // Disable UI smoothing here to assert exact sample-accurate step gain after updateParameters
+  const kernel = createHeadlessKernel(48000, { enableParamSmoothing: false });
 
   const buildDelayGraph = (feedback: number, extraNode = false) => {
     const nodes = [
@@ -83,7 +84,8 @@ test('State lifecycle: incompatible type replacement and sample rate changes for
   ).graph;
   kernel.setGraph(gDelay, 48000);
   assert.equal(kernel.state['x'].nodeType, 'delay');
-  assert.equal(kernel.state['x'].bufferL?.length, 96000);
+  const cap48k = kernel.state['x'].bufferL?.length ?? 0;
+  assert.ok(cap48k >= Math.ceil(0.005 * 48000) + 8 && cap48k < 96000, `Expected smart-sized 48kHz buffer, got ${cap48k}`);
 
   // Replace node 'x' (SAME ID!) with 'lpf' -> must NOT reuse delay state!
   const gLpf = normalizeDspGraph(
@@ -104,11 +106,12 @@ test('State lifecycle: incompatible type replacement and sample rate changes for
   assert.equal(kernel.state['x'].nodeType, 'fdn4');
   assert.equal(kernel.state['x'].outs?.length, 4);
 
-  // Sample rate change 48000 -> 96000 on delay must reallocate buffer to 2 * 96000
+  // Sample rate change 48000 -> 96000 on delay must reallocate buffer proportionally to 96kHz
   kernel.setGraph(gDelay, 48000);
-  assert.equal(kernel.state['x'].bufferL?.length, 96000);
+  assert.equal(kernel.state['x'].bufferL?.length, cap48k);
   kernel.setGraph(gDelay, 96000);
-  assert.equal(kernel.state['x'].bufferL?.length, 192000);
+  const cap96k = kernel.state['x'].bufferL?.length ?? 0;
+  assert.ok(cap96k > cap48k && cap96k < 192000, `Expected scaled smart-sized 96kHz buffer, got ${cap96k} vs ${cap48k}`);
   assert.equal(kernel.state['x'].sampleRate, 96000);
 });
 

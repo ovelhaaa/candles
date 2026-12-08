@@ -1,0 +1,3997 @@
+{
+  "milestone": "M1.2.1",
+  "subject": "shimmer-reverb",
+  "phase": "before-and-after-verification",
+  "generatedAt": "2026-12-08T17:58:23.615Z",
+  "commit": "unavailable (workspace is not a git repository)",
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "algebraicDiagnosis": null,
+  "fixSummary": {
+    "topologyChange": "Replaced broadcast sum feedback (fdn.out-1 + fdn.out-2 -> in-mix -> all 4 branches) with proper 1:1 orthogonal 4x4 Hadamard FDN feedback (fdn.out-1 -> d1, fdn.out-2 -> d2, fdn.out-3 -> d3, fdn.out-4 -> pitch) at decay=0.85, while in-mix cleanly injects dry input (gain=0.45) and out-mix taps dry + wet + shimmer (out-1, out-2, out-4).",
+    "spectralNormLoopBound": 0.85,
+    "energyContractionPerPass": 0.7225,
+    "pitchBranchRecirculationActive": true,
+    "nodeCountUnchanged": 9
+  },
+  "beforeFix": {
+    "generatedAt": "2026-12-08T17:47:11.359Z",
+    "impulseAmplitudeSweep": [
+      {
+        "amplitude": 0.001,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 2238200,
+        "peakOutputR": 2238200,
+        "totalEnergyL": 85034000000000,
+        "rmsL": 18823,
+        "firstWindowEnergyL": 0.000059836,
+        "lastWindowEnergyL": 84282000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 2222600,
+          "d2": 2222600,
+          "d3": 2222600,
+          "pitch": 2222600
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 139.38,
+            "rmsSampled": 4.6621
+          },
+          "d1": {
+            "peak": 149990,
+            "rmsSampled": 4942.8
+          },
+          "d2": {
+            "peak": 159670,
+            "rmsSampled": 4943.1
+          },
+          "d3": {
+            "peak": 149990,
+            "rmsSampled": 4942.8
+          },
+          "pitch": {
+            "peak": 89995,
+            "rmsSampled": 2398.6
+          },
+          "fdn": {
+            "peak": 574970,
+            "rmsSampled": 20355
+          },
+          "out-mix": {
+            "peak": 102140,
+            "rmsSampled": 2800
+          },
+          "out": {
+            "peak": 22878,
+            "rmsSampled": 581.41
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.000059836,
+            "peakL": 0.0030883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.0043929,
+            "peakL": 0.023277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.40075,
+            "peakL": 0.2017
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 37.674,
+            "peakL": 1.8453
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 4044,
+            "peakL": 17.435
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 449730,
+            "peakL": 184.97
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 55006000,
+            "peakL": 2229.7
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6506200000,
+            "peakL": 22462
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 745610000000,
+            "peakL": 223540
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 84282000000000,
+            "peakL": 2238200
+          }
+        ]
+      },
+      {
+        "amplitude": 0.01,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 22382000,
+        "peakOutputR": 22382000,
+        "totalEnergyL": 8503400000000000,
+        "rmsL": 188230,
+        "firstWindowEnergyL": 0.0059836,
+        "lastWindowEnergyL": 8428200000000000,
+        "endToStartEnergyRatio": 1408500000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 22226000,
+          "d2": 22226000,
+          "d3": 22226000,
+          "pitch": 22226000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 1393.8,
+            "rmsSampled": 46.621
+          },
+          "d1": {
+            "peak": 1499900,
+            "rmsSampled": 49428
+          },
+          "d2": {
+            "peak": 1596700,
+            "rmsSampled": 49431
+          },
+          "d3": {
+            "peak": 1499900,
+            "rmsSampled": 49428
+          },
+          "pitch": {
+            "peak": 899950,
+            "rmsSampled": 23986
+          },
+          "fdn": {
+            "peak": 5749700,
+            "rmsSampled": 203550
+          },
+          "out-mix": {
+            "peak": 1021400,
+            "rmsSampled": 28000
+          },
+          "out": {
+            "peak": 228780,
+            "rmsSampled": 5814.1
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.0059836,
+            "peakL": 0.030883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.43929,
+            "peakL": 0.23277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 40.075,
+            "peakL": 2.017
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 3767.4,
+            "peakL": 18.453
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 404400,
+            "peakL": 174.35
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 44973000,
+            "peakL": 1849.7
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 5500600000,
+            "peakL": 22297
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 650620000000,
+            "peakL": 224620
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 74561000000000,
+            "peakL": 2235400
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 8428200000000000,
+            "peakL": 22382000
+          }
+        ]
+      },
+      {
+        "amplitude": 0.1,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 223820000,
+        "peakOutputR": 223820000,
+        "totalEnergyL": 850340000000000000,
+        "rmsL": 1882300,
+        "firstWindowEnergyL": 0.59836,
+        "lastWindowEnergyL": 842820000000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 222260000,
+          "d2": 222260000,
+          "d3": 222260000,
+          "pitch": 222260000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 13938,
+            "rmsSampled": 466.21
+          },
+          "d1": {
+            "peak": 14999000,
+            "rmsSampled": 494280
+          },
+          "d2": {
+            "peak": 15967000,
+            "rmsSampled": 494310
+          },
+          "d3": {
+            "peak": 14999000,
+            "rmsSampled": 494280
+          },
+          "pitch": {
+            "peak": 8999500,
+            "rmsSampled": 239860
+          },
+          "fdn": {
+            "peak": 57497000,
+            "rmsSampled": 2035500
+          },
+          "out-mix": {
+            "peak": 10214000,
+            "rmsSampled": 280000
+          },
+          "out": {
+            "peak": 2287800,
+            "rmsSampled": 58141
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.59836,
+            "peakL": 0.30883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 43.929,
+            "peakL": 2.3277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 4007.5,
+            "peakL": 20.17
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 376740,
+            "peakL": 184.53
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 40440000,
+            "peakL": 1743.5
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 4497300000,
+            "peakL": 18497
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 550060000000,
+            "peakL": 222970
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 65062000000000,
+            "peakL": 2246200
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 7456100000000000,
+            "peakL": 22354000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 842820000000000000,
+            "peakL": 223820000
+          }
+        ]
+      },
+      {
+        "amplitude": 0.5,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 1119100000,
+        "peakOutputR": 1119100000,
+        "totalEnergyL": 21259000000000000000,
+        "rmsL": 9411600,
+        "firstWindowEnergyL": 14.959,
+        "lastWindowEnergyL": 21071000000000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 1111300000,
+          "d2": 1111300000,
+          "d3": 1111300000,
+          "pitch": 1111300000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 69691,
+            "rmsSampled": 2331.1
+          },
+          "d1": {
+            "peak": 74996000,
+            "rmsSampled": 2471400
+          },
+          "d2": {
+            "peak": 79834000,
+            "rmsSampled": 2471500
+          },
+          "d3": {
+            "peak": 74996000,
+            "rmsSampled": 2471400
+          },
+          "pitch": {
+            "peak": 44998000,
+            "rmsSampled": 1199300
+          },
+          "fdn": {
+            "peak": 287480000,
+            "rmsSampled": 10177000
+          },
+          "out-mix": {
+            "peak": 51069000,
+            "rmsSampled": 1400000
+          },
+          "out": {
+            "peak": 11439000,
+            "rmsSampled": 290710
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 14.959,
+            "peakL": 1.5441
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 1098.2,
+            "peakL": 11.638
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 100190,
+            "peakL": 100.85
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 9418500,
+            "peakL": 922.65
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1011000000,
+            "peakL": 8717.4
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 112430000000,
+            "peakL": 92486
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 13751000000000,
+            "peakL": 1114900
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 1626500000000000,
+            "peakL": 11231000
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 186400000000000000,
+            "peakL": 111770000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 21071000000000000000,
+            "peakL": 1119100000
+          }
+        ]
+      },
+      {
+        "amplitude": 1,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 2238200000,
+        "peakOutputR": 2238200000,
+        "totalEnergyL": 85034000000000000000,
+        "rmsL": 18823000,
+        "firstWindowEnergyL": 59.836,
+        "lastWindowEnergyL": 84282000000000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 2222600000,
+          "d2": 2222600000,
+          "d3": 2222600000,
+          "pitch": 2222600000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 139380,
+            "rmsSampled": 4662.1
+          },
+          "d1": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "d2": {
+            "peak": 159670000,
+            "rmsSampled": 4943100
+          },
+          "d3": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "pitch": {
+            "peak": 89995000,
+            "rmsSampled": 2398600
+          },
+          "fdn": {
+            "peak": 574970000,
+            "rmsSampled": 20355000
+          },
+          "out-mix": {
+            "peak": 102140000,
+            "rmsSampled": 2800000
+          },
+          "out": {
+            "peak": 22878000,
+            "rmsSampled": 581410
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 59.836,
+            "peakL": 3.0883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 4392.9,
+            "peakL": 23.277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 400750,
+            "peakL": 201.7
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 37674000,
+            "peakL": 1845.3
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 4044000000,
+            "peakL": 17435
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 449730000000,
+            "peakL": 184970
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 55006000000000,
+            "peakL": 2229700
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6506200000000000,
+            "peakL": 22462000
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 745610000000000000,
+            "peakL": 223540000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 84282000000000000000,
+            "peakL": 2238200000
+          }
+        ]
+      }
+    ],
+    "durationSweep": [
+      {
+        "durationSec": 1,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 2.3277,
+        "peakOutputR": 2.3277,
+        "totalEnergyL": 44.527,
+        "rmsL": 0.030457,
+        "firstWindowEnergyL": 0.59836,
+        "lastWindowEnergyL": 43.929,
+        "endToStartEnergyRatio": 73.415,
+        "growingWindowsCount": 1,
+        "totalWindows": 2,
+        "bufferPeaks": {
+          "d1": 2.3277,
+          "d2": 2.3277,
+          "d3": 2.3277,
+          "pitch": 2.3277
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0.5932,
+            "rmsSampled": 0.031328
+          },
+          "d1": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d2": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d3": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "pitch": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "fdn": {
+            "peak": 0.042017,
+            "rmsSampled": 0.0036924
+          },
+          "out-mix": {
+            "peak": 0.53388,
+            "rmsSampled": 0.030297
+          },
+          "out": {
+            "peak": 0.17348,
+            "rmsSampled": 0.0098143
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.59836,
+            "peakL": 0.30883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 43.929,
+            "peakL": 2.3277
+          }
+        ]
+      },
+      {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 223820000,
+        "peakOutputR": 223820000,
+        "totalEnergyL": 850340000000000000,
+        "rmsL": 1882300,
+        "firstWindowEnergyL": 0.59836,
+        "lastWindowEnergyL": 842820000000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 222260000,
+          "d2": 222260000,
+          "d3": 222260000,
+          "pitch": 222260000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 13938,
+            "rmsSampled": 466.21
+          },
+          "d1": {
+            "peak": 14999000,
+            "rmsSampled": 494280
+          },
+          "d2": {
+            "peak": 15967000,
+            "rmsSampled": 494310
+          },
+          "d3": {
+            "peak": 14999000,
+            "rmsSampled": 494280
+          },
+          "pitch": {
+            "peak": 8999500,
+            "rmsSampled": 239860
+          },
+          "fdn": {
+            "peak": 57497000,
+            "rmsSampled": 2035500
+          },
+          "out-mix": {
+            "peak": 10214000,
+            "rmsSampled": 280000
+          },
+          "out": {
+            "peak": 2287800,
+            "rmsSampled": 58141
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.59836,
+            "peakL": 0.30883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 43.929,
+            "peakL": 2.3277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 4007.5,
+            "peakL": 20.17
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 376740,
+            "peakL": 184.53
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 40440000,
+            "peakL": 1743.5
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 4497300000,
+            "peakL": 18497
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 550060000000,
+            "peakL": 222970
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 65062000000000,
+            "peakL": 2246200
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 7456100000000000,
+            "peakL": 22354000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 842820000000000000,
+            "peakL": 223820000
+          }
+        ]
+      },
+      {
+        "durationSec": 15,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 1.0177e+29,
+        "peakOutputR": 1.0177e+29,
+        "totalEnergyL": 2.5795e+59,
+        "rmsL": 5.9855e+26,
+        "firstWindowEnergyL": 44.527,
+        "lastWindowEnergyL": 2.5794e+59,
+        "endToStartEnergyRatio": 5.7927e+57,
+        "growingWindowsCount": 14,
+        "totalWindows": 15,
+        "bufferPeaks": {
+          "d1": 1.0177e+29,
+          "d2": 1.0177e+29,
+          "d3": 1.0177e+29,
+          "pitch": 1.0177e+29
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 1.8294e+27,
+            "rmsSampled": 4.3753e+25
+          },
+          "d1": {
+            "peak": 4.5828e+25,
+            "rmsSampled": 1.0957e+24
+          },
+          "d2": {
+            "peak": 4.6793e+25,
+            "rmsSampled": 1.0957e+24
+          },
+          "d3": {
+            "peak": 4.5828e+25,
+            "rmsSampled": 1.0957e+24
+          },
+          "pitch": {
+            "peak": 8.6173e+27,
+            "rmsSampled": 1.4692e+26
+          },
+          "fdn": {
+            "peak": 3.0042e+26,
+            "rmsSampled": 7.3605e+24
+          },
+          "out-mix": {
+            "peak": 1.1673e+28,
+            "rmsSampled": 2.0503e+26
+          },
+          "out": {
+            "peak": 9.5065e+27,
+            "rmsSampled": 2.4131e+26
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 1,
+            "energyL": 44.527,
+            "peakL": 2.3277
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 1,
+            "endSec": 2,
+            "energyL": 380750,
+            "peakL": 184.53
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 2,
+            "endSec": 3,
+            "energyL": 4537800000,
+            "peakL": 18497
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 3,
+            "endSec": 4,
+            "energyL": 65612000000000,
+            "peakL": 2246200
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 4,
+            "endSec": 5,
+            "energyL": 850280000000000000,
+            "peakL": 223820000
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 5,
+            "endSec": 6,
+            "energyL": 1.086e+22,
+            "peakL": 22744000000
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 7,
+            "endSec": 8,
+            "energyL": 2.1095e+30,
+            "peakL": 339730000000000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 9,
+            "endSec": 10,
+            "energyL": 4.1859e+38,
+            "peakL": 4532900000000000000
+          },
+          {
+            "windowIndex": 10,
+            "startSec": 10,
+            "endSec": 11,
+            "energyL": 6.0787e+42,
+            "peakL": 556430000000000000000
+          },
+          {
+            "windowIndex": 11,
+            "startSec": 11,
+            "endSec": 12,
+            "energyL": 8.6618e+46,
+            "peakL": 5.9253e+22
+          },
+          {
+            "windowIndex": 12,
+            "startSec": 12,
+            "endSec": 13,
+            "energyL": 1.224e+51,
+            "peakL": 6.3308e+24
+          },
+          {
+            "windowIndex": 13,
+            "startSec": 13,
+            "endSec": 14,
+            "energyL": 1.7503e+55,
+            "peakL": 8.7914e+26
+          },
+          {
+            "windowIndex": 14,
+            "startSec": 14,
+            "endSec": 15,
+            "energyL": 2.5794e+59,
+            "peakL": 1.0177e+29
+          }
+        ]
+      },
+      {
+        "durationSec": 30,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": false,
+        "runtimeFaults": 64,
+        "peakOutputL": null,
+        "peakOutputR": null,
+        "totalEnergyL": null,
+        "rmsL": null,
+        "firstWindowEnergyL": 44.527,
+        "lastWindowEnergyL": 2.6e+78,
+        "endToStartEnergyRatio": 5.8392e+76,
+        "growingWindowsCount": 23,
+        "totalWindows": 30,
+        "bufferPeaks": {
+          "d1": 1.7059e+38,
+          "d2": 1.1941e+38,
+          "d3": 1.1941e+38,
+          "pitch": null
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 3.1836e+38,
+            "rmsSampled": 4.6598e+36
+          },
+          "d1": {
+            "peak": 1.3527e+38,
+            "rmsSampled": 2.234e+36
+          },
+          "d2": {
+            "peak": 2.7053e+38,
+            "rmsSampled": 3.8855e+36
+          },
+          "d3": {
+            "peak": 2.9276e+38,
+            "rmsSampled": 3.805e+36
+          },
+          "pitch": {
+            "peak": 1.4692e+38,
+            "rmsSampled": 2.7103e+36
+          },
+          "fdn": {
+            "peak": 1.3021e+38,
+            "rmsSampled": 2.2123e+36
+          },
+          "out-mix": {
+            "peak": 3.1836e+38,
+            "rmsSampled": 5.1513e+36
+          },
+          "out": {
+            "peak": 1.6992e+38,
+            "rmsSampled": 3.1022e+36
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 1,
+            "energyL": 44.527,
+            "peakL": 2.3277
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 1,
+            "endSec": 2,
+            "energyL": 380750,
+            "peakL": 184.53
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 2,
+            "endSec": 3,
+            "energyL": 4537800000,
+            "peakL": 18497
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 3,
+            "endSec": 4,
+            "energyL": 65612000000000,
+            "peakL": 2246200
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 4,
+            "endSec": 5,
+            "energyL": 850280000000000000,
+            "peakL": 223820000
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 5,
+            "endSec": 6,
+            "energyL": 1.086e+22,
+            "peakL": 22744000000
+          },
+          {
+            "windowIndex": 15,
+            "startSec": 15,
+            "endSec": 16,
+            "energyL": 3.6395e+63,
+            "peakL": 1.0957e+31
+          },
+          {
+            "windowIndex": 24,
+            "startSec": 24,
+            "endSec": 25,
+            "energyL": 1.9153e+78,
+            "peakL": 3.3825e+38
+          },
+          {
+            "windowIndex": 25,
+            "startSec": 25,
+            "endSec": 26,
+            "energyL": 2.2903e+78,
+            "peakL": 3.1836e+38
+          },
+          {
+            "windowIndex": 26,
+            "startSec": 26,
+            "endSec": 27,
+            "energyL": 1.9689e+78,
+            "peakL": 3.293e+38
+          },
+          {
+            "windowIndex": 27,
+            "startSec": 27,
+            "endSec": 28,
+            "energyL": 2.5999e+78,
+            "peakL": 3.3754e+38
+          },
+          {
+            "windowIndex": 28,
+            "startSec": 28,
+            "endSec": 29,
+            "energyL": 1.8589e+78,
+            "peakL": 3.1814e+38
+          },
+          {
+            "windowIndex": 29,
+            "startSec": 29,
+            "endSec": 30,
+            "energyL": 2.6e+78,
+            "peakL": 3.3551e+38
+          }
+        ]
+      }
+    ],
+    "limiterComparison": {
+      "limiterOn": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 1,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 1,
+        "peakOutputR": 1,
+        "totalEnergyL": 6650,
+        "rmsL": 0.16646,
+        "firstWindowEnergyL": 20.721,
+        "lastWindowEnergyL": 1319,
+        "endToStartEnergyRatio": 63.657,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 2222600000,
+          "d2": 2222600000,
+          "d3": 2222600000,
+          "pitch": 2222600000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 139380,
+            "rmsSampled": 4662.1
+          },
+          "d1": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "d2": {
+            "peak": 159670000,
+            "rmsSampled": 4943100
+          },
+          "d3": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "pitch": {
+            "peak": 89995000,
+            "rmsSampled": 2398600
+          },
+          "fdn": {
+            "peak": 574970000,
+            "rmsSampled": 20355000
+          },
+          "out-mix": {
+            "peak": 102140000,
+            "rmsSampled": 2800000
+          },
+          "out": {
+            "peak": 1,
+            "rmsSampled": 0.15418
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 20.721,
+            "peakL": 0.99585
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 123.19,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 280.66,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 446.44,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 581.15,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 770.25,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 869.96,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 1058.6,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 1179.9,
+            "peakL": 1
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 1319,
+            "peakL": 1
+          }
+        ]
+      },
+      "limiterOff": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 2238200000,
+        "peakOutputR": 2238200000,
+        "totalEnergyL": 85034000000000000000,
+        "rmsL": 18823000,
+        "firstWindowEnergyL": 59.836,
+        "lastWindowEnergyL": 84282000000000000000,
+        "endToStartEnergyRatio": 1408600000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 2222600000,
+          "d2": 2222600000,
+          "d3": 2222600000,
+          "pitch": 2222600000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 139380,
+            "rmsSampled": 4662.1
+          },
+          "d1": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "d2": {
+            "peak": 159670000,
+            "rmsSampled": 4943100
+          },
+          "d3": {
+            "peak": 149990000,
+            "rmsSampled": 4942800
+          },
+          "pitch": {
+            "peak": 89995000,
+            "rmsSampled": 2398600
+          },
+          "fdn": {
+            "peak": 574970000,
+            "rmsSampled": 20355000
+          },
+          "out-mix": {
+            "peak": 102140000,
+            "rmsSampled": 2800000
+          },
+          "out": {
+            "peak": 22878000,
+            "rmsSampled": 581410
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 59.836,
+            "peakL": 3.0883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 4392.9,
+            "peakL": 23.277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 400750,
+            "peakL": 201.7
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 37674000,
+            "peakL": 1845.3
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 4044000000,
+            "peakL": 17435
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 449730000000,
+            "peakL": 184970
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 55006000000000,
+            "peakL": 2229700
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6506200000000000,
+            "peakL": 22462000
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 745610000000000000,
+            "peakL": 223540000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 84282000000000000000,
+            "peakL": 2238200000
+          }
+        ]
+      }
+    },
+    "excitations": {
+      "noiseBurstFollowedBySilence": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 1610400000,
+        "peakOutputR": 1610400000,
+        "totalEnergyL": 1.4698e+21,
+        "rmsL": 78258000,
+        "firstWindowEnergyL": 1034.2,
+        "lastWindowEnergyL": 1.4572e+21,
+        "endToStartEnergyRatio": 1409000000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 1392100000,
+          "d2": 1392100000,
+          "d3": 1392100000,
+          "pitch": 1392100000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.099903,
+            "rmsSampled": 0.018304
+          },
+          "in-mix": {
+            "peak": 820250000,
+            "rmsSampled": 63338000
+          },
+          "d1": {
+            "peak": 708010000,
+            "rmsSampled": 50985000
+          },
+          "d2": {
+            "peak": 700400000,
+            "rmsSampled": 50629000
+          },
+          "d3": {
+            "peak": 676690000,
+            "rmsSampled": 49360000
+          },
+          "pitch": {
+            "peak": 612120000,
+            "rmsSampled": 47923000
+          },
+          "fdn": {
+            "peak": 756860000,
+            "rmsSampled": 65498000
+          },
+          "out-mix": {
+            "peak": 814580000,
+            "rmsSampled": 66324000
+          },
+          "out": {
+            "peak": 963680000,
+            "rmsSampled": 71555000
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 1034.2,
+            "peakL": 1.4373
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 71214,
+            "peakL": 11.582
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 6838000,
+            "peakL": 98.73
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 703920000,
+            "peakL": 1014.6
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 76186000000,
+            "peakL": 10320
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8514500000000,
+            "peakL": 130230
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 947420000000000,
+            "peakL": 1344700
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 108520000000000000,
+            "peakL": 12805000
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 12505000000000000000,
+            "peakL": 151260000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 1.4572e+21,
+            "peakL": 1610400000
+          }
+        ]
+      },
+      "sineBurstFollowedBySilence": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 163100000,
+        "peakOutputR": 163100000,
+        "totalEnergyL": 33446000000000000000,
+        "rmsL": 11805000,
+        "firstWindowEnergyL": 73.586,
+        "lastWindowEnergyL": 33123000000000000000,
+        "endToStartEnergyRatio": 450120000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 124010000,
+          "d2": 124010000,
+          "d3": 124010000,
+          "pitch": 124010000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.099999,
+            "rmsSampled": 0.022363
+          },
+          "in-mix": {
+            "peak": 119060000,
+            "rmsSampled": 10242000
+          },
+          "d1": {
+            "peak": 87398000,
+            "rmsSampled": 7435700
+          },
+          "d2": {
+            "peak": 84098000,
+            "rmsSampled": 7483600
+          },
+          "d3": {
+            "peak": 84204000,
+            "rmsSampled": 7396900
+          },
+          "pitch": {
+            "peak": 94147000,
+            "rmsSampled": 7293700
+          },
+          "fdn": {
+            "peak": 83234000,
+            "rmsSampled": 8365200
+          },
+          "out-mix": {
+            "peak": 157910000,
+            "rmsSampled": 11801000
+          },
+          "out": {
+            "peak": 154830000,
+            "rmsSampled": 11741000
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 73.586,
+            "peakL": 0.22502
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 2303.8,
+            "peakL": 1.5948
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 202350,
+            "peakL": 14.204
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 19149000,
+            "peakL": 128.49
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1911000000,
+            "peakL": 1297
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 214000000000,
+            "peakL": 13317
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 25429000000000,
+            "peakL": 157190
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 2967300000000000,
+            "peakL": 1642600
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 320530000000000000,
+            "peakL": 16590000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 33123000000000000000,
+            "peakL": 163100000
+          }
+        ]
+      },
+      "repeatedImpulses": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 223820000,
+        "peakOutputR": 223820000,
+        "totalEnergyL": 857840000000000000,
+        "rmsL": 1890600,
+        "firstWindowEnergyL": 0.59836,
+        "lastWindowEnergyL": 850270000000000000,
+        "endToStartEnergyRatio": 1421000000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 222260000,
+          "d2": 222260000,
+          "d3": 222260000,
+          "pitch": 222260000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 16792,
+            "rmsSampled": 1043.5
+          },
+          "d1": {
+            "peak": 15967000,
+            "rmsSampled": 669640
+          },
+          "d2": {
+            "peak": 15967000,
+            "rmsSampled": 691990
+          },
+          "d3": {
+            "peak": 15967000,
+            "rmsSampled": 648470
+          },
+          "pitch": {
+            "peak": 12176000,
+            "rmsSampled": 405080
+          },
+          "fdn": {
+            "peak": 57497000,
+            "rmsSampled": 2035500
+          },
+          "out-mix": {
+            "peak": 10214000,
+            "rmsSampled": 280020
+          },
+          "out": {
+            "peak": 2287800,
+            "rmsSampled": 72069
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.59836,
+            "peakL": 0.30883
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 44.524,
+            "peakL": 2.3277
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 4051.7,
+            "peakL": 20.17
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 380520,
+            "peakL": 184.53
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 40777000,
+            "peakL": 1743.5
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 4528600000,
+            "peakL": 18497
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 554320000000,
+            "peakL": 222970
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 65579000000000,
+            "peakL": 2246200
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 7505100000000000,
+            "peakL": 22354000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 850270000000000000,
+            "peakL": 223820000
+          }
+        ]
+      },
+      "continuousControlledSine": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 82689000,
+        "peakOutputR": 82689000,
+        "totalEnergyL": 8404900000000000000,
+        "rmsL": 5917800,
+        "firstWindowEnergyL": 18.397,
+        "lastWindowEnergyL": 8323800000000000000,
+        "endToStartEnergyRatio": 452460000000000000,
+        "growingWindowsCount": 9,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 61906000,
+          "d2": 61906000,
+          "d3": 61906000,
+          "pitch": 61906000
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.049999,
+            "rmsSampled": 0.035355
+          },
+          "in-mix": {
+            "peak": 59648000,
+            "rmsSampled": 5155700
+          },
+          "d1": {
+            "peak": 43474000,
+            "rmsSampled": 3734000
+          },
+          "d2": {
+            "peak": 40329000,
+            "rmsSampled": 3754600
+          },
+          "d3": {
+            "peak": 42668000,
+            "rmsSampled": 3715800
+          },
+          "pitch": {
+            "peak": 47949000,
+            "rmsSampled": 3718600
+          },
+          "fdn": {
+            "peak": 42516000,
+            "rmsSampled": 4239200
+          },
+          "out-mix": {
+            "peak": 78517000,
+            "rmsSampled": 5914700
+          },
+          "out": {
+            "peak": 76593000,
+            "rmsSampled": 5889000
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 18.397,
+            "peakL": 0.11251
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 590.18,
+            "peakL": 0.82758
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 50831,
+            "peakL": 7.187
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 4784900,
+            "peakL": 65.022
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 477200000,
+            "peakL": 648.84
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 53585000000,
+            "peakL": 6741.8
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6370100000000,
+            "peakL": 78204
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 744360000000000,
+            "peakL": 831540
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 80430000000000000,
+            "peakL": 8279000
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 8323800000000000000,
+            "peakL": 82689000
+          }
+        ]
+      }
+    }
+  },
+  "afterFix": {
+    "impulseAmplitudeSweep": [
+      {
+        "amplitude": 0.001,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.0008,
+        "peakOutputR": 0.0008,
+        "totalEnergyL": 9.9113e-7,
+        "rmsL": 0.0000020322,
+        "firstWindowEnergyL": 9.6319e-7,
+        "lastWindowEnergyL": 4.653e-17,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-10,
+          "d2": 3.2552e-10,
+          "d3": 2.9846e-10,
+          "pitch": 6.4368e-11
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.000011506,
+            "rmsSampled": 6.0499e-7
+          },
+          "d2": {
+            "peak": 0.000047494,
+            "rmsSampled": 0.0000012533
+          },
+          "d3": {
+            "peak": 0.000012435,
+            "rmsSampled": 6.9301e-7
+          },
+          "pitch": {
+            "peak": 0.000035222,
+            "rmsSampled": 0.0000011483
+          },
+          "fdn": {
+            "peak": 0.000054202,
+            "rmsSampled": 0.0000019088
+          },
+          "out-mix": {
+            "peak": 0.0000047641,
+            "rmsSampled": 3.9684e-7
+          },
+          "out": {
+            "peak": 0.000011361,
+            "rmsSampled": 6.782e-7
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 9.6319e-7,
+            "peakL": 0.0008
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 2.5957e-8,
+            "peakL": 0.000036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 1.8308e-9,
+            "peakL": 0.000010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 1.426e-10,
+            "peakL": 0.0000025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1.0736e-11,
+            "peakL": 6.2341e-7
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-13,
+            "peakL": 1.4898e-7
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-14,
+            "peakL": 4.0927e-8
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-15,
+            "peakL": 1.1423e-8
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-16,
+            "peakL": 3.5314e-9
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-17,
+            "peakL": 8.5119e-10
+          }
+        ]
+      },
+      {
+        "amplitude": 0.01,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.008,
+        "peakOutputR": 0.008,
+        "totalEnergyL": 0.000099113,
+        "rmsL": 0.000020322,
+        "firstWindowEnergyL": 0.000096319,
+        "lastWindowEnergyL": 4.653e-15,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-9,
+          "d2": 3.2552e-9,
+          "d3": 2.9846e-9,
+          "pitch": 6.4368e-10
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.00011506,
+            "rmsSampled": 0.0000060499
+          },
+          "d2": {
+            "peak": 0.00047494,
+            "rmsSampled": 0.000012533
+          },
+          "d3": {
+            "peak": 0.00012435,
+            "rmsSampled": 0.0000069301
+          },
+          "pitch": {
+            "peak": 0.00035222,
+            "rmsSampled": 0.000011483
+          },
+          "fdn": {
+            "peak": 0.00054202,
+            "rmsSampled": 0.000019088
+          },
+          "out-mix": {
+            "peak": 0.000047641,
+            "rmsSampled": 0.0000039684
+          },
+          "out": {
+            "peak": 0.00011361,
+            "rmsSampled": 0.000006782
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.000096319,
+            "peakL": 0.008
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.0000025957,
+            "peakL": 0.00036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 1.8308e-7,
+            "peakL": 0.00010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 1.426e-8,
+            "peakL": 0.000025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1.0736e-9,
+            "peakL": 0.0000062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-11,
+            "peakL": 0.0000014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-12,
+            "peakL": 4.0927e-7
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-13,
+            "peakL": 1.1423e-7
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-14,
+            "peakL": 3.5314e-8
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-15,
+            "peakL": 8.5119e-9
+          }
+        ]
+      },
+      {
+        "amplitude": 0.1,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.08,
+        "peakOutputR": 0.08,
+        "totalEnergyL": 0.0099113,
+        "rmsL": 0.00020322,
+        "firstWindowEnergyL": 0.0096319,
+        "lastWindowEnergyL": 4.653e-13,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-8,
+          "d2": 3.2552e-8,
+          "d3": 2.9846e-8,
+          "pitch": 6.4368e-9
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0011506,
+            "rmsSampled": 0.000060499
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.00012533
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.000069301
+          },
+          "pitch": {
+            "peak": 0.0035222,
+            "rmsSampled": 0.00011483
+          },
+          "fdn": {
+            "peak": 0.0054202,
+            "rmsSampled": 0.00019088
+          },
+          "out-mix": {
+            "peak": 0.00047641,
+            "rmsSampled": 0.000039684
+          },
+          "out": {
+            "peak": 0.0011361,
+            "rmsSampled": 0.00006782
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.0096319,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.00025957,
+            "peakL": 0.0036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.000018308,
+            "peakL": 0.0010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.000001426,
+            "peakL": 0.00025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1.0736e-7,
+            "peakL": 0.000062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-9,
+            "peakL": 0.000014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-10,
+            "peakL": 0.0000040927
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-11,
+            "peakL": 0.0000011423
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-12,
+            "peakL": 3.5314e-7
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-13,
+            "peakL": 8.5119e-8
+          }
+        ]
+      },
+      {
+        "amplitude": 0.5,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.4,
+        "peakOutputR": 0.4,
+        "totalEnergyL": 0.24778,
+        "rmsL": 0.0010161,
+        "firstWindowEnergyL": 0.2408,
+        "lastWindowEnergyL": 1.1633e-11,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 2.4756e-7,
+          "d2": 1.6276e-7,
+          "d3": 1.4923e-7,
+          "pitch": 3.2184e-8
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0057532,
+            "rmsSampled": 0.0003025
+          },
+          "d2": {
+            "peak": 0.023747,
+            "rmsSampled": 0.00062666
+          },
+          "d3": {
+            "peak": 0.0062175,
+            "rmsSampled": 0.0003465
+          },
+          "pitch": {
+            "peak": 0.017611,
+            "rmsSampled": 0.00057415
+          },
+          "fdn": {
+            "peak": 0.027101,
+            "rmsSampled": 0.00095441
+          },
+          "out-mix": {
+            "peak": 0.0023821,
+            "rmsSampled": 0.00019842
+          },
+          "out": {
+            "peak": 0.0056807,
+            "rmsSampled": 0.0003391
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.2408,
+            "peakL": 0.4
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.0064892,
+            "peakL": 0.018147
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.00045769,
+            "peakL": 0.0053595
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.000035649,
+            "peakL": 0.0012837
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.0000026841,
+            "peakL": 0.00031171
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 2.0616e-7,
+            "peakL": 0.000074489
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 1.7394e-8,
+            "peakL": 0.000020463
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 1.5497e-9,
+            "peakL": 0.0000057114
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 1.3668e-10,
+            "peakL": 0.0000017657
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 1.1633e-11,
+            "peakL": 4.2559e-7
+          }
+        ]
+      },
+      {
+        "amplitude": 1,
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.8,
+        "peakOutputR": 0.8,
+        "totalEnergyL": 0.99113,
+        "rmsL": 0.0020322,
+        "firstWindowEnergyL": 0.96319,
+        "lastWindowEnergyL": 4.653e-11,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-7,
+          "d2": 3.2552e-7,
+          "d3": 2.9846e-7,
+          "pitch": 6.4368e-8
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.011506,
+            "rmsSampled": 0.00060499
+          },
+          "d2": {
+            "peak": 0.047494,
+            "rmsSampled": 0.0012533
+          },
+          "d3": {
+            "peak": 0.012435,
+            "rmsSampled": 0.00069301
+          },
+          "pitch": {
+            "peak": 0.035222,
+            "rmsSampled": 0.0011483
+          },
+          "fdn": {
+            "peak": 0.054202,
+            "rmsSampled": 0.0019088
+          },
+          "out-mix": {
+            "peak": 0.0047641,
+            "rmsSampled": 0.00039684
+          },
+          "out": {
+            "peak": 0.011361,
+            "rmsSampled": 0.0006782
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.96319,
+            "peakL": 0.8
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.025957,
+            "peakL": 0.036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.0018308,
+            "peakL": 0.010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.0001426,
+            "peakL": 0.0025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.000010736,
+            "peakL": 0.00062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-7,
+            "peakL": 0.00014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-8,
+            "peakL": 0.000040927
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-9,
+            "peakL": 0.000011423
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-10,
+            "peakL": 0.0000035314
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-11,
+            "peakL": 8.5119e-7
+          }
+        ]
+      }
+    ],
+    "durationSweep": [
+      {
+        "durationSec": 1,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.08,
+        "peakOutputR": 0.08,
+        "totalEnergyL": 0.0098914,
+        "rmsL": 0.00045395,
+        "firstWindowEnergyL": 0.0096319,
+        "lastWindowEnergyL": 0.00025957,
+        "endToStartEnergyRatio": 0.026949,
+        "growingWindowsCount": 0,
+        "totalWindows": 2,
+        "bufferPeaks": {
+          "d1": 0.0020077,
+          "d2": 0.001208,
+          "d3": 0.0011875,
+          "pitch": 0.00034807
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0011506,
+            "rmsSampled": 0.00013381
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.0002795
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.00015365
+          },
+          "pitch": {
+            "peak": 0.0035222,
+            "rmsSampled": 0.00025622
+          },
+          "fdn": {
+            "peak": 0.0054202,
+            "rmsSampled": 0.00042551
+          },
+          "out-mix": {
+            "peak": 0.00047641,
+            "rmsSampled": 0.000087803
+          },
+          "out": {
+            "peak": 0.0011361,
+            "rmsSampled": 0.0001506
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.0096319,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.00025957,
+            "peakL": 0.0036295
+          }
+        ]
+      },
+      {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.08,
+        "peakOutputR": 0.08,
+        "totalEnergyL": 0.0099113,
+        "rmsL": 0.00020322,
+        "firstWindowEnergyL": 0.0096319,
+        "lastWindowEnergyL": 4.653e-13,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-8,
+          "d2": 3.2552e-8,
+          "d3": 2.9846e-8,
+          "pitch": 6.4368e-9
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0011506,
+            "rmsSampled": 0.000060499
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.00012533
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.000069301
+          },
+          "pitch": {
+            "peak": 0.0035222,
+            "rmsSampled": 0.00011483
+          },
+          "fdn": {
+            "peak": 0.0054202,
+            "rmsSampled": 0.00019088
+          },
+          "out-mix": {
+            "peak": 0.00047641,
+            "rmsSampled": 0.000039684
+          },
+          "out": {
+            "peak": 0.0011361,
+            "rmsSampled": 0.00006782
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.0096319,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.00025957,
+            "peakL": 0.0036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.000018308,
+            "peakL": 0.0010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.000001426,
+            "peakL": 0.00025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 1.0736e-7,
+            "peakL": 0.000062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-9,
+            "peakL": 0.000014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-10,
+            "peakL": 0.0000040927
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-11,
+            "peakL": 0.0000011423
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-12,
+            "peakL": 3.5314e-7
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-13,
+            "peakL": 8.5119e-8
+          }
+        ]
+      },
+      {
+        "durationSec": 15,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.08,
+        "peakOutputR": 0.08,
+        "totalEnergyL": 0.0099113,
+        "rmsL": 0.00011733,
+        "firstWindowEnergyL": 0.0098914,
+        "lastWindowEnergyL": 1.386e-32,
+        "endToStartEnergyRatio": 1.4012e-30,
+        "growingWindowsCount": 0,
+        "totalWindows": 15,
+        "bufferPeaks": {
+          "d1": 2.0168e-18,
+          "d2": 2.0082e-18,
+          "d3": 2.0677e-18,
+          "pitch": 2.0583e-19
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0011506,
+            "rmsSampled": 0.000034929
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.00007236
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.000040011
+          },
+          "pitch": {
+            "peak": 0.0035222,
+            "rmsSampled": 0.000066297
+          },
+          "fdn": {
+            "peak": 0.0054202,
+            "rmsSampled": 0.00011021
+          },
+          "out-mix": {
+            "peak": 0.00047641,
+            "rmsSampled": 0.000022911
+          },
+          "out": {
+            "peak": 0.0011361,
+            "rmsSampled": 0.000039156
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 1,
+            "energyL": 0.0098914,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 1,
+            "endSec": 2,
+            "energyL": 0.000019734,
+            "peakL": 0.0010719
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 2,
+            "endSec": 3,
+            "energyL": 1.1561e-7,
+            "peakL": 0.000062341
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 3,
+            "endSec": 4,
+            "energyL": 7.5777e-10,
+            "peakL": 0.0000040927
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 4,
+            "endSec": 5,
+            "energyL": 5.9324e-12,
+            "peakL": 3.5314e-7
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 5,
+            "endSec": 6,
+            "energyL": 4.5051e-14,
+            "peakL": 2.5175e-8
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 7,
+            "endSec": 8,
+            "energyL": 3.0614e-18,
+            "peakL": 1.9916e-10
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 9,
+            "endSec": 10,
+            "energyL": 2.3037e-22,
+            "peakL": 1.8206e-12
+          },
+          {
+            "windowIndex": 10,
+            "startSec": 10,
+            "endSec": 11,
+            "energyL": 2.0164e-24,
+            "peakL": 1.461e-13
+          },
+          {
+            "windowIndex": 11,
+            "startSec": 11,
+            "endSec": 12,
+            "energyL": 1.7986e-26,
+            "peakL": 1.4417e-14
+          },
+          {
+            "windowIndex": 12,
+            "startSec": 12,
+            "endSec": 13,
+            "energyL": 1.635e-28,
+            "peakL": 1.3465e-15
+          },
+          {
+            "windowIndex": 13,
+            "startSec": 13,
+            "endSec": 14,
+            "energyL": 1.4904e-30,
+            "peakL": 1.2245e-16
+          },
+          {
+            "windowIndex": 14,
+            "startSec": 14,
+            "endSec": 15,
+            "energyL": 1.386e-32,
+            "peakL": 1.0559e-17
+          }
+        ]
+      },
+      {
+        "durationSec": 30,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.08,
+        "peakOutputR": 0.08,
+        "totalEnergyL": 0.0099113,
+        "rmsL": 0.000082963,
+        "firstWindowEnergyL": 0.0098914,
+        "lastWindowEnergyL": 8.6702e-63,
+        "endToStartEnergyRatio": 8.7654e-61,
+        "growingWindowsCount": 0,
+        "totalWindows": 30,
+        "bufferPeaks": {
+          "d1": 1.1508e-33,
+          "d2": 1.8193e-33,
+          "d3": 1.8464e-33,
+          "pitch": 1.1214e-34
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0011506,
+            "rmsSampled": 0.000024699
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.000051166
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.000028292
+          },
+          "pitch": {
+            "peak": 0.0035222,
+            "rmsSampled": 0.000046879
+          },
+          "fdn": {
+            "peak": 0.0054202,
+            "rmsSampled": 0.000077927
+          },
+          "out-mix": {
+            "peak": 0.00047641,
+            "rmsSampled": 0.000016201
+          },
+          "out": {
+            "peak": 0.0011361,
+            "rmsSampled": 0.000027687
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 1,
+            "energyL": 0.0098914,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 1,
+            "endSec": 2,
+            "energyL": 0.000019734,
+            "peakL": 0.0010719
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 2,
+            "endSec": 3,
+            "energyL": 1.1561e-7,
+            "peakL": 0.000062341
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 3,
+            "endSec": 4,
+            "energyL": 7.5777e-10,
+            "peakL": 0.0000040927
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 4,
+            "endSec": 5,
+            "energyL": 5.9324e-12,
+            "peakL": 3.5314e-7
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 5,
+            "endSec": 6,
+            "energyL": 4.5051e-14,
+            "peakL": 2.5175e-8
+          },
+          {
+            "windowIndex": 15,
+            "startSec": 15,
+            "endSec": 16,
+            "energyL": 1.2689e-34,
+            "peakL": 1.0241e-18
+          },
+          {
+            "windowIndex": 24,
+            "startSec": 24,
+            "endSec": 25,
+            "energyL": 8.8825e-53,
+            "peakL": 8.7461e-28
+          },
+          {
+            "windowIndex": 25,
+            "startSec": 25,
+            "endSec": 26,
+            "energyL": 8.7525e-55,
+            "peakL": 8.6029e-29
+          },
+          {
+            "windowIndex": 26,
+            "startSec": 26,
+            "endSec": 27,
+            "energyL": 8.5973e-57,
+            "peakL": 8.6446e-30
+          },
+          {
+            "windowIndex": 27,
+            "startSec": 27,
+            "endSec": 28,
+            "energyL": 8.5812e-59,
+            "peakL": 8.8452e-31
+          },
+          {
+            "windowIndex": 28,
+            "startSec": 28,
+            "endSec": 29,
+            "energyL": 8.7004e-61,
+            "peakL": 8.9455e-32
+          },
+          {
+            "windowIndex": 29,
+            "startSec": 29,
+            "endSec": 30,
+            "energyL": 8.6702e-63,
+            "peakL": 8.9928e-33
+          }
+        ]
+      }
+    ],
+    "limiterComparison": {
+      "limiterOn": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 1,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.66404,
+        "peakOutputR": 0.66404,
+        "totalEnergyL": 0.78815,
+        "rmsL": 0.0018122,
+        "firstWindowEnergyL": 0.76022,
+        "lastWindowEnergyL": 4.653e-11,
+        "endToStartEnergyRatio": 6.1206e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-7,
+          "d2": 3.2552e-7,
+          "d3": 2.9846e-7,
+          "pitch": 6.4368e-8
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.011506,
+            "rmsSampled": 0.00060499
+          },
+          "d2": {
+            "peak": 0.047494,
+            "rmsSampled": 0.0012533
+          },
+          "d3": {
+            "peak": 0.012435,
+            "rmsSampled": 0.00069301
+          },
+          "pitch": {
+            "peak": 0.035222,
+            "rmsSampled": 0.0011483
+          },
+          "fdn": {
+            "peak": 0.054202,
+            "rmsSampled": 0.0019088
+          },
+          "out-mix": {
+            "peak": 0.0047641,
+            "rmsSampled": 0.00039684
+          },
+          "out": {
+            "peak": 0.011361,
+            "rmsSampled": 0.00067818
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.76022,
+            "peakL": 0.66404
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.025952,
+            "peakL": 0.036279
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.0018307,
+            "peakL": 0.010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.0001426,
+            "peakL": 0.0025673
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.000010736,
+            "peakL": 0.00062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-7,
+            "peakL": 0.00014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-8,
+            "peakL": 0.000040927
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-9,
+            "peakL": 0.000011423
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-10,
+            "peakL": 0.0000035314
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-11,
+            "peakL": 8.5119e-7
+          }
+        ]
+      },
+      "limiterOff": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.8,
+        "peakOutputR": 0.8,
+        "totalEnergyL": 0.99113,
+        "rmsL": 0.0020322,
+        "firstWindowEnergyL": 0.96319,
+        "lastWindowEnergyL": 4.653e-11,
+        "endToStartEnergyRatio": 4.8309e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 4.9513e-7,
+          "d2": 3.2552e-7,
+          "d3": 2.9846e-7,
+          "pitch": 6.4368e-8
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.011506,
+            "rmsSampled": 0.00060499
+          },
+          "d2": {
+            "peak": 0.047494,
+            "rmsSampled": 0.0012533
+          },
+          "d3": {
+            "peak": 0.012435,
+            "rmsSampled": 0.00069301
+          },
+          "pitch": {
+            "peak": 0.035222,
+            "rmsSampled": 0.0011483
+          },
+          "fdn": {
+            "peak": 0.054202,
+            "rmsSampled": 0.0019088
+          },
+          "out-mix": {
+            "peak": 0.0047641,
+            "rmsSampled": 0.00039684
+          },
+          "out": {
+            "peak": 0.011361,
+            "rmsSampled": 0.0006782
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.96319,
+            "peakL": 0.8
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.025957,
+            "peakL": 0.036295
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.0018308,
+            "peakL": 0.010719
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.0001426,
+            "peakL": 0.0025674
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.000010736,
+            "peakL": 0.00062341
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 8.2462e-7,
+            "peakL": 0.00014898
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 6.9578e-8,
+            "peakL": 0.000040927
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 6.1988e-9,
+            "peakL": 0.000011423
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 5.4671e-10,
+            "peakL": 0.0000035314
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 4.653e-11,
+            "peakL": 8.5119e-7
+          }
+        ]
+      }
+    },
+    "excitations": {
+      "noiseBurstFollowedBySilence": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.17531,
+        "peakOutputR": 0.17531,
+        "totalEnergyL": 74.887,
+        "rmsL": 0.017664,
+        "firstWindowEnergyL": 65.207,
+        "lastWindowEnergyL": 1.3942e-8,
+        "endToStartEnergyRatio": 2.1381e-10,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 0.0000022911,
+          "d2": 0.0000018257,
+          "d3": 0.0000017186,
+          "pitch": 5.8726e-7
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.099903,
+            "rmsSampled": 0.018304
+          },
+          "in-mix": {
+            "peak": 0.044936,
+            "rmsSampled": 0.0083742
+          },
+          "d1": {
+            "peak": 0.13348,
+            "rmsSampled": 0.016899
+          },
+          "d2": {
+            "peak": 0.11722,
+            "rmsSampled": 0.013814
+          },
+          "d3": {
+            "peak": 0.12424,
+            "rmsSampled": 0.013661
+          },
+          "pitch": {
+            "peak": 0.087356,
+            "rmsSampled": 0.010871
+          },
+          "fdn": {
+            "peak": 0.098509,
+            "rmsSampled": 0.018059
+          },
+          "out-mix": {
+            "peak": 0.13192,
+            "rmsSampled": 0.01739
+          },
+          "out": {
+            "peak": 0.13663,
+            "rmsSampled": 0.01777
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 65.207,
+            "peakL": 0.17531
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 9.0734,
+            "peakL": 0.10755
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.5646,
+            "peakL": 0.028825
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.03931,
+            "peakL": 0.0064936
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.0029806,
+            "peakL": 0.0020236
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 0.00024718,
+            "peakL": 0.00051536
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 0.000020432,
+            "peakL": 0.00017066
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 0.0000017957,
+            "peakL": 0.00004504
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 1.5568e-7,
+            "peakL": 0.000013862
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 1.3942e-8,
+            "peakL": 0.0000036928
+          }
+        ]
+      },
+      "sineBurstFollowedBySilence": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.095041,
+        "peakOutputR": 0.095041,
+        "totalEnergyL": 61.361,
+        "rmsL": 0.01599,
+        "firstWindowEnergyL": 55.794,
+        "lastWindowEnergyL": 2.4698e-9,
+        "endToStartEnergyRatio": 4.4266e-11,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 8.4126e-7,
+          "d2": 7.3992e-7,
+          "d3": 6.9695e-7,
+          "pitch": 5.3368e-7
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.099999,
+            "rmsSampled": 0.022363
+          },
+          "in-mix": {
+            "peak": 0.044998,
+            "rmsSampled": 0.010064
+          },
+          "d1": {
+            "peak": 0.082022,
+            "rmsSampled": 0.013508
+          },
+          "d2": {
+            "peak": 0.055412,
+            "rmsSampled": 0.0096504
+          },
+          "d3": {
+            "peak": 0.058196,
+            "rmsSampled": 0.0085446
+          },
+          "pitch": {
+            "peak": 0.095744,
+            "rmsSampled": 0.011648
+          },
+          "fdn": {
+            "peak": 0.085398,
+            "rmsSampled": 0.015256
+          },
+          "out-mix": {
+            "peak": 0.084171,
+            "rmsSampled": 0.016085
+          },
+          "out": {
+            "peak": 0.083696,
+            "rmsSampled": 0.016064
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 55.794,
+            "peakL": 0.095041
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 5.3411,
+            "peakL": 0.068663
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.2114,
+            "peakL": 0.016948
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.012932,
+            "peakL": 0.003576
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.0011196,
+            "peakL": 0.0011953
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 0.000092404,
+            "peakL": 0.00031965
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 0.0000061557,
+            "peakL": 0.000072864
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 4.3777e-7,
+            "peakL": 0.000021544
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 3.258e-8,
+            "peakL": 0.0000070254
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 2.4698e-9,
+            "peakL": 0.0000016587
+          }
+        ]
+      },
+      "repeatedImpulses": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.080013,
+        "peakOutputR": 0.080013,
+        "totalEnergyL": 0.049606,
+        "rmsL": 0.00045463,
+        "firstWindowEnergyL": 0.0096319,
+        "lastWindowEnergyL": 9.0699e-9,
+        "endToStartEnergyRatio": 9.4166e-7,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 0.0000083815,
+          "d2": 0.0000047443,
+          "d3": 0.0000047611,
+          "pitch": 0.0000011327
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "in-mix": {
+            "peak": 0,
+            "rmsSampled": 0
+          },
+          "d1": {
+            "peak": 0.0047628,
+            "rmsSampled": 0.00020774
+          },
+          "d2": {
+            "peak": 0.0047494,
+            "rmsSampled": 0.00023722
+          },
+          "d3": {
+            "peak": 0.0012435,
+            "rmsSampled": 0.0001542
+          },
+          "pitch": {
+            "peak": 0.0060959,
+            "rmsSampled": 0.0003452
+          },
+          "fdn": {
+            "peak": 0.0059812,
+            "rmsSampled": 0.00045054
+          },
+          "out-mix": {
+            "peak": 0.00074028,
+            "rmsSampled": 0.00009671
+          },
+          "out": {
+            "peak": 0.001227,
+            "rmsSampled": 0.00014328
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 0.0096319,
+            "peakL": 0.08
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 0.0099044,
+            "peakL": 0.080013
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 0.0099201,
+            "peakL": 0.079987
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 0.009922,
+            "peakL": 0.079991
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 0.0099227,
+            "peakL": 0.079995
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 0.00028353,
+            "peakL": 0.0036489
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 0.00001991,
+            "peakL": 0.0010701
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 0.0000015533,
+            "peakL": 0.00025634
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 1.188e-7,
+            "peakL": 0.000062759
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 9.0699e-9,
+            "peakL": 0.000014894
+          }
+        ]
+      },
+      "continuousControlledSine": {
+        "durationSec": 5,
+        "sampleRate": 48000,
+        "limiter": 0,
+        "finiteOnly": true,
+        "runtimeFaults": 0,
+        "peakOutputL": 0.04752,
+        "peakOutputR": 0.04752,
+        "totalEnergyL": 137.4,
+        "rmsL": 0.023927,
+        "firstWindowEnergyL": 13.949,
+        "lastWindowEnergyL": 13.713,
+        "endToStartEnergyRatio": 0.98312,
+        "growingWindowsCount": 0,
+        "totalWindows": 10,
+        "bufferPeaks": {
+          "d1": 0.04577,
+          "d2": 0.022222,
+          "d3": 0.019312,
+          "pitch": 0.048748
+        },
+        "nodePeaks": {
+          "in": {
+            "peak": 0.049999,
+            "rmsSampled": 0.035355
+          },
+          "in-mix": {
+            "peak": 0.022499,
+            "rmsSampled": 0.01591
+          },
+          "d1": {
+            "peak": 0.041011,
+            "rmsSampled": 0.019991
+          },
+          "d2": {
+            "peak": 0.027706,
+            "rmsSampled": 0.012154
+          },
+          "d3": {
+            "peak": 0.029098,
+            "rmsSampled": 0.0095655
+          },
+          "pitch": {
+            "peak": 0.04955,
+            "rmsSampled": 0.016351
+          },
+          "fdn": {
+            "peak": 0.044917,
+            "rmsSampled": 0.021527
+          },
+          "out-mix": {
+            "peak": 0.045555,
+            "rmsSampled": 0.023933
+          },
+          "out": {
+            "peak": 0.043481,
+            "rmsSampled": 0.023932
+          }
+        },
+        "windowsSampled": [
+          {
+            "windowIndex": 0,
+            "startSec": 0,
+            "endSec": 0.5,
+            "energyL": 13.949,
+            "peakL": 0.04752
+          },
+          {
+            "windowIndex": 1,
+            "startSec": 0.5,
+            "endSec": 1,
+            "energyL": 13.768,
+            "peakL": 0.046635
+          },
+          {
+            "windowIndex": 2,
+            "startSec": 1,
+            "endSec": 1.5,
+            "energyL": 13.683,
+            "peakL": 0.045346
+          },
+          {
+            "windowIndex": 3,
+            "startSec": 1.5,
+            "endSec": 2,
+            "energyL": 13.717,
+            "peakL": 0.045349
+          },
+          {
+            "windowIndex": 4,
+            "startSec": 2,
+            "endSec": 2.5,
+            "energyL": 13.713,
+            "peakL": 0.045146
+          },
+          {
+            "windowIndex": 5,
+            "startSec": 2.5,
+            "endSec": 3,
+            "energyL": 13.713,
+            "peakL": 0.045127
+          },
+          {
+            "windowIndex": 6,
+            "startSec": 3,
+            "endSec": 3.5,
+            "energyL": 13.713,
+            "peakL": 0.045115
+          },
+          {
+            "windowIndex": 7,
+            "startSec": 3.5,
+            "endSec": 4,
+            "energyL": 13.713,
+            "peakL": 0.045115
+          },
+          {
+            "windowIndex": 8,
+            "startSec": 4,
+            "endSec": 4.5,
+            "energyL": 13.713,
+            "peakL": 0.045113
+          },
+          {
+            "windowIndex": 9,
+            "startSec": 4.5,
+            "endSec": 5,
+            "energyL": 13.713,
+            "peakL": 0.045113
+          }
+        ]
+      }
+    },
+    "shimmerSpectralVerification": {
+      "inputToneHz": 220,
+      "tailWindowSec": [
+        0.35,
+        1.35
+      ],
+      "bandHalfWidthHz": 24,
+      "powerAt220Hz": 0.00015616,
+      "powerAt440HzOctave1": 0.00008171,
+      "powerAt880HzOctave2": 0.000001459,
+      "powerAt330HzControl": 0.0000011239,
+      "octave1ToControlRatio": 72.7,
+      "shimmerConfirmed": true
+    }
+  }
+}

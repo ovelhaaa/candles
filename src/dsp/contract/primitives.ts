@@ -422,9 +422,9 @@ export const PRIMITIVE_SPECS: Record<DspNodeType, PrimitiveSpec> = {
       windowMs: { kind: 'scalar', defaultValue: 50, min: 10, max: 200, unit: 'ms', cvModulatable: true },
       mix: { kind: 'scalar', defaultValue: 1.0, min: 0, max: 1, unit: 'normalized', cvModulatable: true },
     },
-    // Writes current sample before reading at phase1*window (which hits 0 at phase wrap) and mixes dry when mix < 1
-    hasDirectFeedthrough: true,
-    hasCausalDelay: false,
+    // M1.2: reads at delay >= 1 sample before writing current sample; direct feedthrough only when mix < 1
+    hasDirectFeedthrough: (params) => getScalarParam(params, 'mix', 1.0) < 1.0,
+    hasCausalDelay: (params) => getScalarParam(params, 'mix', 1.0) >= 1.0,
     supportsModulation: true,
     bypassPolicy: 'passthrough',
     bypassStatePolicy: 'freeze',

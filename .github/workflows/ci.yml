@@ -1,4 +1,4 @@
-name: CI — Candles M1.1 Verification
+name: CI — Candles M1.2 Verification
 
 on:
   push:
@@ -27,15 +27,22 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Headless DSP & Graph Regression Tests
+      - name: M1.1 + M1.2 Headless DSP, Interpolation, Memory & Stability Tests
         run: npm test
 
-      - name: Generate M1.1 Validation Report
-        run: npm run report:m1-1
+      - name: Generate M1.2 Benchmarks, Memory & Validation Reports
+        run: |
+          npm run benchmark:m1-2
+          npm run report:m1-2
 
-      - name: Upload M1.1 Validation Report Artifact
+      - name: Upload M1.2 Reports Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: m1-1-validation-report
-          path: reports/m1_1_validation_report.json
+          name: m1-2-verification-reports
+          path: |
+            reports/m1_2_baseline.json
+            reports/m1_2_shimmer_investigation.json
+            reports/m1_2_memory_report.json
+            reports/m1_2_benchmark_comparison.json
+            reports/m1_2_validation_report.json
           if-no-files-found: error

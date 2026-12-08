@@ -1,0 +1,397 @@
+{
+  "milestone": "M1.2",
+  "reportType": "validation_report",
+  "generatedAt": "2026-12-08T18:16:14.614Z",
+  "commit": "unavailable (workspace is not a git repository; reference baseline 7421633e64f891f1f923c566d8c9887269a79c24)",
+  "historicalM11ReportPreserved": true,
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "overallStatus": "PASS",
+  "summary": {
+    "presetsPassed": 9,
+    "presetsTotal": 9,
+    "macrosPassed": 4,
+    "macrosTotal": 4,
+    "shimmerResolved": true,
+    "memoryFlexibleReduction48kPct": 92.38,
+    "memoryCompactReduction48kPct": 95.08,
+    "averageCpuSpeedup48k": 4.91,
+    "reallocationsDuringProcess": 0
+  },
+  "shimmerSummary": {
+    "beforeFix30sPeakLimiterOff": "Infinity (overflow)",
+    "beforeFix30sFinite": false,
+    "beforeFix30sFaults": 64,
+    "afterFix30sPeakLimiterOff": 0.08,
+    "afterFix30sFinite": true,
+    "afterFix30sFaults": 0,
+    "afterFix30sEndToStartRatio": 8.7654e-61,
+    "afterFixOctave440OverControl330Ratio": 72.7,
+    "afterFixShimmerConfirmed": true
+  },
+  "presets": [
+    {
+      "id": "schroeder",
+      "name": "Schroeder Reverb",
+      "validGraph": true,
+      "nodeCount": 8,
+      "edgeCount": 10,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 1,
+        "totalEnergy": 2.623574,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 1.7908e-25,
+        "endToPostExcitationRatio": 6.1895e-23,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.761594
+      },
+      "memory48kFlexibleBytes": 84216,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "simple-delay",
+      "name": "Simple Echo",
+      "validGraph": true,
+      "nodeCount": 4,
+      "edgeCount": 4,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 1,
+        "totalEnergy": 3.124998,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 0.0000017058,
+        "endToPostExcitationRatio": 0.0000047384,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.761594
+      },
+      "memory48kFlexibleBytes": 172864,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "validGraph": true,
+      "nodeCount": 9,
+      "edgeCount": 17,
+      "matrixDiagnostics": [
+        {
+          "nodeId": "fdn",
+          "nodeType": "fdn4",
+          "size": 4,
+          "structure": "hadamard4",
+          "largestSingularValue": 1,
+          "effectiveLoopNorm": 0.8,
+          "isOrthogonal": true,
+          "potentiallyAmplifying": false,
+          "notes": [
+            "Matrix is orthogonal (A^T A ≈ I, ||Ax||^2 ≈ ||x||^2), but whole-network stability still depends on external loop gains, filters, interpolators, pitch shifting, and parallel summing."
+          ]
+        }
+      ],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 1,
+        "totalEnergy": 7.502162,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 1.5917e-20,
+        "endToPostExcitationRatio": 5.0832e-19,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.761594
+      },
+      "memory48kFlexibleBytes": 135280,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "chorus",
+      "name": "Simple Chorus",
+      "validGraph": true,
+      "nodeCount": 5,
+      "edgeCount": 5,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.7,
+        "totalEnergy": 2.082691,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 0,
+        "endToPostExcitationRatio": 0,
+        "telemetryMaxInternalPeak": 5,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.604368
+      },
+      "memory48kFlexibleBytes": 26952,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "validGraph": true,
+      "nodeCount": 7,
+      "edgeCount": 7,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.7,
+        "totalEnergy": 1.055468,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 0,
+        "endToPostExcitationRatio": 0,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.604368
+      },
+      "memory48kFlexibleBytes": 60944,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "validGraph": true,
+      "nodeCount": 6,
+      "edgeCount": 7,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.8,
+        "totalEnergy": 2.672095,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 1.8846e-38,
+        "endToPostExcitationRatio": 2.6803e-38,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.664037
+      },
+      "memory48kFlexibleBytes": 261248,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "tape-echo",
+      "name": "Tape Echo",
+      "validGraph": true,
+      "nodeCount": 8,
+      "edgeCount": 9,
+      "matrixDiagnostics": [],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 1,
+        "totalEnergy": 2.198239,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 0,
+        "endToPostExcitationRatio": 0,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.761594
+      },
+      "memory48kFlexibleBytes": 230464,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "validGraph": true,
+      "nodeCount": 9,
+      "edgeCount": 18,
+      "matrixDiagnostics": [
+        {
+          "nodeId": "fdn",
+          "nodeType": "fdn4",
+          "size": 4,
+          "structure": "hadamard4",
+          "largestSingularValue": 1,
+          "effectiveLoopNorm": 0.85,
+          "isOrthogonal": true,
+          "potentiallyAmplifying": false,
+          "notes": [
+            "Matrix is orthogonal (A^T A ≈ I, ||Ax||^2 ≈ ||x||^2), but whole-network stability still depends on external loop gains, filters, interpolators, pitch shifting, and parallel summing."
+          ]
+        }
+      ],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.8,
+        "totalEnergy": 1.982254,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 1.5572e-9,
+        "endToPostExcitationRatio": 1.5236e-8,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.664037
+      },
+      "memory48kFlexibleBytes": 169600,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    },
+    {
+      "id": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "validGraph": true,
+      "nodeCount": 15,
+      "edgeCount": 32,
+      "matrixDiagnostics": [
+        {
+          "nodeId": "fdn8",
+          "nodeType": "fdn8",
+          "size": 8,
+          "structure": "householder8",
+          "largestSingularValue": 1,
+          "effectiveLoopNorm": 0.75,
+          "isOrthogonal": true,
+          "potentiallyAmplifying": false,
+          "notes": [
+            "Matrix is orthogonal (A^T A ≈ I, ||Ax||^2 ≈ ||x||^2), but whole-network stability still depends on external loop gains, filters, interpolators, pitch shifting, and parallel summing."
+          ]
+        }
+      ],
+      "limiterOff4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.878236,
+        "totalEnergy": 25.070858,
+        "classification": "decaying",
+        "isUnstable": false,
+        "endToPeakRatio": 5.4981e-8,
+        "endToPostExcitationRatio": 5.4981e-8,
+        "telemetryMaxInternalPeak": 1,
+        "telemetryNonFiniteEvents": 0,
+        "telemetryExcessiveAmplitudeEvents": 0,
+        "telemetryRecoveryEvents": 0
+      },
+      "limiterOn4s": {
+        "finite": true,
+        "faultCount": 0,
+        "peakOutput": 0.705534
+      },
+      "memory48kFlexibleBytes": 554960,
+      "reallocationsDuringProcess": 0,
+      "passed": true
+    }
+  ],
+  "macros": [
+    {
+      "id": "macro_series_apf",
+      "name": "Series AllPass Chain",
+      "expandedNodes": 5,
+      "expandedEdges": 4,
+      "validGraph": true,
+      "finite": true,
+      "faultCount": 0,
+      "peakOutput": 0.343,
+      "passed": true
+    },
+    {
+      "id": "macro_parallel_comb",
+      "name": "Parallel Combs",
+      "expandedNodes": 7,
+      "expandedEdges": 9,
+      "validGraph": true,
+      "finite": true,
+      "faultCount": 0,
+      "peakOutput": 0.912,
+      "passed": true
+    },
+    {
+      "id": "macro_schroeder_reverb",
+      "name": "Schroeder Reverb",
+      "expandedNodes": 9,
+      "expandedEdges": 11,
+      "validGraph": true,
+      "finite": true,
+      "faultCount": 0,
+      "peakOutput": 0.22344,
+      "passed": true
+    },
+    {
+      "id": "macro_mod_delay",
+      "name": "Modulated Delay Strip",
+      "expandedNodes": 4,
+      "expandedEdges": 3,
+      "validGraph": true,
+      "finite": true,
+      "faultCount": 0,
+      "peakOutput": 0.792528,
+      "passed": true
+    }
+  ]
+}
