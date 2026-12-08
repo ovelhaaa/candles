@@ -39,13 +39,14 @@ export function PresetsPanel() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem('reverb_user_presets');
-    if (saved) {
-      try {
-        setUserPresets(JSON.parse(saved));
-      } catch (e) {
-        console.error('Failed to parse user presets', e);
+    try {
+      const saved = localStorage.getItem('reverb_user_presets');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setUserPresets(parsed);
       }
+    } catch (e) {
+      console.error('Failed to load user presets', e);
     }
     setSavedProjects(loadSavedProjectsFromStorage());
   }, [isPresetsOpen]);
@@ -61,7 +62,11 @@ export function PresetsPanel() {
     };
     const updated = [...userPresets, newPreset];
     setUserPresets(updated);
-    localStorage.setItem('reverb_user_presets', JSON.stringify(updated));
+    try {
+      localStorage.setItem('reverb_user_presets', JSON.stringify(updated));
+    } catch {
+      // Ignore storage quota/restriction errors
+    }
     setNewPresetName('');
     setIsSaving(false);
   };
@@ -79,7 +84,11 @@ export function PresetsPanel() {
     e.stopPropagation();
     const updated = userPresets.filter((p) => p.id !== id);
     setUserPresets(updated);
-    localStorage.setItem('reverb_user_presets', JSON.stringify(updated));
+    try {
+      localStorage.setItem('reverb_user_presets', JSON.stringify(updated));
+    } catch {
+      // Ignore storage restriction errors
+    }
   };
 
   const handleSaveProject = () => {

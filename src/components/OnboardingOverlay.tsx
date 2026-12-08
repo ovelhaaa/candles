@@ -24,9 +24,13 @@ export function OnboardingOverlay() {
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
-    const hasSeenOnboarding = localStorage.getItem('reverb_onboarding_seen');
-    if (!hasSeenOnboarding) {
-      setTimeout(() => setIsVisible(true), 500);
+    try {
+      const hasSeenOnboarding = localStorage.getItem('reverb_onboarding_seen');
+      if (!hasSeenOnboarding) {
+        setTimeout(() => setIsVisible(true), 500);
+      }
+    } catch {
+      // Ignore storage restrictions in sandboxed/third-party iframes
     }
   }, []);
 
@@ -40,7 +44,11 @@ export function OnboardingOverlay() {
 
   const close = () => {
     setIsVisible(false);
-    localStorage.setItem('reverb_onboarding_seen', 'true');
+    try {
+      localStorage.setItem('reverb_onboarding_seen', 'true');
+    } catch {
+      // Ignore storage restrictions in sandboxed/third-party iframes
+    }
   };
 
   if (!isVisible) return null;
