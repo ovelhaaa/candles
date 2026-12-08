@@ -2,7 +2,9 @@ import { useStore } from '../store';
 import { X, Settings2, Trash2, ArrowLeftRight, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { useReactFlow } from '@xyflow/react';
 import { NODE_TYPES } from '../config/nodeTypes';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { audioEngine } from '../audio/AudioEngine';
+import { KernelBufferLimitEvent } from '../dsp/runtime/reverbKernel.js';
 
 export function PropertiesPanel() {
   const selectedNode = useStore((state) => state.selectedNode);
@@ -29,10 +31,12 @@ export function PropertiesPanel() {
   return (
     <>
       {/* Mobile overlay */}
-      <div 
-        className={`fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${isPropertiesOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-        onClick={() => setPropertiesOpen(false)}
-      />
+      {isPropertiesOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/65 z-40 transition-opacity duration-300"
+          onClick={() => setPropertiesOpen(false)}
+        />
+      )}
       
       {/* Right Sidebar */}
       <div className={`fixed inset-y-0 right-0 w-full sm:w-96 bg-slate-900 border-l border-slate-800 shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out transform ${isPropertiesOpen ? 'translate-x-0' : 'translate-x-full'}`}>
@@ -187,6 +191,17 @@ function ReplaceNodeSection({ selectedNode }: any) {
 function PropertiesPanelContent({ selectedNode, updateNodeData }: any) {
   const { data } = selectedNode;
   const params: Record<string, any> = data.params || {};
+  const [limitEvents, setLimitEvents] = useState<KernelBufferLimitEvent[]>(
+    () => audioEngine.lastBufferLimitEvents,
+  );
+
+  useEffect(() => {
+    const onLimit = (events: KernelBufferLimitEvent[]) => setLimitEvents(events);
+    audioEngine.addBufferLimitListener(onLimit);
+    return () => audioEngine.removeBufferLimitListener(onLimit);
+  }, []);
+
+  const nodeLimitEvent = limitEvents.find((e) => e.nodeId === selectedNode.id);
 
   const handleParamChange = (paramKey: string, value: number | string) => {
     updateNodeData(selectedNode.id, {
@@ -271,6 +286,14 @@ function PropertiesPanelContent({ selectedNode, updateNodeData }: any) {
         <h3 className="text-lg font-bold text-slate-100 uppercase tracking-widest">{data.label}</h3>
         <p className="text-xs text-slate-400 mt-1 font-mono bg-slate-950/50 inline-block px-2 py-1 rounded-md">{selectedNode.id}</p>
         <p className="text-sm text-slate-400 mt-4 leading-relaxed max-w-prose">{data.description}</p>
+        {nodeLimitEvent && (
+          <div className="mt-3 flex items-start space-x-2 text-amber-300 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-lg text-xs">
+            <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
+            <span className="leading-snug">
+              Delay buffer ceiling reached on <b className="font-mono">{nodeLimitEvent.param}</b> ({nodeLimitEvent.maxRequestedMs.toFixed(1)} ms clamped to {nodeLimitEvent.effectiveMaxMs.toFixed(1)} ms, {nodeLimitEvent.hitCount} samples).
+            </span>
+          </div>
+        )}
       </div>
 
       <ReplaceNodeSection selectedNode={selectedNode} />

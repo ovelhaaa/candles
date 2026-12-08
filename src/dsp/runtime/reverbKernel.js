@@ -27,6 +27,32 @@ export function createDspKernelModule() {
   const INTERPOLATOR_GUARD_SAMPLES = 8;
   const OVERFLOW_LIMIT = 1e6;
 
+  // Normative runtime safety bounds (must stay in strict parity with src/dsp/params/parameterPolicy.ts)
+  const RUNTIME_POLICY_CONSTANTS = {
+    interpolatorGuardSamples: INTERPOLATOR_GUARD_SAMPLES,
+    overflowLimit: OVERFLOW_LIMIT,
+    nyquistRatio: 0.485,
+    maxCutoffHz: 20000,
+    minCutoffHz: 10,
+    delayFeedback: [-0.9995, 0.9995],
+    combFeedback: [-0.9995, 0.9995],
+    combDamping: [0, 0.999],
+    allpassGain: [-0.995, 0.995],
+    biquadQ: [0.05, 30],
+    biquadGainDb: [-36, 36],
+    fdnDecay: [-1.5, 1.5],
+    pitchSemitones: [-36, 36],
+    pitchWindowMs: [2, 200],
+    pitchMix: [0, 1],
+    clampDrive: [0, 50],
+    clampThreshold: [1e-4, 10.0],
+    chorusRate: [0, 40],
+    chorusDepthMs: [0, 19.5],
+    phaserFeedback: [-0.98, 0.98],
+    mixerGain: [-4, 4],
+    audioOutGain: [0, 4],
+  };
+
   const ALLOWED_FUNCTIONS = {
     sin: [1, 1],
     cos: [1, 1],
@@ -506,7 +532,11 @@ export function createDspKernelModule() {
         e.targetPortId === 'param-t1' ||
         e.targetPortId === 'param-t2' ||
         e.targetPortId === 'param-t3' ||
-        e.targetPortId === 'param-t4'
+        e.targetPortId === 'param-t4' ||
+        e.targetPortId === 'param-g1' ||
+        e.targetPortId === 'param-g2' ||
+        e.targetPortId === 'param-g3' ||
+        e.targetPortId === 'param-g4'
       ) {
         hasDelayCv = true;
       }
@@ -577,7 +607,7 @@ export function createDspKernelModule() {
         ? (isModulated ? 30 : 2)
         : Math.min(520 - maxActiveMs, Math.max(40, maxActiveMs * 0.5));
     } else if (nodeType === 'pitchShift') {
-      const winMs = clampVal(getNumParam(params, 'windowMs', 50), 10, 200);
+      const winMs = clampVal(getNumParam(params, 'windowMs', 50), 2, 200);
       requestedDelayMs = winMs;
       modulationMarginMs = profile === 'compact'
         ? (isModulated ? 30 : 5)
@@ -641,12 +671,16 @@ export function createDspKernelModule() {
     return mat;
   }
 
+  /**
+   * Exact-coefficient matrix fast-path classifier (M1.3.0 consolidation).
+   * Uses strict IEEE-754 numeric equality (`===`) with zero tolerance so custom
+   * matrices perturbed by 1e-7 or 1e-6 are NEVER silently approximated by a fast path.
+   */
   function classifyMatrixFastPath(mat, size) {
-    const tol = 1e-6;
     let allZero = true;
     for (let i = 0; i < size && allZero; i++) {
       for (let j = 0; j < size; j++) {
-        if (Math.abs(mat[i][j]) > tol) { allZero = false; break; }
+        if (mat[i][j] !== 0) { allZero = false; break; }
       }
     }
     if (allZero) return { kind: 'zero', perm: null, flat: null };
@@ -654,7 +688,7 @@ export function createDspKernelModule() {
     let isId = true;
     for (let i = 0; i < size && isId; i++) {
       for (let j = 0; j < size; j++) {
-        if (Math.abs(mat[i][j] - (i === j ? 1 : 0)) > tol) { isId = false; break; }
+        if (mat[i][j] !== (i === j ? 1 : 0)) { isId = false; break; }
       }
     }
     if (isId) return { kind: 'identity', perm: null, flat: null };
@@ -666,10 +700,10 @@ export function createDspKernelModule() {
       let col = -1;
       for (let j = 0; j < size; j++) {
         const v = mat[i][j];
-        if (Math.abs(v - 1) <= tol) {
+        if (v === 1) {
           if (col !== -1 || used[j]) { isPerm = false; break; }
           col = j;
-        } else if (Math.abs(v) > tol) {
+        } else if (v !== 0) {
           isPerm = false;
           break;
         }
@@ -683,7 +717,7 @@ export function createDspKernelModule() {
       let isHad = true;
       for (let i = 0; i < 4 && isHad; i++) {
         for (let j = 0; j < 4; j++) {
-          if (Math.abs(mat[i][j] - HADAMARD_4X4_REF[i][j]) > tol) { isHad = false; break; }
+          if (mat[i][j] !== HADAMARD_4X4_REF[i][j]) { isHad = false; break; }
         }
       }
       if (isHad) return { kind: 'hadamard4', perm: null, flat: null };
@@ -693,7 +727,7 @@ export function createDspKernelModule() {
       let isHouse = true;
       for (let i = 0; i < 8 && isHouse; i++) {
         for (let j = 0; j < 8; j++) {
-          if (Math.abs(mat[i][j] - HOUSEHOLDER_8X8_REF[i][j]) > tol) { isHouse = false; break; }
+          if (mat[i][j] !== HOUSEHOLDER_8X8_REF[i][j]) { isHouse = false; break; }
         }
       }
       if (isHouse) return { kind: 'householder8', perm: null, flat: null };
@@ -800,6 +834,11 @@ export function createDspKernelModule() {
     this.maxStoredFaults = 64;
     this.totalFaultCount = 0;
 
+    this.bufferLimitStats = {};
+    this.totalBufferLimitHits = 0;
+    this.bufferLimitDirty = false;
+    this.lastBufferLimitPostTime = -1;
+
     this.telemetry = {};
     this.telemetryWindowSamples = Math.max(128, Math.round(this.sampleRate * 0.25));
 
@@ -905,6 +944,67 @@ export function createDspKernelModule() {
         sampleIndex: this.sampleCounter,
       });
     }
+  };
+
+  /**
+   * Throttled delay-buffer limit saturation counter (M1.3.0).
+   * Called ONLY on the cold branch when dynamic CV/modulation pushes effective delay
+   * beyond the allocated circular buffer capacity. Never resizes inside processBlock().
+   */
+  ReverbDspKernel.prototype.recordBufferLimitHit = function (nodeId, nodeType, param, requestedSamples, capacitySamples) {
+    this.totalBufferLimitHits++;
+    let entry = this.bufferLimitStats[nodeId];
+    if (!entry) {
+      entry = {
+        nodeId,
+        nodeType,
+        param,
+        hitCount: 0,
+        maxRequestedSamples: requestedSamples,
+        effectiveMaxSamples: capacitySamples - 1,
+        capacitySamples,
+        lastSampleIndex: this.sampleCounter,
+      };
+      this.bufferLimitStats[nodeId] = entry;
+    }
+    entry.hitCount++;
+    entry.param = param;
+    if (requestedSamples > entry.maxRequestedSamples) {
+      entry.maxRequestedSamples = requestedSamples;
+    }
+    entry.effectiveMaxSamples = capacitySamples - 1;
+    entry.capacitySamples = capacitySamples;
+    entry.lastSampleIndex = this.sampleCounter;
+    this.bufferLimitDirty = true;
+  };
+
+  ReverbDspKernel.prototype.getBufferLimitDiagnostics = function () {
+    const keys = Object.keys(this.bufferLimitStats);
+    const out = [];
+    const sr = this.sampleRate || 48000;
+    for (let i = 0; i < keys.length; i++) {
+      const e = this.bufferLimitStats[keys[i]];
+      out.push({
+        nodeId: e.nodeId,
+        nodeType: e.nodeType,
+        param: e.param,
+        hitCount: e.hitCount,
+        maxRequestedSamples: e.maxRequestedSamples,
+        maxRequestedMs: (e.maxRequestedSamples / sr) * 1000,
+        effectiveMaxSamples: e.effectiveMaxSamples,
+        effectiveMaxMs: (e.effectiveMaxSamples / sr) * 1000,
+        capacitySamples: e.capacitySamples,
+        lastSampleIndex: e.lastSampleIndex,
+      });
+    }
+    return out;
+  };
+
+  ReverbDspKernel.prototype.resetBufferLimitDiagnostics = function () {
+    this.bufferLimitStats = {};
+    this.totalBufferLimitHits = 0;
+    this.bufferLimitDirty = false;
+    this.lastBufferLimitPostTime = -1;
   };
 
   ReverbDspKernel.prototype.createNodeState = function (node, bufReq) {
@@ -1478,6 +1578,7 @@ export function createDspKernelModule() {
       this.lifecycleStats.reinitialized++;
     }
     this.resetTelemetry();
+    this.resetBufferLimitDiagnostics();
 
     // Re-bind compiled edge source pointers to fresh states
     const rawEdges = this.edges;
@@ -1851,9 +1952,15 @@ export function createDspKernelModule() {
           let dL = baseSamp + modL * srMs;
           let dR = baseSamp + modR * srMs;
           if (!Number.isFinite(dL) || dL < 1) dL = 1;
-          else if (dL > maxD) dL = maxD;
+          else if (dL > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dL, len);
+            dL = maxD;
+          }
           if (!Number.isFinite(dR) || dR < 1) dR = 1;
-          else if (dR > maxD) dR = maxD;
+          else if (dR > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dR, len);
+            dR = maxD;
+          }
 
           const ptr = s.ptr;
           if (useLinear) {
@@ -1885,9 +1992,15 @@ export function createDspKernelModule() {
           let dL = baseSamp + modL * srMs;
           let dR = baseSamp + modR * srMs;
           if (!Number.isFinite(dL) || dL < 1) dL = 1;
-          else if (dL > maxD) dL = maxD;
+          else if (dL > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dL, len);
+            dL = maxD;
+          }
           if (!Number.isFinite(dR) || dR < 1) dR = 1;
-          else if (dR > maxD) dR = maxD;
+          else if (dR > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dR, len);
+            dR = maxD;
+          }
 
           const ptr = s.ptr;
           let delayedL;
@@ -1930,9 +2043,15 @@ export function createDspKernelModule() {
           let dL = baseSamp + modL * srMs;
           let dR = baseSamp + modR * srMs;
           if (!Number.isFinite(dL) || dL < 1) dL = 1;
-          else if (dL > maxD) dL = maxD;
+          else if (dL > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dL, len);
+            dL = maxD;
+          }
           if (!Number.isFinite(dR) || dR < 1) dR = 1;
-          else if (dR > maxD) dR = maxD;
+          else if (dR > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'delayMs', dR, len);
+            dR = maxD;
+          }
 
           const ptr = s.ptr;
           let delayedL;
@@ -2140,8 +2259,14 @@ export function createDspKernelModule() {
           // (read before writing current sample at ptr so pitchShift has >= 1 sample intrinsic delay at mix=1)
           let d1 = 1.0 + phase1 * winSamp;
           let d2 = 1.0 + phase2 * winSamp;
-          if (d1 > maxD) d1 = maxD;
-          if (d2 > maxD) d2 = maxD;
+          if (d1 > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'windowMs', d1, len);
+            d1 = maxD;
+          }
+          if (d2 > maxD) {
+            this.recordBufferLimitHit(node.id, t, 'windowMs', d2, len);
+            d2 = maxD;
+          }
 
           const s1L = readDelayLinearRaw(bufL, len, ptr, d1);
           const s2L = readDelayLinearRaw(bufL, len, ptr, d2);
@@ -2243,22 +2368,30 @@ export function createDspKernelModule() {
           let accL = 0;
           let accR = 0;
           if (g1 !== 0) {
-            const d1 = clampVal(t1 * srMs, 0, maxD);
+            const rawD1 = t1 * srMs;
+            if (rawD1 > maxD) this.recordBufferLimitHit(node.id, t, 't1', rawD1, len);
+            const d1 = clampVal(rawD1, 0, maxD);
             accL += readDelayLinearRaw(bufL, len, ptr, d1) * g1;
             accR += readDelayLinearRaw(bufR, len, ptr, d1) * g1;
           }
           if (g2 !== 0) {
-            const d2 = clampVal(t2 * srMs, 0, maxD);
+            const rawD2 = t2 * srMs;
+            if (rawD2 > maxD) this.recordBufferLimitHit(node.id, t, 't2', rawD2, len);
+            const d2 = clampVal(rawD2, 0, maxD);
             accL += readDelayLinearRaw(bufL, len, ptr, d2) * g2;
             accR += readDelayLinearRaw(bufR, len, ptr, d2) * g2;
           }
           if (g3 !== 0) {
-            const d3 = clampVal(t3 * srMs, 0, maxD);
+            const rawD3 = t3 * srMs;
+            if (rawD3 > maxD) this.recordBufferLimitHit(node.id, t, 't3', rawD3, len);
+            const d3 = clampVal(rawD3, 0, maxD);
             accL += readDelayLinearRaw(bufL, len, ptr, d3) * g3;
             accR += readDelayLinearRaw(bufR, len, ptr, d3) * g3;
           }
           if (g4 !== 0) {
-            const d4 = clampVal(t4 * srMs, 0, maxD);
+            const rawD4 = t4 * srMs;
+            if (rawD4 > maxD) this.recordBufferLimitHit(node.id, t, 't4', rawD4, len);
+            const d4 = clampVal(rawD4, 0, maxD);
             accL += readDelayLinearRaw(bufL, len, ptr, d4) * g4;
             accR += readDelayLinearRaw(bufR, len, ptr, d4) * g4;
           }
@@ -2364,6 +2497,10 @@ export function createDspKernelModule() {
           const dR1 = baseDelaySamples + lfo2 * depthSamples;
           const dL2 = baseDelaySamples + lfo3 * depthSamples;
           const dR2 = baseDelaySamples + lfo1 * depthSamples;
+          const maxChorusD = len - 1;
+          if (dL1 > maxChorusD || dR1 > maxChorusD || dL2 > maxChorusD || dR2 > maxChorusD) {
+            this.recordBufferLimitHit(node.id, t, 'depth', Math.max(dL1, dR1, dL2, dR2), len);
+          }
 
           let wetL;
           let wetR;
@@ -2629,6 +2766,14 @@ export function createDspKernelModule() {
         this.peakR = 0;
         this.lastPeakPostTime = now;
       }
+      if (this.bufferLimitDirty && (this.lastBufferLimitPostTime < 0 || now - this.lastBufferLimitPostTime >= 0.25)) {
+        this.onMessage({
+          type: 'BUFFER_LIMIT_HIT',
+          events: this.getBufferLimitDiagnostics(),
+        });
+        this.bufferLimitDirty = false;
+        this.lastBufferLimitPostTime = now;
+      }
     }
   };
 
@@ -2636,5 +2781,10 @@ export function createDspKernelModule() {
     compileSafeMathExpression,
     evaluateSafeMathAst,
     ReverbDspKernel,
+    RUNTIME_POLICY_CONSTANTS,
+    computeBufferRequirement,
+    classifyMatrixFastPath,
+    readDelayLinearRaw,
+    readDelayCubicSafeRaw,
   };
 }

@@ -1,0 +1,201 @@
+{
+  "milestone": "M1.3",
+  "title": "Controlled Scientific Experiments (A: Feedback vs Decay, B: Damping vs Spectral Decay, C: Diffusion vs Echo Density)",
+  "environment": {
+    "generatedAtIso": "2026-12-08T19:32:02.111Z",
+    "nodeVersion": "v22.23.5",
+    "platform": "linux x64",
+    "gitMetadataAvailable": false,
+    "gitNote": "Workspace snapshot does not include a .git directory; git commit SHA is intentionally omitted rather than fabricated.",
+    "baselineReferenceCommitFromBrief": "a49cbcd6221b63d4d810f58c675db42406844f42",
+    "runtimeVersion": "candles-m1.3.0",
+    "temporalSemantics": "legacy_jacobi_1sample"
+  },
+  "experimentA_FeedbackVsDecay": {
+    "topology": "4x4 FDN Reverb (Hadamard matrix, limiter OFF, 48 kHz)",
+    "independentVariable": "fdn4.decay",
+    "monotonicT20Verified": true,
+    "runs": [
+      {
+        "decayParam": 0.6,
+        "captureDurationSec": 6,
+        "status": "valid",
+        "edtSec": 0.6162,
+        "t20Sec": 0.4586,
+        "t20R2": 0.98874,
+        "t30Sec": 0.4603,
+        "t30R2": 0.99648,
+        "c80Db": 10.09,
+        "centerTimeMs": 26.84
+      },
+      {
+        "decayParam": 0.7,
+        "captureDurationSec": 6,
+        "status": "valid",
+        "edtSec": 0.7865,
+        "t20Sec": 0.6424,
+        "t20R2": 0.99635,
+        "t30Sec": 0.6483,
+        "t30R2": 0.99872,
+        "c80Db": 6.52,
+        "centerTimeMs": 42.35
+      },
+      {
+        "decayParam": 0.8,
+        "captureDurationSec": 6,
+        "status": "valid",
+        "edtSec": 1.031,
+        "t20Sec": 1.0139,
+        "t20R2": 0.99887,
+        "t30Sec": 1.0366,
+        "t30R2": 0.99937,
+        "c80Db": 2.99,
+        "centerTimeMs": 69.71
+      },
+      {
+        "decayParam": 0.85,
+        "captureDurationSec": 6,
+        "status": "valid",
+        "edtSec": 1.3274,
+        "t20Sec": 1.4016,
+        "t20R2": 0.99951,
+        "t30Sec": 1.421,
+        "t30R2": 0.99974,
+        "c80Db": 1.06,
+        "centerTimeMs": 94.58
+      },
+      {
+        "decayParam": 0.9,
+        "captureDurationSec": 10,
+        "status": "valid",
+        "edtSec": 1.9721,
+        "t20Sec": 2.1488,
+        "t20R2": 0.99977,
+        "t30Sec": 2.1929,
+        "t30R2": 0.99974,
+        "c80Db": -1.21,
+        "centerTimeMs": 141.43
+      },
+      {
+        "decayParam": 0.93,
+        "captureDurationSec": 10,
+        "status": "valid",
+        "edtSec": 2.8144,
+        "t20Sec": 3.1252,
+        "t20R2": 0.99972,
+        "t30Sec": 3.1806,
+        "t30R2": 0.99978,
+        "c80Db": -2.94,
+        "centerTimeMs": 199.57
+      }
+    ]
+  },
+  "experimentB_DampingVsSpectralDecay": {
+    "topology": "4x4 Hadamard FDN with per-line 1-pole LPF (decay=0.86, delays=29.7/37.1/41.3/47.9ms, limiter OFF, 48 kHz)",
+    "independentVariable": "lpf.cutoff (Hz)",
+    "monotonicHfToLfRatioDropVerified": true,
+    "runs": [
+      {
+        "lpfCutoffHz": 16000,
+        "broadbandT20Sec": 1.4066,
+        "t20_250HzSec": 1.6753,
+        "t20_1000HzSec": 1.6123,
+        "t20_4000HzSec": 1.1209,
+        "t20_8000HzSec": 0.7006,
+        "ratio4kTo250Hz": 0.669
+      },
+      {
+        "lpfCutoffHz": 8000,
+        "broadbandT20Sec": 1.3692,
+        "t20_250HzSec": 1.667,
+        "t20_1000HzSec": 1.5095,
+        "t20_4000HzSec": 0.8171,
+        "t20_8000HzSec": 0.4352,
+        "ratio4kTo250Hz": 0.4902
+      },
+      {
+        "lpfCutoffHz": 4000,
+        "broadbandT20Sec": 1.3388,
+        "t20_250HzSec": 1.6417,
+        "t20_1000HzSec": 1.3016,
+        "t20_4000HzSec": 0.4996,
+        "t20_8000HzSec": 0.2814,
+        "ratio4kTo250Hz": 0.3043
+      },
+      {
+        "lpfCutoffHz": 2000,
+        "broadbandT20Sec": 1.2836,
+        "t20_250HzSec": 1.5553,
+        "t20_1000HzSec": 0.9991,
+        "t20_4000HzSec": 0.2933,
+        "t20_8000HzSec": 0.2014,
+        "ratio4kTo250Hz": 0.1886
+      },
+      {
+        "lpfCutoffHz": 1500,
+        "broadbandT20Sec": 1.274,
+        "t20_250HzSec": 1.4966,
+        "t20_1000HzSec": 0.821,
+        "t20_4000HzSec": 0.2524,
+        "t20_8000HzSec": 0.2276,
+        "ratio4kTo250Hz": 0.1686
+      },
+      {
+        "lpfCutoffHz": 800,
+        "broadbandT20Sec": 1.2192,
+        "t20_250HzSec": 1.2581,
+        "t20_1000HzSec": 0.4538,
+        "t20_4000HzSec": 0.1983,
+        "t20_8000HzSec": 0.1785,
+        "ratio4kTo250Hz": 0.1576
+      }
+    ]
+  },
+  "experimentC_DiffusionVsEchoDensity": {
+    "topology": "0..4 series Schroeder all-pass diffusers (g=0.68, delays=5.1/7.9/11.3/15.7ms) feeding 37ms comb (fb=0.82, limiter OFF, 48 kHz)",
+    "independentVariable": "allpassStages",
+    "densityIncreaseOver2xVerified": true,
+    "runs": [
+      {
+        "allpassStages": 0,
+        "meanLateNed": 0.0234,
+        "peakNed": 0.0643,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "broadbandT20Sec": 1.0854
+      },
+      {
+        "allpassStages": 1,
+        "meanLateNed": 0.0815,
+        "peakNed": 0.1178,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "broadbandT20Sec": 1.0893
+      },
+      {
+        "allpassStages": 2,
+        "meanLateNed": 0.261,
+        "peakNed": 0.3769,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "broadbandT20Sec": 1.1013
+      },
+      {
+        "allpassStages": 3,
+        "meanLateNed": 0.526,
+        "peakNed": 0.7356,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "broadbandT20Sec": 1.1255
+      },
+      {
+        "allpassStages": 4,
+        "meanLateNed": 0.8164,
+        "peakNed": 0.9408,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "broadbandT20Sec": 1.1455
+      }
+    ]
+  }
+}

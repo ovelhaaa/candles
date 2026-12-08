@@ -44,6 +44,10 @@ export interface EvaluatedParameter {
 
 const NYQUIST_CAP = (sr: number) => Math.max(100, Math.min(20000, sr * 0.485));
 
+export function getNyquistSafeCeiling(sampleRate: number): number {
+  return NYQUIST_CAP(sampleRate);
+}
+
 export const PARAMETER_POLICIES: Record<string, Record<string, ParameterPolicyRule>> = {
   delay: {
     delayMs: {

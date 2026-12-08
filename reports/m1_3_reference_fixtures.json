@@ -1,0 +1,207 @@
+{
+  "milestone": "M1.3",
+  "title": "Analytical Reference Fixtures & Validation Accuracy",
+  "environment": {
+    "generatedAtIso": "2026-12-08T19:32:02.111Z",
+    "nodeVersion": "v22.23.5",
+    "platform": "linux x64",
+    "gitMetadataAvailable": false,
+    "gitNote": "Workspace snapshot does not include a .git directory; git commit SHA is intentionally omitted rather than fabricated.",
+    "baselineReferenceCommitFromBrief": "a49cbcd6221b63d4d810f58c675db42406844f42",
+    "runtimeVersion": "candles-m1.3.0",
+    "temporalSemantics": "legacy_jacobi_1sample"
+  },
+  "summary": {
+    "maxIdealExponentialErrorPct": 0.0001,
+    "passesStrict2PctCriterion": true,
+    "twoBandMaxErrorPct": 0.0374,
+    "passesStrict5PctBandCriterion": true,
+    "invalidSignalsNeverReportZeroRt60": true
+  },
+  "idealExponentialDecays": [
+    {
+      "targetRt60Sec": 0.25,
+      "captureDurationSec": 2,
+      "status": "valid",
+      "edtSec": 0.25,
+      "edtRelErrorPct": 0,
+      "t20Sec": 0.25,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 0.25,
+      "t30RelErrorPct": 0,
+      "t30R2": 1
+    },
+    {
+      "targetRt60Sec": 0.5,
+      "captureDurationSec": 2,
+      "status": "valid",
+      "edtSec": 0.5,
+      "edtRelErrorPct": 0,
+      "t20Sec": 0.5,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 0.5,
+      "t30RelErrorPct": 0,
+      "t30R2": 1
+    },
+    {
+      "targetRt60Sec": 1,
+      "captureDurationSec": 2,
+      "status": "valid",
+      "edtSec": 1,
+      "edtRelErrorPct": 0,
+      "t20Sec": 1,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 1,
+      "t30RelErrorPct": 0,
+      "t30R2": 1
+    },
+    {
+      "targetRt60Sec": 2,
+      "captureDurationSec": 2.9,
+      "status": "valid",
+      "edtSec": 2,
+      "edtRelErrorPct": 0,
+      "t20Sec": 2,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 2,
+      "t30RelErrorPct": 0.0001,
+      "t30R2": 1
+    },
+    {
+      "targetRt60Sec": 5,
+      "captureDurationSec": 7.25,
+      "status": "valid",
+      "edtSec": 5,
+      "edtRelErrorPct": 0,
+      "t20Sec": 5,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 5,
+      "t30RelErrorPct": 0.0001,
+      "t30R2": 1
+    },
+    {
+      "targetRt60Sec": 10,
+      "captureDurationSec": 14.5,
+      "status": "valid",
+      "edtSec": 10,
+      "edtRelErrorPct": 0,
+      "t20Sec": 10,
+      "t20RelErrorPct": 0,
+      "t20R2": 1,
+      "t30Sec": 9.99999,
+      "t30RelErrorPct": 0.0001,
+      "t30R2": 1
+    }
+  ],
+  "sampleRateInvariance": [
+    {
+      "sampleRate": 44100,
+      "targetRt60Sec": 2,
+      "edtSec": 2,
+      "t20Sec": 2,
+      "t30Sec": 2,
+      "t30RelErrorPct": 0
+    },
+    {
+      "sampleRate": 48000,
+      "targetRt60Sec": 2,
+      "edtSec": 2,
+      "t20Sec": 2,
+      "t30Sec": 2,
+      "t30RelErrorPct": 0
+    },
+    {
+      "sampleRate": 96000,
+      "targetRt60Sec": 2,
+      "edtSec": 2,
+      "t20Sec": 2,
+      "t30Sec": 2,
+      "t30RelErrorPct": 0
+    }
+  ],
+  "preDelayInvariance": {
+    "targetRt60Sec": 1.5,
+    "preDelayMs": 200,
+    "detectedPreDelayMs": 200,
+    "t20Sec": 1.5,
+    "t30Sec": 1.5,
+    "t30RelErrorPct": 0
+  },
+  "doubleSlopeDecay": {
+    "fastRt60Sec": 0.4,
+    "slowRt60Sec": 3.2,
+    "edtSec": 1.7135,
+    "t20Sec": 3.1008,
+    "t30Sec": 3.1554,
+    "t30R2": 0.99938,
+    "edtClearlyFasterThanT30": true
+  },
+  "twoBandFrequencyDecay": {
+    "band250TargetSec": 3,
+    "band250MeasuredT20Sec": 3,
+    "band250RelErrorPct": 0.0001,
+    "band4000TargetSec": 0.6,
+    "band4000MeasuredT20Sec": 0.6002,
+    "band4000RelErrorPct": 0.0374
+  },
+  "truncationDetection": {
+    "targetRt60Sec": 8,
+    "captureDurationSec": 1.5,
+    "status": "truncated",
+    "isTruncated": true,
+    "endLevelDb": -10.42,
+    "finalEdcDb": -19.5,
+    "t30Valid": false,
+    "t30ValueSec": null
+  },
+  "invalidSignals": {
+    "silent": {
+      "status": "silent",
+      "t20ValueSec": null,
+      "t30ValueSec": null
+    },
+    "pureDirac": {
+      "status": "insufficient_dynamic_range",
+      "t20ValueSec": null,
+      "t30ValueSec": null
+    },
+    "diverging": {
+      "status": "diverging",
+      "t20ValueSec": null,
+      "t30ValueSec": null
+    }
+  },
+  "echoDensityFixtures": {
+    "sparseImpulse15ms": {
+      "meanLateNed": 0.0044,
+      "peakNed": 0.0131,
+      "mixingTimeMs": null
+    },
+    "gaussianNoise": {
+      "meanLateNed": 1.0019,
+      "peakNed": 1.1043,
+      "mixingTimeMs": 0,
+      "uncappedConfirmed": true
+    }
+  },
+  "stereoFixtures": {
+    "dualMono": {
+      "correlation": 1,
+      "widthIndex": 0
+    },
+    "phaseInverted": {
+      "correlation": -1,
+      "widthIndex": 1
+    },
+    "decorrelatedGaussian": {
+      "correlation": -0.0012,
+      "widthIndex": 0.5006,
+      "parsevalEnergyRelErr": 1.5800044964085433e-14
+    }
+  }
+}

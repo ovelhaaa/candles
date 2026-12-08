@@ -11,8 +11,11 @@ import {
 } from '@xyflow/react';
 import { NODE_TYPES } from './config/nodeTypes';
 import { MacroDef, flattenGraph } from './utils/macroUtils';
+import { AnalysisConfig, AnalysisSnapshot, DEFAULT_ANALYSIS_CONFIG } from './dsp/analysis/types';
+import type { CandlesProject } from './project/projectFormat';
 import * as d3 from 'd3-force';
 
+export type { MacroDef };
 export type AppNode = Node;
 
 type AppState = {
@@ -26,6 +29,15 @@ type AppState = {
   onConnect: (connection: Connection) => void;
   setNodes: (nodes: AppNode[]) => void;
   setEdges: (edges: Edge[]) => void;
+  setMacros: (macros: Record<string, MacroDef>) => void;
+  loadProject: (project: CandlesProject) => void;
+  currentPresetName: string;
+  setCurrentPresetName: (name: string) => void;
+  analysisConfig: AnalysisConfig;
+  setAnalysisConfig: (partial: Partial<AnalysisConfig>) => void;
+  analysisSnapshots: AnalysisSnapshot[];
+  addAnalysisSnapshot: (snap: AnalysisSnapshot) => void;
+  removeAnalysisSnapshot: (id: string) => void;
   addNode: (type: string, position: { x: number, y: number }) => void;
   updateNodeData: (nodeId: string, data: any) => void;
   updateEdgeData: (edgeId: string, data: any) => void;
@@ -198,6 +210,49 @@ export const useStore = create<AppState>((set, get) => ({
   },
   setNodes: (nodes) => set({ nodes }),
   setEdges: (edges) => set({ edges }),
+  setMacros: (macros) => set({ macros }),
+  currentPresetName: 'Custom Patch',
+  setCurrentPresetName: (name) => set({ currentPresetName: name }),
+  analysisConfig: JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG)),
+  setAnalysisConfig: (partial) =>
+    set((state) => ({
+      analysisConfig: {
+        ...state.analysisConfig,
+        ...partial,
+        excitation: partial.excitation
+          ? { ...state.analysisConfig.excitation, ...partial.excitation }
+          : state.analysisConfig.excitation,
+        adaptiveCapture: partial.adaptiveCapture
+          ? { ...state.analysisConfig.adaptiveCapture!, ...partial.adaptiveCapture }
+          : state.analysisConfig.adaptiveCapture,
+      },
+    })),
+  analysisSnapshots: [],
+  addAnalysisSnapshot: (snap) =>
+    set((state) => ({
+      analysisSnapshots: [snap, ...state.analysisSnapshots.filter((s) => s.id !== snap.id)].slice(0, 24),
+    })),
+  removeAnalysisSnapshot: (id) =>
+    set((state) => ({
+      analysisSnapshots: state.analysisSnapshots.filter((s) => s.id !== id),
+    })),
+  loadProject: (project) =>
+    set((state) => ({
+      nodes: JSON.parse(JSON.stringify(project.graph.nodes)),
+      edges: JSON.parse(JSON.stringify(project.graph.edges)),
+      macros: { ...state.macros, ...JSON.parse(JSON.stringify(project.macros)) },
+      currentPresetName: project.metadata.name,
+      analysisConfig: project.analysisSettings
+        ? JSON.parse(JSON.stringify(project.analysisSettings))
+        : state.analysisConfig,
+      analysisSnapshots: Array.isArray(project.snapshots)
+        ? JSON.parse(JSON.stringify(project.snapshots))
+        : state.analysisSnapshots,
+      selectedNode: null,
+      selectedEdge: null,
+      past: [],
+      future: [],
+    })),
   addNode: (type, position) => {
     get().pushHistory();
     const nodeDef = NODE_TYPES[type as keyof typeof NODE_TYPES];

@@ -107,10 +107,12 @@ export function AddNodeSheet() {
   return (
     <>
       {/* Mobile overlay */}
-      <div 
-        className={`fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${isAddNodeOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-        onClick={() => setAddNodeOpen(false)}
-      />
+      {isAddNodeOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/65 z-40 transition-opacity duration-300"
+          onClick={() => setAddNodeOpen(false)}
+        />
+      )}
       
       {/* Sidebar */}
       <div className={`fixed inset-y-0 left-0 w-full sm:w-96 bg-slate-900 border-r border-slate-800 shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out transform ${isAddNodeOpen ? 'translate-x-0' : '-translate-x-full'}`}>

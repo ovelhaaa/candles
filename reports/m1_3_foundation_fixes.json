@@ -1,0 +1,83 @@
+{
+  "milestone": "M1.3.0",
+  "title": "Foundation Consolidation & M1.2 Audit Remediation",
+  "environment": {
+    "generatedAtIso": "2026-12-08T19:32:02.111Z",
+    "nodeVersion": "v22.23.5",
+    "platform": "linux x64",
+    "gitMetadataAvailable": false,
+    "gitNote": "Workspace snapshot does not include a .git directory; git commit SHA is intentionally omitted rather than fabricated.",
+    "baselineReferenceCommitFromBrief": "a49cbcd6221b63d4d810f58c675db42406844f42",
+    "runtimeVersion": "candles-m1.3.0",
+    "temporalSemantics": "legacy_jacobi_1sample"
+  },
+  "matrixFastPathExactness": {
+    "exactHadamard4": "hadamard4",
+    "exactHouseholder8": "householder8",
+    "perturbed1e7Hadamard4RuntimeKind": "generic",
+    "perturbed1e7Hadamard4DiagnosticsExact": "generic",
+    "perturbed1e6Householder8RuntimeKind": "generic",
+    "perturbed1e6Householder8AnalyzeExact": "generic",
+    "perturbed1e6Householder8AnalyzeApprox": "householder8",
+    "runtimeImpulseSample2Measured": 0.5000001192092896,
+    "runtimeImpulseSample2ExpectedFloat32": 0.5000001192092896,
+    "exactnessPreserved": true
+  },
+  "singleSourceOfTruthParity": {
+    "parameterPolicyBoundsChecked": 17,
+    "nyquistCeiling44100": 20000,
+    "nyquistCeiling48000": 20000,
+    "nyquistCeiling96000": 20000,
+    "runtimeNyquistRatio": 0.485,
+    "pitchWindowMsRange": [
+      2,
+      200
+    ],
+    "policyPitchWindowMsRange": [
+      2,
+      200
+    ],
+    "bufferPolicyCasesChecked": 54,
+    "bufferPolicyMismatches": 0,
+    "interpolatorChecks": 72,
+    "interpolatorMaxAbsDiff": 0
+  },
+  "bufferSaturationDiagnostics": {
+    "totalHitsRecorded": 2046,
+    "throttledMessagesEmittedOver1024Samples": 1,
+    "reallocationsDuringProcessBlock": 0,
+    "events": [
+      {
+        "nodeId": "d1",
+        "nodeType": "modDelay",
+        "param": "delayMs",
+        "hitCount": 2046,
+        "maxRequestedSamples": 6480,
+        "maxRequestedMs": 135,
+        "effectiveMaxSamples": 1447,
+        "effectiveMaxMs": 30.145833333333332,
+        "capacitySamples": 1448,
+        "lastSampleIndex": 1024
+      }
+    ],
+    "multitapCvTapActivationFixed": true
+  },
+  "runtimeBridgeProductionGuard": {
+    "enabledInDev": true,
+    "enabledInProductionDefault": false,
+    "enabledInProductionWithQueryParam": "?testBridge=1"
+  },
+  "extendedStabilityUpgrade": {
+    "measuresBothLeftAndRightChannels": true,
+    "executesDecaySweeps": true,
+    "executesDelaySweeps": true,
+    "executesActiveLfoCvModulation": true,
+    "executesMidTailBypassAndRestore": true,
+    "executesMidStreamResetRecovery": true
+  },
+  "documentationMathCorrections": {
+    "canonicalSchroederAllpassEquationFixed": true,
+    "overBroadStabilityClaimsScoped": true,
+    "parameterPolicyTableReconciledWithRuntime": true
+  }
+}

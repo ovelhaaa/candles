@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/graph/*.test.ts tests/dsp/*.test.ts tests/presets/*.test.ts tests/regression/*.test.ts tests/interpolation/*.test.ts tests/memory/*.test.ts tests/stability/stability.test.ts",
+    "test": "tsx --test tests/graph/*.test.ts tests/dsp/*.test.ts tests/presets/*.test.ts tests/regression/*.test.ts tests/interpolation/*.test.ts tests/memory/*.test.ts tests/stability/stability.test.ts tests/analysis/decay.test.ts tests/analysis/stereo.test.ts tests/analysis/density.test.ts tests/analysis/spectral.test.ts tests/persistence/*.test.ts",
     "test:graph": "tsx --test tests/graph/*.test.ts",
     "test:dsp": "tsx --test tests/dsp/*.test.ts",
     "test:presets": "tsx --test tests/presets/*.test.ts",
@@ -18,10 +18,18 @@
     "test:memory": "tsx --test tests/memory/*.test.ts",
     "test:stability": "tsx --test tests/stability/stability.test.ts",
     "test:stability:extended": "tsx --test tests/stability/stabilityExtended.test.ts",
+    "test:analysis": "tsx --test tests/analysis/decay.test.ts tests/analysis/stereo.test.ts tests/analysis/density.test.ts tests/analysis/spectral.test.ts",
+    "test:decay": "tsx --test tests/analysis/decay.test.ts",
+    "test:stereo": "tsx --test tests/analysis/stereo.test.ts",
+    "test:density": "tsx --test tests/analysis/density.test.ts",
+    "test:spectral": "tsx --test tests/analysis/spectral.test.ts",
+    "test:persistence": "tsx --test tests/persistence/*.test.ts",
+    "test:analysis:extended": "tsx --test tests/analysis/analysisExtended.test.ts",
     "test:browser": "node scripts/verify-browser.mjs",
     "benchmark:m1-2": "tsx scripts/benchmark-m1-2.ts",
     "report:m1-1": "tsx scripts/generate-m1-1-report.ts",
-    "report:m1-2": "tsx scripts/generate-m1-2-report.ts"
+    "report:m1-2": "tsx scripts/generate-m1-2-report.ts",
+    "report:m1-3": "tsx scripts/generate-m1-3-reports.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

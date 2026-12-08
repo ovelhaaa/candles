@@ -1,16 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { X, Check, Save, Upload, Trash2, List, Code2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Check, Save, Upload, Trash2, List, Code2, FolderKanban, Download, FileUp, AlertTriangle } from 'lucide-react';
 import { useStore } from '../store';
 import { PRESETS } from '../config/presets';
 import { generateCpp } from '../utils/cppGenerator';
 import { audioEngine } from '../audio/AudioEngine';
+import {
+  CandlesProject,
+  createCandlesProject,
+  deleteProjectFromStorage,
+  loadSavedProjectsFromStorage,
+  migrateLegacyPresetToProject,
+  parseAndValidateProjectJson,
+  saveProjectToStorage,
+  serializeProjectJson,
+} from '../project/projectFormat';
 
 export function PresetsPanel() {
-  const { isPresetsOpen, setPresetsOpen, setNodes, setEdges, nodes, edges } = useStore();
+  const {
+    isPresetsOpen,
+    setPresetsOpen,
+    setNodes,
+    setEdges,
+    loadProject,
+    setCurrentPresetName,
+    nodes,
+    edges,
+    macros,
+    analysisConfig,
+    analysisSnapshots,
+  } = useStore();
   const [userPresets, setUserPresets] = useState<any[]>([]);
+  const [savedProjects, setSavedProjects] = useState<CandlesProject[]>([]);
   const [newPresetName, setNewPresetName] = useState('');
+  const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'presets' | 'code'>('presets');
+  const [viewMode, setViewMode] = useState<'presets' | 'projects' | 'code'>('presets');
+  const [projectStatus, setProjectStatus] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('reverb_user_presets');
@@ -18,10 +44,11 @@ export function PresetsPanel() {
       try {
         setUserPresets(JSON.parse(saved));
       } catch (e) {
-        console.error("Failed to parse user presets", e);
+        console.error('Failed to parse user presets', e);
       }
     }
-  }, [isPresetsOpen]); // reload when opened
+    setSavedProjects(loadSavedProjectsFromStorage());
+  }, [isPresetsOpen]);
 
   const saveToDefaultPreset = () => {
     if (!newPresetName.trim()) return;
@@ -30,7 +57,7 @@ export function PresetsPanel() {
       name: newPresetName,
       description: 'Custom user preset',
       nodes: nodes,
-      edges: edges
+      edges: edges,
     };
     const updated = [...userPresets, newPreset];
     setUserPresets(updated);
@@ -43,6 +70,7 @@ export function PresetsPanel() {
     audioEngine.requestStateResetOnNextSync();
     setNodes(preset.nodes);
     setEdges(preset.edges);
+    setCurrentPresetName(preset.name || 'Preset');
     useStore.getState().clearHistory();
     setPresetsOpen(false);
   };
@@ -54,51 +82,160 @@ export function PresetsPanel() {
     localStorage.setItem('reverb_user_presets', JSON.stringify(updated));
   };
 
+  const handleSaveProject = () => {
+    const name = newProjectName.trim() || `Project ${new Date().toLocaleTimeString()}`;
+    const project = createCandlesProject({
+      name,
+      nodes,
+      edges,
+      macros,
+      analysisSettings: analysisConfig,
+      snapshots: analysisSnapshots,
+    });
+    const res = saveProjectToStorage(project);
+    if (!res.saved) {
+      setProjectStatus({ type: 'err', text: res.error || 'Failed to save project.' });
+      return;
+    }
+    setSavedProjects(loadSavedProjectsFromStorage());
+    setNewProjectName('');
+    const assetWarn = project.assets.some((a) => a.status === 'metadata-only' || a.status === 'missing');
+    setProjectStatus({
+      type: assetWarn ? 'warn' : 'ok',
+      text: assetWarn
+        ? `Saved "${project.metadata.name}" with ${Object.keys(project.macros).length} macro(s). External/local audioFile binaries are stored as metadata references only.`
+        : `Saved reproducible project "${project.metadata.name}" (${Object.keys(project.macros).length} macro(s), ${project.snapshots.length} snapshot(s)).`,
+    });
+  };
+
+  const handleExportProjectJson = () => {
+    const project = createCandlesProject({
+      name: newProjectName.trim() || useStore.getState().currentPresetName || 'candles_project',
+      nodes,
+      edges,
+      macros,
+      analysisSettings: analysisConfig,
+      snapshots: analysisSnapshots,
+    });
+    const json = serializeProjectJson(project);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.metadata.name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_')}.candles.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setProjectStatus({
+      type: 'ok',
+      text: `Exported "${project.metadata.name}.candles.json" (schema v1, ${Object.keys(project.macros).length} macro(s)).`,
+    });
+  };
+
+  const handleImportProjectFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const validation = parseAndValidateProjectJson(text);
+      if (!validation.ok || !validation.project) {
+        setProjectStatus({
+          type: 'err',
+          text: `Import rejected (current patch preserved): ${validation.errors[0] || 'Invalid project JSON.'}`,
+        });
+        return;
+      }
+      audioEngine.requestStateResetOnNextSync();
+      loadProject(validation.project);
+      setProjectStatus({
+        type: validation.warnings.length > 0 ? 'warn' : 'ok',
+        text:
+          validation.warnings.length > 0
+            ? `Loaded "${validation.project.metadata.name}" with warnings: ${validation.warnings[0]}`
+            : `Imported project "${validation.project.metadata.name}" (${Object.keys(validation.project.macros).length} macro(s)).`,
+      });
+    } catch (err: any) {
+      setProjectStatus({ type: 'err', text: err?.message || 'Failed to read project file.' });
+    }
+  };
+
+  const handleLoadProject = (project: CandlesProject) => {
+    audioEngine.requestStateResetOnNextSync();
+    loadProject(project);
+    setPresetsOpen(false);
+  };
+
+  const handleDeleteProject = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    deleteProjectFromStorage(id);
+    setSavedProjects(loadSavedProjectsFromStorage());
+  };
+
+  const handleMigrateLegacyPreset = (preset: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const { project, warnings } = migrateLegacyPresetToProject(preset, macros);
+    const res = saveProjectToStorage(project);
+    if (res.saved) {
+      setSavedProjects(loadSavedProjectsFromStorage());
+      setViewMode('projects');
+      setProjectStatus({ type: 'ok', text: warnings.join(' ') });
+    } else {
+      setProjectStatus({ type: 'err', text: res.error || 'Migration failed.' });
+    }
+  };
+
   if (!isPresetsOpen) return null;
 
   return (
     <>
-      <div 
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 transition-opacity"
+      <div
+        className="fixed inset-0 bg-slate-950/70 z-40 transition-opacity"
         onClick={() => setPresetsOpen(false)}
       />
       <div className="fixed inset-x-0 bottom-0 sm:top-0 sm:left-auto sm:right-0 sm:w-96 sm:h-full bg-slate-900 border-t sm:border-t-0 sm:border-l border-slate-700 sm:bottom-auto shadow-2xl z-50 flex flex-col transition-transform transform rounded-t-3xl sm:rounded-none max-h-[85vh] sm:max-h-full">
         <div className="flex justify-between items-center p-4 border-b border-slate-800">
           <div className="flex items-center space-x-2">
             <List className="text-slate-400" size={20} />
-            <h2 className="text-lg font-bold text-slate-100">Presets & Export</h2>
+            <h2 className="text-lg font-bold text-slate-100">Presets & Projects</h2>
           </div>
-          <button 
+          <button
             onClick={() => setPresetsOpen(false)}
             className="p-2 hover:bg-slate-800 rounded-full transition-colors text-slate-400"
           >
             <X size={20} />
           </button>
         </div>
-        
-        <div className="flex bg-slate-800/50 p-1 m-4 rounded-lg">
-           <button 
-             onClick={() => setViewMode('presets')}
-             className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
-           >
-              Presets
-           </button>
-           <button 
-             onClick={() => setViewMode('code')}
-             className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
-           >
-              <Code2 size={12} />
-              <span>C++ Code</span>
-           </button>
+
+        <div className="flex bg-slate-800/50 p-1 m-4 rounded-lg gap-1">
+          <button
+            onClick={() => setViewMode('presets')}
+            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            Presets
+          </button>
+          <button
+            onClick={() => setViewMode('projects')}
+            data-testid="presets-tab-projects"
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <FolderKanban size={12} />
+            <span>Projects</span>
+          </button>
+          <button
+            onClick={() => setViewMode('code')}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <Code2 size={12} />
+            <span>C++ Code</span>
+          </button>
         </div>
 
         <div className="px-4 pb-4 flex-1 overflow-y-auto min-h-0 space-y-6 flex flex-col">
           {viewMode === 'presets' ? (
             <>
-              {/* Save Current */}
               <div className="space-y-3">
                 {!isSaving ? (
-                  <button 
+                  <button
                     onClick={() => setIsSaving(true)}
                     className="w-full py-3 bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-900 font-semibold rounded-xl transition-colors flex items-center justify-center space-x-2"
                   >
@@ -107,23 +244,23 @@ export function PresetsPanel() {
                   </button>
                 ) : (
                   <div className="bg-slate-800 p-3 rounded-xl border border-slate-700 flex space-x-2">
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       autoFocus
-                      placeholder="Preset Name..." 
+                      placeholder="Preset Name..."
                       value={newPresetName}
                       onChange={(e) => setNewPresetName(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && saveToDefaultPreset()}
                       className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-blue-500"
                     />
-                    <button 
+                    <button
                       onClick={saveToDefaultPreset}
                       disabled={!newPresetName.trim()}
                       className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 rounded-lg flex items-center justify-center transition-colors"
                     >
                       <Check size={18} />
                     </button>
-                    <button 
+                    <button
                       onClick={() => setIsSaving(false)}
                       className="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 rounded-lg flex items-center justify-center transition-colors"
                     >
@@ -156,7 +293,7 @@ export function PresetsPanel() {
 
               {userPresets.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Your Presets</h3>
+                  <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Your Legacy Presets</h3>
                   <div className="space-y-2">
                     {userPresets.map((preset) => (
                       <div
@@ -167,13 +304,20 @@ export function PresetsPanel() {
                           onClick={() => loadPreset(preset)}
                           className="flex-1 text-left p-3 hover:bg-slate-800 flex items-start space-x-3 transition-colors"
                         >
-                          <div className="mt-0.5 bg-emerald-500/10 p-1.5 rounded-lg text-emerald-400 group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                          <div className="mt-0.5 bg-emerald-500/10 p-1.5 rounded-lg text-emerald-400">
                             <Save size={16} />
                           </div>
                           <div className="flex-1">
                             <div className="font-semibold text-slate-200 text-sm">{preset.name}</div>
                             <div className="text-xs text-slate-500 mt-0.5 leading-snug">{preset.description}</div>
                           </div>
+                        </button>
+                        <button
+                          onClick={(e) => handleMigrateLegacyPreset(preset, e)}
+                          title="Migrate to v1 Project"
+                          className="px-2.5 border-l border-slate-700/50 hover:bg-emerald-900/30 text-[10px] font-semibold text-emerald-400"
+                        >
+                          v1
                         </button>
                         <button
                           onClick={(e) => deleteUserPreset(preset.id, e)}
@@ -187,13 +331,114 @@ export function PresetsPanel() {
                 </div>
               )}
             </>
+          ) : viewMode === 'projects' ? (
+            <div className="space-y-4">
+              <div className="text-xs text-slate-400 leading-relaxed">
+                Versioned <span className="font-mono text-slate-200">CandlesProject v1</span> saves your full graph,
+                macros (including nested macros), stereo routing, analysis config, and snapshots.
+              </div>
+
+              {projectStatus && (
+                <div
+                  className={`p-2.5 rounded-lg text-xs border flex items-start gap-2 ${
+                    projectStatus.type === 'err'
+                      ? 'bg-red-950/50 border-red-800 text-red-200'
+                      : projectStatus.type === 'warn'
+                        ? 'bg-amber-950/40 border-amber-800 text-amber-200'
+                        : 'bg-emerald-950/40 border-emerald-800 text-emerald-200'
+                  }`}
+                >
+                  {projectStatus.type !== 'ok' && <AlertTriangle size={14} className="shrink-0 mt-0.5" />}
+                  <span>{projectStatus.text}</span>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Project name..."
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-emerald-500"
+                  />
+                  <button
+                    onClick={handleSaveProject}
+                    data-testid="save-project-btn"
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1"
+                  >
+                    <Save size={14} /> Save
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={handleExportProjectJson}
+                    data-testid="export-project-btn"
+                    className="py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5"
+                  >
+                    <Download size={14} /> Export JSON
+                  </button>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    data-testid="import-project-btn"
+                    className="py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5"
+                  >
+                    <FileUp size={14} /> Import JSON
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,.candles.json,application/json"
+                    onChange={handleImportProjectFile}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                  Saved Projects ({savedProjects.length})
+                </h3>
+                {savedProjects.length === 0 ? (
+                  <div className="text-xs text-slate-500 italic py-4 text-center">
+                    No saved v1 projects yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {savedProjects.map((proj) => (
+                      <div
+                        key={proj.metadata.id}
+                        className="flex items-stretch bg-slate-800/50 border border-slate-700/60 rounded-xl overflow-hidden"
+                      >
+                        <button
+                          onClick={() => handleLoadProject(proj)}
+                          className="flex-1 text-left p-3 hover:bg-slate-800 transition-colors"
+                        >
+                          <div className="font-semibold text-slate-200 text-sm">{proj.metadata.name}</div>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            {proj.graph.nodes.length} nodes • {Object.keys(proj.macros).length} macros • {proj.snapshots.length} snaps
+                          </div>
+                        </button>
+                        <button
+                          onClick={(e) => handleDeleteProject(proj.metadata.id, e)}
+                          className="px-3 border-l border-slate-700/50 hover:bg-red-900/30 text-slate-500 hover:text-red-400"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           ) : (
             <div className="flex-1 flex flex-col h-full">
               <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">C++ Class Export</h3>
               <p className="text-xs text-slate-400 mb-3 leading-relaxed">
-                 A structural code generation of your current routing network. This generates the skeleton for an AudioProcessor with your specific modules and buffers ready for standard C++ DSP execution.
+                A structural code generation of your current routing network. This generates the skeleton for an AudioProcessor with your specific modules and buffers ready for standard C++ DSP execution.
               </p>
-              <textarea 
+              <textarea
                 className="w-full flex-1 bg-slate-950 border border-slate-700 rounded-xl p-3 text-[10px] font-mono text-blue-200 leading-relaxed outline-none resize-none"
                 readOnly
                 value={generateCpp(nodes, edges)}

@@ -26,7 +26,10 @@ export interface MatrixAnalysisReport {
   size: number;
   valid: boolean;
   hasNonFinite: boolean;
+  /** Exact zero-tolerance fast-path kind used by ReverbDspKernel */
   structure: MatrixStructureKind;
+  /** Diagnostic approximate structure within 1e-6 (never used to substitute runtime fast paths) */
+  approximateStructure?: MatrixStructureKind;
   permutationCols?: number[];
   maxOrthogonalityError: number;
   isOrthogonal: boolean;
@@ -40,7 +43,7 @@ export interface MatrixAnalysisReport {
 
 export function classifyMatrixStructure(
   matrix: number[][],
-  tol = 1e-6,
+  tol = 0,
 ): { kind: MatrixStructureKind; permutationCols?: number[] } {
   const n = matrix.length;
   if (n === 0) return { kind: 'generic' };
@@ -271,11 +274,17 @@ export function analyzeMatrix(matrix: number[][], decay = 1.0): MatrixAnalysisRe
   const absDecay = Number.isFinite(decay) ? Math.abs(decay) : 1.0;
   const effectiveLoopNorm = sigmaMax * absDecay;
   const potentiallyAmplifying = effectiveLoopNorm > 1.001;
-  const structureInfo = classifyMatrixStructure(matrix);
+  const structureInfo = classifyMatrixStructure(matrix, 0);
+  const approxInfo = classifyMatrixStructure(matrix, 1e-6);
 
   if (potentiallyAmplifying) {
     notes.push(
       `Matrix * decay has spectral norm ${effectiveLoopNorm.toFixed(4)} > 1.0 (max energy gain ${(effectiveLoopNorm * effectiveLoopNorm).toFixed(4)}x); feedback loop may amplify energy unless damped.`,
+    );
+  }
+  if (structureInfo.kind === 'generic' && approxInfo.kind !== 'generic') {
+    notes.push(
+      `Matrix is within 1e-6 of '${approxInfo.kind}' but not exact; runtime executes exact generic multiplication with zero approximation.`,
     );
   }
   if (maxOrthoErr <= 1e-4) {
@@ -289,6 +298,7 @@ export function analyzeMatrix(matrix: number[][], decay = 1.0): MatrixAnalysisRe
     valid: true,
     hasNonFinite: false,
     structure: structureInfo.kind,
+    approximateStructure: approxInfo.kind,
     permutationCols: structureInfo.permutationCols,
     maxOrthogonalityError: Number(maxOrthoErr.toExponential(3)),
     isOrthogonal: maxOrthoErr <= 1e-4,

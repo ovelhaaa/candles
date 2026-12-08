@@ -9,7 +9,12 @@ import {
   VisualNodeLike,
 } from '../dsp/contract/types';
 import { classifyGraphChange, normalizeDspGraph } from '../dsp/graph/normalizeGraph';
-import { createDspKernelModule, KernelNodeTelemetry } from '../dsp/runtime/reverbKernel.js';
+import {
+  createDspKernelModule,
+  KernelBufferLimitEvent,
+  KernelNodeTelemetry,
+} from '../dsp/runtime/reverbKernel.js';
+import { runAcousticAnalysis } from '../dsp/analysis';
 
 const sharedKernelModule = createDspKernelModule();
 
@@ -54,6 +59,8 @@ export class AudioEngine {
   peakListeners: ((peakL: number, peakR: number) => void)[] = [];
   latencyListeners: Record<string, ((latencyMs: number) => void)[]> = {};
   faultListeners: ((fault: RuntimeFault) => void)[] = [];
+  bufferLimitListeners: ((events: KernelBufferLimitEvent[]) => void)[] = [];
+  lastBufferLimitEvents: KernelBufferLimitEvent[] = [];
 
   mediaRecorder: MediaRecorder | null = null;
   recordedChunks: Blob[] = [];
@@ -110,6 +117,10 @@ export class AudioEngine {
           sampleIndex: e.data.sampleIndex,
         };
         this.faultListeners.forEach((cb) => cb(fault));
+      } else if (e.data.type === 'BUFFER_LIMIT_HIT') {
+        const events: KernelBufferLimitEvent[] = Array.isArray(e.data.events) ? e.data.events : [];
+        this.lastBufferLimitEvents = events;
+        this.bufferLimitListeners.forEach((cb) => cb(events));
       }
     };
 
@@ -159,6 +170,14 @@ export class AudioEngine {
 
   removeFaultListener(cb: (fault: RuntimeFault) => void) {
     this.faultListeners = this.faultListeners.filter((fn) => fn !== cb);
+  }
+
+  addBufferLimitListener(cb: (events: KernelBufferLimitEvent[]) => void) {
+    this.bufferLimitListeners.push(cb);
+  }
+
+  removeBufferLimitListener(cb: (events: KernelBufferLimitEvent[]) => void) {
+    this.bufferLimitListeners = this.bufferLimitListeners.filter((fn) => fn !== cb);
   }
 
   triggerLatencyPing(id: string) {
@@ -407,9 +426,8 @@ export class AudioEngine {
   }
 
   /**
-   * Deterministic offline impulse response rendering directly through the shared ReverbDspKernel.
-   * Eliminates the previous OfflineAudioContext + 50ms setTimeout synchronization race and
-   * guarantees bit-exact parity with the headless test suite across both stereo channels.
+   * Deterministic offline impulse response rendering delegated to src/dsp/analysis
+   * (uses the exact shared ReverbDspKernel with full-resolution Float64 Schroeder decay).
    */
   async analyzeIR(
     nodes: VisualNodeLike[],
@@ -418,108 +436,26 @@ export class AudioEngine {
     macros: Record<string, MacroDefLike> = {},
     options: IrAnalysisOptions = {},
   ): Promise<IrAnalysisResult> {
-    const normalized = normalizeDspGraph(nodes, edges, macros);
-    if (normalized.hasErrors) {
-      const errMsgs = normalized.diagnostics
-        .filter((d) => d.severity === 'ERROR')
-        .map((d) => d.message)
-        .join('; ');
-      throw new Error(`Cannot analyze invalid DSP graph: ${errMsgs}`);
-    }
-
     const sampleRate = options.sampleRate ?? (this.ctx ? this.ctx.sampleRate : 48000);
     const blockSize = options.blockSize ?? 128;
-    const totalSamples = Math.max(128, Math.floor(sampleRate * durationSec));
 
-    const graphToRender = options.disableLimiter
-      ? {
-          ...normalized.graph,
-          nodes: normalized.graph.nodes.map((n) =>
-            n.type === 'audioOut'
-              ? {
-                  ...n,
-                  parameters: {
-                    ...n.parameters,
-                    limiter: { kind: 'scalar' as const, value: 0 },
-                  },
-                }
-              : n,
-          ),
-        }
-      : normalized.graph;
+    const full = runAcousticAnalysis(
+      { nodes, edges, macros },
+      {
+        sampleRate,
+        durationSec,
+        blockSize,
+        channelMode: 'dual-mono',
+        limiterMode: options.disableLimiter ? 'off' : 'preset',
+        memoryProfile: 'flexible',
+        excitation: { kind: 'unitImpulse', amplitude: 1.0 },
+        computeOctaveBands: false,
+        computeEchoDensity: false,
+        computeSpectral: false,
+      },
+    );
 
-    const kernel = new sharedKernelModule.ReverbDspKernel({
-      sampleRate,
-      telemetryMode: 'offline',
-      enableParamSmoothing: false,
-    });
-    kernel.setGraph(graphToRender, sampleRate, { resetState: true });
-
-    const inL = new Float32Array(totalSamples);
-    const inR = new Float32Array(totalSamples);
-    inL[0] = 1.0;
-    inR[0] = 1.0;
-
-    const channelL = new Float32Array(totalSamples);
-    const channelR = new Float32Array(totalSamples);
-
-    for (let offset = 0; offset < totalSamples; offset += blockSize) {
-      const count = Math.min(blockSize, totalSamples - offset);
-      kernel.processBlock(
-        inL.subarray(offset, offset + count),
-        inR.subarray(offset, offset + count),
-        channelL.subarray(offset, offset + count),
-        channelR.subarray(offset, offset + count),
-        count,
-      );
-    }
-
-    const computeChannelEdc = (data: Float32Array) => {
-      const len = data.length;
-      const edcRaw = new Float32Array(len);
-      let sum = 0;
-      let peak = 0;
-      for (let i = len - 1; i >= 0; i--) {
-        const v = data[i];
-        const av = Math.abs(v);
-        if (av > peak) peak = av;
-        sum += v * v;
-        edcRaw[i] = sum;
-      }
-
-      const maxEdc = edcRaw[0];
-      let rt60Val = 0;
-      const decimated = new Float32Array(500);
-      const step = Math.max(1, Math.floor(len / 500));
-
-      if (maxEdc > 0) {
-        let t5 = -1;
-        let t25 = -1;
-        for (let i = 0; i < len; i++) {
-          const db = 10 * Math.log10(edcRaw[i] / maxEdc);
-          if (t5 === -1 && db <= -5) t5 = i;
-          if (t25 === -1 && db <= -25) {
-            t25 = i;
-            break;
-          }
-        }
-        if (t5 !== -1 && t25 !== -1) {
-          rt60Val = ((t25 - t5) / sampleRate) * 3;
-        }
-        for (let i = 0; i < 500; i++) {
-          const val = edcRaw[Math.min(i * step, len - 1)] / maxEdc;
-          decimated[i] = 10 * Math.log10(val > 1e-10 ? val : 1e-10);
-        }
-      } else {
-        decimated.fill(-100);
-      }
-
-      return { rt60: rt60Val, edc: decimated, peak };
-    };
-
-    const leftMetrics = computeChannelEdc(channelL);
-    const rightMetrics = computeChannelEdc(channelR);
-
+    const { channelL, channelR, totalSamples } = full.render;
     let audioBuffer: AudioBuffer | null = null;
     if (this.ctx) {
       audioBuffer = this.ctx.createBuffer(2, totalSamples, sampleRate);
@@ -532,21 +468,32 @@ export class AudioEngine {
       audioBuffer.copyToChannel(channelR, 1);
     }
 
+    const rt60L = full.decayL.t20.valid && full.decayL.t20.valueSec !== null
+      ? full.decayL.t20.valueSec
+      : full.decayL.edt.valid && full.decayL.edt.valueSec !== null
+        ? full.decayL.edt.valueSec
+        : 0;
+    const rt60R = full.decayR.t20.valid && full.decayR.t20.valueSec !== null
+      ? full.decayR.t20.valueSec
+      : full.decayR.edt.valid && full.decayR.edt.valueSec !== null
+        ? full.decayR.edt.valueSec
+        : 0;
+
     return {
       buffer: audioBuffer,
       channelL,
       channelR,
       sampleRate,
-      rt60: leftMetrics.rt60,
-      rt60L: leftMetrics.rt60,
-      rt60R: rightMetrics.rt60,
-      edc: leftMetrics.edc,
-      edcR: rightMetrics.edc,
-      peakL: leftMetrics.peak,
-      peakR: rightMetrics.peak,
-      diagnostics: normalized.diagnostics,
-      telemetry: kernel.getTelemetrySnapshot(),
-      faultCount: kernel.totalFaultCount,
+      rt60: rt60L,
+      rt60L,
+      rt60R,
+      edc: full.decayL.edcCurveDb,
+      edcR: full.decayR.edcCurveDb,
+      peakL: full.render.peakL,
+      peakR: full.render.peakR,
+      diagnostics: full.render.diagnostics,
+      telemetry: full.render.telemetry,
+      faultCount: full.render.faultCount,
     };
   }
 

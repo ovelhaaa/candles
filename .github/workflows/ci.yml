@@ -1,4 +1,4 @@
-name: CI — Candles M1.2 Verification
+name: CI — Candles M1.3 Verification
 
 on:
   push:
@@ -27,22 +27,62 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: M1.1 + M1.2 Headless DSP, Interpolation, Memory & Stability Tests
+      - name: M1.1 + M1.2 + M1.3 Core Automated Test Suite
         run: npm test
 
-      - name: Generate M1.2 Benchmarks, Memory & Validation Reports
-        run: |
-          npm run benchmark:m1-2
-          npm run report:m1-2
+      - name: M1.3 Extended Acoustic & Controlled Experiments Suite
+        run: npm run test:analysis:extended
 
-      - name: Upload M1.2 Reports Artifact
+      - name: M1.3 Extended Dual-Channel 30s Stability & Dynamic Stress Suite
+        run: npm run test:stability:extended
+
+      - name: Generate All 6 M1.3 Scientific JSON Reports
+        run: npm run report:m1-3
+
+      - name: Upload M1.3 Reports Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: m1-2-verification-reports
+          name: m1-3-verification-reports
           path: |
-            reports/m1_2_baseline.json
-            reports/m1_2_shimmer_investigation.json
-            reports/m1_2_memory_report.json
-            reports/m1_2_benchmark_comparison.json
-            reports/m1_2_validation_report.json
+            reports/m1_3_foundation_fixes.json
+            reports/m1_3_reference_fixtures.json
+            reports/m1_3_acoustic_metrics.json
+            reports/m1_3_preset_comparison.json
+            reports/m1_3_experiments.json
+            reports/m1_3_validation_report.json
           if-no-files-found: error
+
+  browser-verify:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright CLI & Chromium
+        run: |
+          npm install -g @playwright/cli
+          playwright-cli install chromium
+
+      - name: Production Vite build
+        run: npm run build
+
+      - name: Run Headless Chromium Production Verification
+        run: npm run test:browser
+
+      - name: Upload Browser Verification Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m1-3-browser-screenshots
+          path: .playwright-cli/*.png
+          if-no-files-found: ignore

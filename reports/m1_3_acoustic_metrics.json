@@ -1,0 +1,874 @@
+{
+  "milestone": "M1.3",
+  "title": "Acoustic Characterization of All 9 Built-in Candles Presets (48 kHz, Limiter OFF)",
+  "environment": {
+    "generatedAtIso": "2026-12-08T19:32:02.111Z",
+    "nodeVersion": "v22.23.5",
+    "platform": "linux x64",
+    "gitMetadataAvailable": false,
+    "gitNote": "Workspace snapshot does not include a .git directory; git commit SHA is intentionally omitted rather than fabricated.",
+    "baselineReferenceCommitFromBrief": "a49cbcd6221b63d4d810f58c675db42406844f42",
+    "runtimeVersion": "candles-m1.3.0",
+    "temporalSemantics": "legacy_jacobi_1sample"
+  },
+  "presetCount": 9,
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "graphSignature": "181a84842e19c3d6",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1715.76,
+      "renderTimeMs": 1004.49,
+      "systemClassification": {
+        "classification": "LTI",
+        "staticClassification": "LTI",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 1,
+        "peakR": 1
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.021,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": 0.882,
+        "t20Sec": 0.7151,
+        "t20R2": 0.99466,
+        "t30Sec": 0.7534,
+        "t30R2": 0.99657
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 0.882,
+        "t20Sec": 0.7151,
+        "t30Sec": 0.7534
+      },
+      "clarityL": {
+        "c50Db": 8.57,
+        "c80Db": 11.05,
+        "d50": 0.878,
+        "centerTimeMs": 17.04
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 0.9601,
+        "125Hz": 0.8877,
+        "250Hz": 0.8546,
+        "500Hz": 0.8619,
+        "1000Hz": 0.8768,
+        "2000Hz": 0.8268,
+        "4000Hz": 0.8021,
+        "8000Hz": 0.6244
+      },
+      "echoDensityL": {
+        "peakNed": 0.8379,
+        "meanLateNed": 0.4697,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": null,
+      "warnings": [
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995)."
+      ]
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "graphSignature": "fbc102641fef4a91",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1068,
+      "renderTimeMs": 358.85,
+      "systemClassification": {
+        "classification": "LTI",
+        "staticClassification": "LTI",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 1,
+        "peakR": 1
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 56.01,
+        "isTruncated": false,
+        "endLevelDb": -56.01,
+        "edtSec": 5.4087,
+        "t20Sec": 4.3277,
+        "t20R2": 0.9375,
+        "t30Sec": 4.1727,
+        "t30R2": 0.97222
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 5.4087,
+        "t20Sec": 4.3277,
+        "t30Sec": 4.1727
+      },
+      "clarityL": {
+        "c50Db": 2.5,
+        "c80Db": 2.5,
+        "d50": 0.64,
+        "centerTimeMs": 168.77
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 4.2847,
+        "125Hz": 4.3053,
+        "250Hz": 4.3163,
+        "500Hz": 4.322,
+        "1000Hz": 4.3249,
+        "2000Hz": 4.3263,
+        "4000Hz": 4.327,
+        "8000Hz": 4.3274
+      },
+      "echoDensityL": {
+        "peakNed": 0.013,
+        "meanLateNed": 0.0033,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": null,
+      "warnings": [
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995)."
+      ]
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "graphSignature": "e50dc191fb186309",
+      "captureDurationSec": 6,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1799.8,
+      "renderTimeMs": 1142.12,
+      "systemClassification": {
+        "classification": "LTI",
+        "staticClassification": "LTI",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 1,
+        "peakR": 1
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": 1.031,
+        "t20Sec": 1.0139,
+        "t20R2": 0.99887,
+        "t30Sec": 1.0366,
+        "t30R2": 0.99937
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 1.031,
+        "t20Sec": 1.0139,
+        "t30Sec": 1.0366
+      },
+      "clarityL": {
+        "c50Db": 0.5,
+        "c80Db": 2.99,
+        "d50": 0.5287,
+        "centerTimeMs": 69.71
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 1.1261,
+        "125Hz": 1.1003,
+        "250Hz": 1.0961,
+        "500Hz": 1.0817,
+        "1000Hz": 1.0996,
+        "2000Hz": 1.0903,
+        "4000Hz": 1.0825,
+        "8000Hz": 1.01
+      },
+      "echoDensityL": {
+        "peakNed": 1.1104,
+        "meanLateNed": 0.9495,
+        "mixingTimeMs": 772.5,
+        "mixingConfidence": "high"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": null,
+      "warnings": [
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995)."
+      ]
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "graphSignature": "eb2600003ec00351",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1007.84,
+      "renderTimeMs": 485.18,
+      "systemClassification": {
+        "classification": "LTV",
+        "staticClassification": "LTV",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [
+          "mod (modDelay with active modulation)",
+          "lfo (lfo rate=1.5Hz, depth=5)"
+        ],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": false,
+          "inferredClass": "LTV"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 0.7,
+        "peakR": 0.7
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": 0.2509,
+        "t20Sec": 0.249,
+        "t20R2": 0.88867,
+        "t30Sec": 0.2423,
+        "t30R2": 0.95922
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 0.2509,
+        "t20Sec": 0.249,
+        "t30Sec": 0.2423
+      },
+      "clarityL": {
+        "c50Db": 15.76,
+        "c80Db": 22,
+        "d50": 0.9742,
+        "centerTimeMs": 14.31
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 0.2359,
+        "125Hz": 0.248,
+        "250Hz": 0.2487,
+        "500Hz": 0.2568,
+        "1000Hz": 0.2623,
+        "2000Hz": 0.2657,
+        "4000Hz": 0.2666,
+        "8000Hz": 0.2554
+      },
+      "echoDensityL": {
+        "peakNed": 0.0393,
+        "meanLateNed": 0,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": {
+        "excitationKind": "scaledImpulse",
+        "lowAmplitude": 0.1,
+        "highAmplitude": 1,
+        "peakAt0_1": 0.07,
+        "peakAt1_0": 0.7,
+        "expectedLinearRatio": 10,
+        "observedPeakRatio": 10,
+        "t20At0_1Sec": 0.249,
+        "t20At1_0Sec": 0.249
+      },
+      "warnings": [
+        "System is LINEAR TIME-VARYING (LTV): impulse response depends on initial modulation/LFO/pitch-shifter phase. Frequency plot represents the response spectrum of this excitation rather than a stationary transfer function.",
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995).",
+        "Spectrum reflects the excitation response (LTV, unitImpulse) rather than a stationary LTI transfer function."
+      ]
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "graphSignature": "1311103ee8ffb900",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1935.83,
+      "renderTimeMs": 1123.72,
+      "systemClassification": {
+        "classification": "LTI",
+        "staticClassification": "LTI",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 0.7,
+        "peakR": 0.7
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": null,
+        "t20Sec": 0.2591,
+        "t20R2": 0.96939,
+        "t30Sec": 0.2228,
+        "t30R2": 0.95591
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": null,
+        "t20Sec": 0.2591,
+        "t30Sec": 0.2228
+      },
+      "clarityL": {
+        "c50Db": 20.72,
+        "c80Db": 32.01,
+        "d50": 0.9916,
+        "centerTimeMs": 2.23
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 0.1905,
+        "125Hz": 0.2152,
+        "250Hz": 0.2532,
+        "500Hz": 0.2525,
+        "1000Hz": 0.2322,
+        "2000Hz": 0.2519,
+        "4000Hz": 0.2519,
+        "8000Hz": 0.2646
+      },
+      "echoDensityL": {
+        "peakNed": 0.5341,
+        "meanLateNed": 0,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": null,
+      "warnings": [
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995)."
+      ]
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "graphSignature": "bbba904f7f1bd161",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 1389.17,
+      "renderTimeMs": 816.51,
+      "systemClassification": {
+        "classification": "LTV",
+        "staticClassification": "LTV",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [
+          "pitch (pitchShift 12 st)"
+        ],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 0.8,
+        "peakR": 0.8
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": 7.3844,
+        "t20Sec": 9.8317,
+        "t20R2": 0.15663,
+        "t30Sec": 6.503,
+        "t30R2": 0.1689
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 7.3844,
+        "t20Sec": 9.8317,
+        "t30Sec": 6.503
+      },
+      "clarityL": {
+        "c50Db": -0.36,
+        "c80Db": -0.36,
+        "d50": 0.479,
+        "centerTimeMs": 299.75
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 7.4468,
+        "125Hz": 7.7003,
+        "250Hz": 8.445,
+        "500Hz": 8.8689,
+        "1000Hz": 9.3293,
+        "2000Hz": 9.5746,
+        "4000Hz": 9.6953,
+        "8000Hz": 9.775
+      },
+      "echoDensityL": {
+        "peakNed": 0.013,
+        "meanLateNed": 0.0077,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": {
+        "excitationKind": "scaledImpulse",
+        "lowAmplitude": 0.1,
+        "highAmplitude": 1,
+        "peakAt0_1": 0.08,
+        "peakAt1_0": 0.8,
+        "expectedLinearRatio": 10,
+        "observedPeakRatio": 10,
+        "t20At0_1Sec": 9.8317,
+        "t20At1_0Sec": 9.8317
+      },
+      "warnings": [
+        "System is LINEAR TIME-VARYING (LTV): impulse response depends on initial modulation/LFO/pitch-shifter phase. Frequency plot represents the response spectrum of this excitation rather than a stationary transfer function.",
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995).",
+        "Spectrum reflects the excitation response (LTV, unitImpulse) rather than a stationary LTI transfer function."
+      ]
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "graphSignature": "e5ee582b4340733a",
+      "captureDurationSec": 4,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 2280.49,
+      "renderTimeMs": 1339.58,
+      "systemClassification": {
+        "classification": "NONLINEAR",
+        "staticClassification": "NONLINEAR",
+        "activeNonLinearNodes": [
+          "clamp (clamp mode=1)"
+        ],
+        "activeTimeVaryingNodes": [
+          "lfo (lfo rate=0.5Hz, depth=0.03)",
+          "delay (modDelay with active modulation)"
+        ],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "LTI"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 1,
+        "peakR": 1
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 150,
+        "isTruncated": false,
+        "endLevelDb": -150,
+        "edtSec": null,
+        "t20Sec": 9.5843,
+        "t20R2": 0.96592,
+        "t30Sec": 9.1134,
+        "t30R2": 0.98178
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": null,
+        "t20Sec": 9.5843,
+        "t30Sec": 9.1134
+      },
+      "clarityL": {
+        "c50Db": 10.04,
+        "c80Db": 10.04,
+        "d50": 0.9098,
+        "centerTimeMs": 72.35
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 10.292,
+        "125Hz": 10.246,
+        "250Hz": 10.018,
+        "500Hz": 9.2907,
+        "1000Hz": 8.241,
+        "2000Hz": 5.3685,
+        "4000Hz": 3.6578,
+        "8000Hz": null
+      },
+      "echoDensityL": {
+        "peakNed": 0.23,
+        "meanLateNed": 0.0859,
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": {
+        "excitationKind": "scaledImpulse",
+        "lowAmplitude": 0.1,
+        "highAmplitude": 1,
+        "peakAt0_1": 0.1,
+        "peakAt1_0": 1,
+        "expectedLinearRatio": 10,
+        "observedPeakRatio": 10,
+        "t20At0_1Sec": 8.1991,
+        "t20At1_0Sec": 8.2054
+      },
+      "warnings": [
+        "System is NONLINEAR: impulse response and frequency spectrum depend on excitation amplitude and waveform. Test at multiple amplitudes and interpret decay/spectrum as excitation-specific.",
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995).",
+        "Spectrum reflects the excitation response (NONLINEAR, unitImpulse) rather than a stationary LTI transfer function."
+      ]
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "graphSignature": "ccbf8ab1b05fd805",
+      "captureDurationSec": 6,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 2799.47,
+      "renderTimeMs": 1997.75,
+      "systemClassification": {
+        "classification": "LTV",
+        "staticClassification": "LTV",
+        "activeNonLinearNodes": [],
+        "activeTimeVaryingNodes": [
+          "pitch (pitchShift 12 st)"
+        ],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": true,
+          "additivityPassed": true,
+          "timeShiftPassed": false,
+          "inferredClass": "LTV"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 0.8,
+        "peakR": 0.8
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 0.042,
+        "dynamicRangeDb": 126.08,
+        "isTruncated": false,
+        "endLevelDb": -126.08,
+        "edtSec": 2.8901,
+        "t20Sec": 2.5431,
+        "t20R2": 0.99874,
+        "t30Sec": 2.5681,
+        "t30R2": 0.9995
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 2.8901,
+        "t20Sec": 2.5431,
+        "t30Sec": 2.5681
+      },
+      "clarityL": {
+        "c50Db": 2.79,
+        "c80Db": 4.51,
+        "d50": 0.6551,
+        "centerTimeMs": 80.12
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 1.6616,
+        "125Hz": 2.1062,
+        "250Hz": 2.4039,
+        "500Hz": 2.7967,
+        "1000Hz": 2.5211,
+        "2000Hz": 2.5934,
+        "4000Hz": 2.575,
+        "8000Hz": 2.5304
+      },
+      "echoDensityL": {
+        "peakNed": 1.0943,
+        "meanLateNed": 0.555,
+        "mixingTimeMs": 1610,
+        "mixingConfidence": "low"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": {
+        "excitationKind": "scaledImpulse",
+        "lowAmplitude": 0.1,
+        "highAmplitude": 1,
+        "peakAt0_1": 0.08,
+        "peakAt1_0": 0.8,
+        "expectedLinearRatio": 10,
+        "observedPeakRatio": 10,
+        "t20At0_1Sec": 2.543,
+        "t20At1_0Sec": 2.543
+      },
+      "warnings": [
+        "System is LINEAR TIME-VARYING (LTV): impulse response depends on initial modulation/LFO/pitch-shifter phase. Frequency plot represents the response spectrum of this excitation rather than a stationary transfer function.",
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995).",
+        "Spectrum reflects the excitation response (LTV, unitImpulse) rather than a stationary LTI transfer function."
+      ]
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "graphSignature": "1224f051f3267109",
+      "captureDurationSec": 6,
+      "sampleRate": 48000,
+      "limiterMode": "off",
+      "computeTimeMs": 5021.33,
+      "renderTimeMs": 3916.95,
+      "systemClassification": {
+        "classification": "NONLINEAR",
+        "staticClassification": "NONLINEAR",
+        "activeNonLinearNodes": [
+          "clamp1 (clamp mode=1)"
+        ],
+        "activeTimeVaryingNodes": [],
+        "empiricalProbes": {
+          "isDeterministic": true,
+          "homogeneityPassed": false,
+          "additivityPassed": true,
+          "timeShiftPassed": true,
+          "inferredClass": "NONLINEAR"
+        }
+      },
+      "health": {
+        "faultCount": 0,
+        "nonFiniteDetected": false,
+        "bufferLimitHitCount": 0,
+        "peakL": 0.87824,
+        "peakR": 0.87824
+      },
+      "decayL": {
+        "status": "valid",
+        "preDelayMs": 123.208,
+        "dynamicRangeDb": 109.69,
+        "isTruncated": false,
+        "endLevelDb": -109.69,
+        "edtSec": 3.1646,
+        "t20Sec": 2.679,
+        "t20R2": 0.99799,
+        "t30Sec": 2.753,
+        "t30R2": 0.99904
+      },
+      "decayR": {
+        "status": "valid",
+        "edtSec": 3.1646,
+        "t20Sec": 2.679,
+        "t30Sec": 2.753
+      },
+      "clarityL": {
+        "c50Db": -4.01,
+        "c80Db": -3.91,
+        "d50": 0.2843,
+        "centerTimeMs": 228.01
+      },
+      "octaveBandsT20SecL": {
+        "63Hz": 2.8314,
+        "125Hz": 2.9478,
+        "250Hz": 2.8977,
+        "500Hz": 2.8397,
+        "1000Hz": 2.8598,
+        "2000Hz": 2.8669,
+        "4000Hz": 2.8415,
+        "8000Hz": 2.6577
+      },
+      "echoDensityL": {
+        "peakNed": 1.0351,
+        "meanLateNed": 0.7056,
+        "mixingTimeMs": 1960,
+        "mixingConfidence": "medium"
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "sideToMidRatioDb": -120,
+        "stereoWidthIndex": 0,
+        "lrEnergyBalanceDb": 0,
+        "transferMatrix": {
+          "crosstalkLtoRDb": -120,
+          "crosstalkRtoLDb": -120,
+          "isSymmetric": true
+        }
+      },
+      "amplitudeProbe": {
+        "excitationKind": "scaledImpulse",
+        "lowAmplitude": 0.1,
+        "highAmplitude": 1,
+        "peakAt0_1": 0.13595,
+        "peakAt1_0": 0.87824,
+        "expectedLinearRatio": 10,
+        "observedPeakRatio": 6.4598,
+        "t20At0_1Sec": 2.6542,
+        "t20At1_0Sec": 2.6771
+      },
+      "warnings": [
+        "System is NONLINEAR: impulse response and frequency spectrum depend on excitation amplitude and waveform. Test at multiple amplitudes and interpret decay/spectrum as excitation-specific.",
+        "Left and Right outputs are nearly identical (dual-mono correlation > 0.995).",
+        "Spectrum reflects the excitation response (NONLINEAR, unitImpulse) rather than a stationary LTI transfer function."
+      ]
+    }
+  ]
+}

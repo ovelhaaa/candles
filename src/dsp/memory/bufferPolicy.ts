@@ -68,7 +68,11 @@ function hasDynamicDelayModulation(node: DspNode, edges: DspEdge[]): {
       e.targetPortId === 'param-t1' ||
       e.targetPortId === 'param-t2' ||
       e.targetPortId === 'param-t3' ||
-      e.targetPortId === 'param-t4'
+      e.targetPortId === 'param-t4' ||
+      e.targetPortId === 'param-g1' ||
+      e.targetPortId === 'param-g2' ||
+      e.targetPortId === 'param-g3' ||
+      e.targetPortId === 'param-g4'
     ) {
       hasDelayCv = true;
     }
@@ -152,23 +156,23 @@ export function computeNodeBufferRequirements(
     for (const [tKey, gKey, defT] of taps) {
       const g = getScalar(node.parameters, gKey, 0.1);
       const t = Math.max(0.1, Math.min(500, getScalar(node.parameters, tKey, defT)));
-      if (Math.abs(g) > 0 || hasDelayCv) {
+      if (Math.abs(g) > 0 || isModulated) {
         if (t > maxActiveMs) maxActiveMs = t;
       }
     }
     requestedDelayMs = maxActiveMs;
-    modulationMarginMs = profile === 'compact' ? (hasDelayCv ? 30 : 2) : Math.min(520 - maxActiveMs, Math.max(40, maxActiveMs * 0.5));
+    modulationMarginMs = profile === 'compact' ? (isModulated ? 30 : 2) : Math.min(520 - maxActiveMs, Math.max(40, maxActiveMs * 0.5));
     reason = `${profile} multitap: maxActiveTap(${maxActiveMs.toFixed(1)}ms) + headroom(${modulationMarginMs.toFixed(1)}ms)`;
   } else if (node.type === 'pitchShift') {
-    const winMs = Math.max(10, Math.min(200, getScalar(node.parameters, 'windowMs', 50)));
+    const winMs = Math.max(2, Math.min(200, getScalar(node.parameters, 'windowMs', 50)));
     requestedDelayMs = winMs;
-    modulationMarginMs = profile === 'compact' ? (hasDelayCv ? 30 : 5) : Math.min(220 - winMs, Math.max(30, winMs * 0.5));
+    modulationMarginMs = profile === 'compact' ? (isModulated ? 30 : 5) : Math.min(220 - winMs, Math.max(30, winMs * 0.5));
     reason = `${profile} pitchShift: window(${winMs.toFixed(1)}ms) + headroom(${modulationMarginMs.toFixed(1)}ms)`;
   } else if (node.type === 'chorus') {
     const depthMs = Math.max(0, Math.min(20, getScalar(node.parameters, 'depth', 3.0)));
     // Chorus base delay is 20ms +/- depthMs (max 40ms)
     requestedDelayMs = 20 + depthMs;
-    modulationMarginMs = profile === 'compact' ? (hasDelayCv ? 15 : 2) : 25;
+    modulationMarginMs = profile === 'compact' ? (isModulated ? 15 : 2) : 25;
     reason = `${profile} chorus: base(20ms) + depth(${depthMs.toFixed(1)}ms) + margin(${modulationMarginMs.toFixed(1)}ms)`;
   } else {
     return null;
