@@ -8,7 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/graph/*.test.ts tests/dsp/*.test.ts tests/presets/*.test.ts tests/regression/*.test.ts",
+    "test:graph": "tsx --test tests/graph/*.test.ts",
+    "test:dsp": "tsx --test tests/dsp/*.test.ts",
+    "test:presets": "tsx --test tests/presets/*.test.ts",
+    "test:regression": "tsx --test tests/regression/*.test.ts",
+    "report:m1-1": "tsx scripts/generate-m1-1-report.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

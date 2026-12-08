@@ -1,0 +1,903 @@
+{
+  "milestone": "M1.1",
+  "title": "Candles DSP Runtime Foundation, Graph Contract & Regression Infrastructure",
+  "generatedAt": "2026-12-07T22:26:16.693Z",
+  "commit": "unavailable (workspace is not a git repository)",
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "sampleRates": [
+    44100,
+    48000,
+    96000
+  ],
+  "tests": {
+    "exitCode": 0,
+    "total": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "durationMs": 9271.41,
+    "files": [
+      "tests/graph/contract.test.ts",
+      "tests/dsp/routing.test.ts",
+      "tests/dsp/stateLifecycle.test.ts",
+      "tests/dsp/primitivesAndMatrices.test.ts",
+      "tests/presets/presets.test.ts",
+      "tests/regression/temporalSemantics.test.ts"
+    ]
+  },
+  "graphValidation": {
+    "presetsValidated": 9,
+    "presetsValid": 9,
+    "factoryMacrosValidated": 4,
+    "factoryMacrosValid": 4,
+    "totalPresetErrors": 0,
+    "totalPresetWarnings": 0,
+    "totalPresetInfos": 6,
+    "factoryMacros": [
+      {
+        "id": "macro_series_apf",
+        "name": "Series AllPass Chain",
+        "uniqueInputs": 1,
+        "uniqueOutputs": 1,
+        "expandedNodes": 5,
+        "expandedEdges": 4,
+        "valid": true,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": "macro_parallel_comb",
+        "name": "Parallel Combs",
+        "uniqueInputs": 4,
+        "uniqueOutputs": 1,
+        "expandedNodes": 7,
+        "expandedEdges": 9,
+        "valid": true,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": "macro_schroeder_reverb",
+        "name": "Schroeder Reverb",
+        "uniqueInputs": 1,
+        "uniqueOutputs": 1,
+        "expandedNodes": 9,
+        "expandedEdges": 11,
+        "valid": true,
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "id": "macro_mod_delay",
+        "name": "Modulated Delay Strip",
+        "uniqueInputs": 1,
+        "uniqueOutputs": 1,
+        "expandedNodes": 4,
+        "expandedEdges": 3,
+        "valid": true,
+        "errors": 0,
+        "warnings": 0
+      }
+    ]
+  },
+  "routingValidation": {
+    "allPassed": true,
+    "testInput": {
+      "L": 0.25,
+      "R": -0.75,
+      "limiter": 0
+    },
+    "cases": [
+      {
+        "source": "both",
+        "target": "both",
+        "expectedL": 0.25,
+        "expectedR": -0.75,
+        "actualL": 0.25,
+        "actualR": -0.75,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "l",
+        "target": "l",
+        "expectedL": 0.25,
+        "expectedR": 0,
+        "actualL": 0.25,
+        "actualR": 0,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "r",
+        "target": "r",
+        "expectedL": 0,
+        "expectedR": -0.75,
+        "actualL": 0,
+        "actualR": -0.75,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "l",
+        "target": "r",
+        "expectedL": 0,
+        "expectedR": 0.25,
+        "actualL": 0,
+        "actualR": 0.25,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "r",
+        "target": "l",
+        "expectedL": -0.75,
+        "expectedR": 0,
+        "actualL": -0.75,
+        "actualR": 0,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "l",
+        "target": "both",
+        "expectedL": 0.25,
+        "expectedR": 0.25,
+        "actualL": 0.25,
+        "actualR": 0.25,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "r",
+        "target": "both",
+        "expectedL": -0.75,
+        "expectedR": -0.75,
+        "actualL": -0.75,
+        "actualR": -0.75,
+        "maxError": 0,
+        "passed": true
+      },
+      {
+        "source": "mono_sum",
+        "target": "both",
+        "expectedL": -0.25,
+        "expectedR": -0.25,
+        "actualL": -0.25,
+        "actualR": -0.25,
+        "maxError": 0,
+        "passed": true
+      }
+    ]
+  },
+  "stateLifecycle": {
+    "createdInitial": 3,
+    "paramUpdateCalls": 1,
+    "reusedOnTopologicalAdd": 3,
+    "destroyedOnNodeRemoval": 1,
+    "reinitializedOnReset": 3,
+    "liveStateEntriesFinal": 3
+  },
+  "temporalSemantics": {
+    "model": "legacy-jacobi-double-buffered-1-sample-per-hop",
+    "orderIndependent": true,
+    "cases": [
+      {
+        "fixture": "audioIn -> audioOut (1 edge)",
+        "expectedLatencySamples": 1,
+        "measuredFirstNonZeroSample": 1
+      },
+      {
+        "fixture": "audioIn -> mixer -> audioOut (2 edges)",
+        "expectedLatencySamples": 2,
+        "measuredFirstNonZeroSample": 2
+      },
+      {
+        "fixture": "audioIn -> delay(D=10) -> audioOut",
+        "expectedLatencySamples": 12,
+        "measuredFirstNonZeroSample": 12
+      },
+      {
+        "fixture": "parallel unequal branches (2 hops vs 3 hops into mixer)",
+        "branchAPulseSample": 2,
+        "branchBPulseSample": 3,
+        "sample2Value": 1,
+        "sample3Value": 1,
+        "misalignmentSamples": 1
+      },
+      {
+        "fixture": "external feedback loop mixer <-> delay(D=10)",
+        "dryPulseSample": 2,
+        "firstEchoSample": 14,
+        "secondEchoSample": 26,
+        "measuredEchoSpacingSamples": 12,
+        "sample14Value": 0.5,
+        "sample26Value": 0.25
+      }
+    ]
+  },
+  "matrixValidation": {
+    "allPassed": true,
+    "cases": [
+      {
+        "name": "Identity 4x4",
+        "dimension": 4,
+        "expectOrthogonal": true,
+        "maxOrthogonalityError": 0,
+        "energyRatioL": 1,
+        "energyRatioR": 1,
+        "maxRuntimeError": 2.384e-8,
+        "passed": true
+      },
+      {
+        "name": "Zero 4x4",
+        "dimension": 4,
+        "expectOrthogonal": false,
+        "maxOrthogonalityError": null,
+        "energyRatioL": 0,
+        "energyRatioR": 0,
+        "maxRuntimeError": 0,
+        "passed": true
+      },
+      {
+        "name": "Permutation 4x4",
+        "dimension": 4,
+        "expectOrthogonal": true,
+        "maxOrthogonalityError": 0,
+        "energyRatioL": 1,
+        "energyRatioR": 1,
+        "maxRuntimeError": 2.384e-8,
+        "passed": true
+      },
+      {
+        "name": "Hadamard 4x4 (normalized)",
+        "dimension": 4,
+        "expectOrthogonal": true,
+        "maxOrthogonalityError": 0,
+        "energyRatioL": 1,
+        "energyRatioR": 1,
+        "maxRuntimeError": 2.384e-8,
+        "passed": true
+      },
+      {
+        "name": "Householder 8x8 (normalized)",
+        "dimension": 8,
+        "expectOrthogonal": true,
+        "maxOrthogonalityError": 0,
+        "energyRatioL": 1,
+        "energyRatioR": 1,
+        "maxRuntimeError": 2.384e-8,
+        "passed": true
+      }
+    ]
+  },
+  "benchmarks": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 8,
+      "edgeCount": 10,
+      "estimatedBufferBytes": 3840000,
+      "estimatedBufferMB": 3.662,
+      "offlineRenderMs": 254.31,
+      "perBlockUs": 678.17,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 3.93
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 4,
+      "edgeCount": 4,
+      "estimatedBufferBytes": 768000,
+      "estimatedBufferMB": 0.732,
+      "offlineRenderMs": 152.01,
+      "perBlockUs": 405.36,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 6.58
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 9,
+      "edgeCount": 17,
+      "estimatedBufferBytes": 3072000,
+      "estimatedBufferMB": 2.93,
+      "offlineRenderMs": 440.62,
+      "perBlockUs": 1175,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 2.27
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 5,
+      "edgeCount": 5,
+      "estimatedBufferBytes": 768000,
+      "estimatedBufferMB": 0.732,
+      "offlineRenderMs": 158.13,
+      "perBlockUs": 421.68,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 6.32
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 7,
+      "edgeCount": 7,
+      "estimatedBufferBytes": 2304000,
+      "estimatedBufferMB": 2.197,
+      "offlineRenderMs": 269.7,
+      "perBlockUs": 719.21,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 3.71
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 6,
+      "edgeCount": 7,
+      "estimatedBufferBytes": 1536000,
+      "estimatedBufferMB": 1.465,
+      "offlineRenderMs": 285.25,
+      "perBlockUs": 760.66,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 3.51
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 8,
+      "edgeCount": 9,
+      "estimatedBufferBytes": 768000,
+      "estimatedBufferMB": 0.732,
+      "offlineRenderMs": 275.79,
+      "perBlockUs": 735.45,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 3.63
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 9,
+      "edgeCount": 16,
+      "estimatedBufferBytes": 3072000,
+      "estimatedBufferMB": 2.93,
+      "offlineRenderMs": 391.54,
+      "perBlockUs": 1044.11,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 2.55
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "audioSeconds": 1,
+      "nodeCount": 15,
+      "edgeCount": 32,
+      "estimatedBufferBytes": 6144000,
+      "estimatedBufferMB": 5.859,
+      "offlineRenderMs": 863.54,
+      "perBlockUs": 2302.76,
+      "blockBudgetUs": 2666.67,
+      "realtimeFactor": 1.16
+    }
+  ],
+  "presets": [
+    {
+      "id": "schroeder",
+      "name": "Schroeder Reverb",
+      "nodeCount": 8,
+      "edgeCount": 10,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.89072,
+          "outputEnergyR": 0.89072,
+          "estimatedBufferBytes": 3528000,
+          "renderDurationMs": 281.3,
+          "perBlockUs": 815.37,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 3.55
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.890903,
+          "outputEnergyR": 0.890903,
+          "estimatedBufferBytes": 3840000,
+          "renderDurationMs": 254.31,
+          "perBlockUs": 678.17,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 3.93
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.892749,
+          "outputEnergyR": 0.892749,
+          "estimatedBufferBytes": 7680000,
+          "renderDurationMs": 466.12,
+          "perBlockUs": 621.49,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 2.15
+        }
+      }
+    },
+    {
+      "id": "simple-delay",
+      "name": "Simple Echo",
+      "nodeCount": 4,
+      "edgeCount": 4,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 1.032863,
+          "outputEnergyR": 1.032863,
+          "estimatedBufferBytes": 705600,
+          "renderDurationMs": 201.79,
+          "perBlockUs": 584.89,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 4.96
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 1.032863,
+          "outputEnergyR": 1.032863,
+          "estimatedBufferBytes": 768000,
+          "renderDurationMs": 152.01,
+          "perBlockUs": 405.36,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 6.58
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 1.032863,
+          "outputEnergyR": 1.032863,
+          "estimatedBufferBytes": 1536000,
+          "renderDurationMs": 265.39,
+          "perBlockUs": 353.86,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 3.77
+        }
+      }
+    },
+    {
+      "id": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "nodeCount": 9,
+      "edgeCount": 17,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 3.163863,
+          "outputEnergyR": 3.163863,
+          "estimatedBufferBytes": 2822400,
+          "renderDurationMs": 373.7,
+          "perBlockUs": 1083.18,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 2.68
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 3.075581,
+          "outputEnergyR": 3.075581,
+          "estimatedBufferBytes": 3072000,
+          "renderDurationMs": 440.62,
+          "perBlockUs": 1175,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 2.27
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 3.106858,
+          "outputEnergyR": 3.106858,
+          "estimatedBufferBytes": 6144000,
+          "renderDurationMs": 884.22,
+          "perBlockUs": 1178.97,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 1.13
+        }
+      }
+    },
+    {
+      "id": "chorus",
+      "name": "Simple Chorus",
+      "nodeCount": 5,
+      "edgeCount": 5,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.80323,
+          "outputEnergyR": 0.80323,
+          "estimatedBufferBytes": 705600,
+          "renderDurationMs": 248.8,
+          "perBlockUs": 721.15,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 4.02
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.821108,
+          "outputEnergyR": 0.821108,
+          "estimatedBufferBytes": 768000,
+          "renderDurationMs": 158.13,
+          "perBlockUs": 421.68,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 6.32
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.809857,
+          "outputEnergyR": 0.809857,
+          "estimatedBufferBytes": 1536000,
+          "renderDurationMs": 342.38,
+          "perBlockUs": 456.51,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 2.92
+        }
+      }
+    },
+    {
+      "id": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "nodeCount": 7,
+      "edgeCount": 7,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.410601,
+          "outputEnergyR": 0.410601,
+          "estimatedBufferBytes": 2116800,
+          "renderDurationMs": 308.15,
+          "perBlockUs": 893.19,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 3.25
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.406012,
+          "outputEnergyR": 0.406012,
+          "estimatedBufferBytes": 2304000,
+          "renderDurationMs": 269.7,
+          "perBlockUs": 719.21,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 3.71
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.604368,
+          "outputEnergyL": 0.389659,
+          "outputEnergyR": 0.389659,
+          "estimatedBufferBytes": 4608000,
+          "renderDurationMs": 539.5,
+          "perBlockUs": 719.34,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 1.85
+        }
+      }
+    },
+    {
+      "id": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "nodeCount": 6,
+      "edgeCount": 7,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.664037,
+          "outputEnergyL": 0.530238,
+          "outputEnergyR": 0.530238,
+          "estimatedBufferBytes": 1411200,
+          "renderDurationMs": 355.99,
+          "perBlockUs": 1031.86,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 2.81
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.664037,
+          "outputEnergyL": 0.440945,
+          "outputEnergyR": 0.440945,
+          "estimatedBufferBytes": 1536000,
+          "renderDurationMs": 285.25,
+          "perBlockUs": 760.66,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 3.51
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.664037,
+          "outputEnergyL": 0.898902,
+          "outputEnergyR": 0.898902,
+          "estimatedBufferBytes": 3072000,
+          "renderDurationMs": 539.19,
+          "perBlockUs": 718.92,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 1.85
+        }
+      }
+    },
+    {
+      "id": "tape-echo",
+      "name": "Tape Echo",
+      "nodeCount": 8,
+      "edgeCount": 9,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.712238,
+          "outputEnergyR": 0.712238,
+          "estimatedBufferBytes": 705600,
+          "renderDurationMs": 335.22,
+          "perBlockUs": 971.65,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 2.98
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.705177,
+          "outputEnergyR": 0.705177,
+          "estimatedBufferBytes": 768000,
+          "renderDurationMs": 275.79,
+          "perBlockUs": 735.45,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 3.63
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.761594,
+          "outputEnergyL": 0.657184,
+          "outputEnergyR": 0.657184,
+          "estimatedBufferBytes": 1536000,
+          "renderDurationMs": 637.5,
+          "perBlockUs": 850,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 1.57
+        }
+      }
+    },
+    {
+      "id": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "nodeCount": 9,
+      "edgeCount": 16,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 1,
+          "outputEnergyL": 236.616862,
+          "outputEnergyR": 236.616862,
+          "estimatedBufferBytes": 2822400,
+          "renderDurationMs": 386.72,
+          "perBlockUs": 1120.92,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 2.59
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 1,
+          "outputEnergyL": 143.91032,
+          "outputEnergyR": 143.91032,
+          "estimatedBufferBytes": 3072000,
+          "renderDurationMs": 391.54,
+          "perBlockUs": 1044.11,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 2.55
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 1,
+          "outputEnergyL": 142.856512,
+          "outputEnergyR": 142.856512,
+          "estimatedBufferBytes": 6144000,
+          "renderDurationMs": 823.74,
+          "perBlockUs": 1098.32,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 1.21
+        }
+      }
+    },
+    {
+      "id": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "nodeCount": 15,
+      "edgeCount": 32,
+      "valid": true,
+      "diagnostics": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      },
+      "sampleRates": {
+        "44100": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.71723,
+          "outputEnergyL": 11.804818,
+          "outputEnergyR": 11.804818,
+          "estimatedBufferBytes": 5644800,
+          "renderDurationMs": 750.93,
+          "perBlockUs": 2176.62,
+          "blockBudgetUs": 2902.49,
+          "realtimeFactor": 1.33
+        },
+        "48000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.705534,
+          "outputEnergyL": 10.95014,
+          "outputEnergyR": 10.95014,
+          "estimatedBufferBytes": 6144000,
+          "renderDurationMs": 863.54,
+          "perBlockUs": 2302.76,
+          "blockBudgetUs": 2666.67,
+          "realtimeFactor": 1.16
+        },
+        "96000": {
+          "finiteOnly": true,
+          "hasNonZeroOutput": true,
+          "runtimeFaults": 0,
+          "peakAmplitude": 0.705534,
+          "outputEnergyL": 10.95064,
+          "outputEnergyR": 10.95064,
+          "estimatedBufferBytes": 12288000,
+          "renderDurationMs": 1732.42,
+          "perBlockUs": 2309.89,
+          "blockBudgetUs": 1333.33,
+          "realtimeFactor": 0.58
+        }
+      }
+    }
+  ],
+  "knownLimitations": [
+    "Runtime preserves legacy Jacobi double-buffered execution (1-sample latency per edge hop); full DAG/SCC causal compilation is scheduled for M2.",
+    "cppGenerator.ts and exportCpp.ts remain experimental legacy scaffolding and are NOT guaranteed bit-equivalent to the AudioWorklet/Node runtime (full C++ export is deferred to a future milestone).",
+    "Delay-line buffers are pre-allocated conservatively per primitive (e.g., 2s/channel for delay/modDelay/multitap/pitchShift, 0.5s for comb, 0.2s for allpass); dynamic maxDelay sizing is deferred to M1.2+.",
+    "Workspace container has no .git repository; git branch/commit/PR actions were not executed locally."
+  ]
+}

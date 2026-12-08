@@ -11,9 +11,8 @@ export function TopBar() {
   const [isRecording, setIsRecording] = useState(false);
 
   useEffect(() => {
-    // Sync graph to audio engine whenever it changes
-    const flat = flattenGraph(nodes, edges, macros);
-    audioEngine.updateGraph(flat.nodes, flat.edges);
+    // Sync graph to audio engine through centralized normalizer (skips visual-only edits)
+    audioEngine.syncVisualGraph(nodes as any, edges as any, macros as any);
   }, [nodes, edges, macros]);
 
   const handleExport = () => {
@@ -35,8 +34,10 @@ export function TopBar() {
 
   const handleRestartAudio = async () => {
     audioEngine.panic();
-    const flat = flattenGraph(nodes, edges, macros);
-    audioEngine.updateGraph(flat.nodes, flat.edges);
+    audioEngine.syncVisualGraph(nodes as any, edges as any, macros as any, {
+      force: true,
+      resetState: true,
+    });
     await audioEngine.resumeContext();
   };
 

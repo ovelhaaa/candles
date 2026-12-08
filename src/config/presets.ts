@@ -90,7 +90,7 @@ export const PRESETS = [
     nodes: [
       { id: 'in', type: 'audioIn', position: { x: 50, y: 200 }, data: { ...NODE_TYPES.audioIn } },
       { id: 'mix', type: 'mixer', position: { x: 550, y: 200 }, data: { ...NODE_TYPES.mixer, params: { ...NODE_TYPES.mixer.params, gain1: { value: 0.7, min: 0, max: 2, step: 0.01, label: 'Dry' }, gain2: { value: 0.7, min: 0, max: 2, step: 0.01, label: 'Wet' } } } },
-      { id: 'mod', type: 'modDelay', position: { x: 300, y: 350 }, data: { ...NODE_TYPES.modDelay, params: { ...NODE_TYPES.modDelay.params, baseDelay: { value: 20, min: 0.1, max: 100, step: 0.1, label: 'Base Delay (ms)' }, modDepth: { value: 5, min: 0, max: 50, step: 0.1, label: 'Depth (ms)' }, modRate: { value: 1.5, min: 0.1, max: 20, step: 0.1, label: 'Rate (Hz)' } } } },
+      { id: 'mod', type: 'modDelay', position: { x: 300, y: 350 }, data: { ...NODE_TYPES.modDelay, params: { ...NODE_TYPES.modDelay.params, delayMs: { value: 20, min: 0.1, max: 100, step: 0.1, label: 'Base Delay (ms)' }, feedback: { value: 0.5, min: -0.99, max: 0.99, step: 0.01, label: 'Feedback' } } } },
       { id: 'lfo', type: 'lfo', position: { x: 50, y: 350 }, data: { ...NODE_TYPES.lfo, params: { rate: { value: 1.5, min: 0.1, max: 20, step: 0.1, label: 'Rate (Hz)' }, depth: { value: 5, min: 0, max: 100, step: 0.1, label: 'Depth' } } } },
       { id: 'out', type: 'audioOut', position: { x: 750, y: 200 }, data: { ...NODE_TYPES.audioOut } }
     ],
@@ -120,7 +120,7 @@ export const PRESETS = [
       { id: 'e-in-mt', source: 'in', target: 'mt', sourceHandle: 'out', targetHandle: 'in' },
       { id: 'e-mt-ap1', source: 'mt', target: 'ap1', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-ap1-ap2', source: 'ap1', target: 'ap2', sourceHandle: 'out', targetHandle: 'in-1' },
-      { id: 'e-ap2-damp', source: 'ap2', target: 'damp', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e-ap2-damp', source: 'ap2', target: 'damp', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-damp-mix', source: 'damp', target: 'mix', sourceHandle: 'out', targetHandle: 'in-2' },
       { id: 'e-mix-out', source: 'mix', target: 'out', sourceHandle: 'out', targetHandle: 'in' }
     ]
@@ -194,7 +194,7 @@ export const PRESETS = [
       { id: 'e-m-d1', source: 'in-mix', target: 'd1', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-m-d2', source: 'in-mix', target: 'd2', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-m-d3', source: 'in-mix', target: 'd3', sourceHandle: 'out', targetHandle: 'in-1' },
-      { id: 'e-m-pitch', source: 'in-mix', target: 'pitch', sourceHandle: 'out', targetHandle: 'in-1' },
+      { id: 'e-m-pitch', source: 'in-mix', target: 'pitch', sourceHandle: 'out', targetHandle: 'in' },
       { id: 'e-d1-f', source: 'd1', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-d2-f', source: 'd2', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-2' },
       { id: 'e-d3-f', source: 'd3', target: 'fdn', sourceHandle: 'out', targetHandle: 'in-3' },
@@ -268,7 +268,7 @@ export const PRESETS = [
       { id: 'e-f-o3', source: 'fdn8', target: 'outMix1', sourceHandle: 'out-3', targetHandle: 'in-3' },
       { id: 'e-f-o4', source: 'fdn8', target: 'outMix1', sourceHandle: 'out-4', targetHandle: 'in-4' },
       
-      { id: 'e-o-c', source: 'outMix1', target: 'clamp1', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e-o-c', source: 'outMix1', target: 'clamp1', sourceHandle: 'out', targetHandle: 'in-1' },
       { id: 'e-c-o', source: 'clamp1', target: 'out', sourceHandle: 'out', targetHandle: 'in' }
     ]
   }

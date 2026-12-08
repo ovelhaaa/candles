@@ -54,6 +54,7 @@ export function Graph() {
   
   const nodes = useStore((state) => state.nodes);
   const edges = useStore((state) => state.edges);
+  const macros = useStore((state) => state.macros);
   const onNodesChange = useStore((state) => state.onNodesChange);
   const onEdgesChange = useStore((state) => state.onEdgesChange);
   const onConnect = useStore((state) => state.onConnect);
@@ -103,7 +104,7 @@ export function Graph() {
   }, []);
 
   const styledEdges = useMemo(() => {
-    const { zeroDelayEdges, validFeedbackEdges } = analyzeCycles(nodes, edges);
+    const { zeroDelayEdges, validFeedbackEdges } = analyzeCycles(nodes, edges, macros as any);
     const zeroDelaySet = new Set(zeroDelayEdges);
     const validFeedbackSet = new Set(validFeedbackEdges);
     return edges.map(edge => {
@@ -117,7 +118,7 @@ export function Graph() {
       if (validFeedbackSet.has(edge.id)) {
         return {
           ...edge,
-          style: { stroke: '#eab308', strokeWidth: 3 }, // Amber/Yellow for valid feedback cycles
+          style: { stroke: '#eab308', strokeWidth: 3 }, // Amber/Yellow for causal feedback cycles
           animated: true,
         };
       }
@@ -127,7 +128,7 @@ export function Graph() {
         animated: false,
       }
     });
-  }, [nodes, edges]);
+  }, [nodes, edges, macros]);
 
   return (
     <div className="w-full h-full bg-slate-950" ref={reactFlowWrapper}>

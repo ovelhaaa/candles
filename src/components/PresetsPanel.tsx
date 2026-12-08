@@ -3,6 +3,7 @@ import { X, Check, Save, Upload, Trash2, List, Code2 } from 'lucide-react';
 import { useStore } from '../store';
 import { PRESETS } from '../config/presets';
 import { generateCpp } from '../utils/cppGenerator';
+import { audioEngine } from '../audio/AudioEngine';
 
 export function PresetsPanel() {
   const { isPresetsOpen, setPresetsOpen, setNodes, setEdges, nodes, edges } = useStore();
@@ -39,6 +40,7 @@ export function PresetsPanel() {
   };
 
   const loadPreset = (preset: any) => {
+    audioEngine.requestStateResetOnNextSync();
     setNodes(preset.nodes);
     setEdges(preset.edges);
     useStore.getState().clearHistory();

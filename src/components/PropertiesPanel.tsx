@@ -188,7 +188,7 @@ function PropertiesPanelContent({ selectedNode, updateNodeData }: any) {
   const { data } = selectedNode;
   const params: Record<string, any> = data.params || {};
 
-  const handleParamChange = (paramKey: string, value: number) => {
+  const handleParamChange = (paramKey: string, value: number | string) => {
     updateNodeData(selectedNode.id, {
       params: {
         ...params,
@@ -244,7 +244,7 @@ function PropertiesPanelContent({ selectedNode, updateNodeData }: any) {
       const norm = 1 / Math.sqrt(size);
       for (let i = 0; i < size; i++) {
         for (let j = 0; j < size; j++) {
-          newMatrix[i][j] = Number((h[i]?.[j] || 0) * norm).toFixed(3);
+          newMatrix[i][j] = Number(((h[i]?.[j] || 0) * norm).toFixed(3));
         }
       }
       

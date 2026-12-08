@@ -8,20 +8,24 @@ export function AnalysisPanel() {
   const setAnalysisOpen = useStore((state) => state.setAnalysisOpen);
   const nodes = useStore((state) => state.nodes);
   const edges = useStore((state) => state.edges);
+  const macros = useStore((state) => state.macros);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [rt60, setRt60] = useState<number | null>(null);
   const [edc, setEdc] = useState<Float32Array | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const analyze = async () => {
     setIsAnalyzing(true);
+    setAnalysisError(null);
     try {
-      const result = await audioEngine.analyzeIR(nodes, edges, 3.0);
+      const result = await audioEngine.analyzeIR(nodes as any, edges as any, 3.0, macros as any);
       setRt60(result.rt60);
       setEdc(result.edc);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      setAnalysisError(e?.message || 'Acoustic analysis failed.');
     }
     setIsAnalyzing(false);
   };
@@ -87,6 +91,12 @@ export function AnalysisPanel() {
                </>
              )}
            </button>
+
+           {analysisError && (
+             <div className="bg-red-950/50 border border-red-800/70 text-red-200 p-3 rounded-xl text-xs leading-relaxed">
+               {analysisError}
+             </div>
+           )}
 
            {rt60 !== null && (
              <div className="bg-slate-800/50 border border-slate-700/50 p-4 rounded-xl space-y-4">

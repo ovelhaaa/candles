@@ -77,7 +77,10 @@ export function AddNodeSheet() {
             }
          }
          
-         const macroNode = {
+          const uniqueInPorts = new Set((newDef.inPorts || []).map((p: any) => p.id)).size;
+          const uniqueOutPorts = new Set((newDef.outPorts || []).map((p: any) => p.id)).size;
+
+          const macroNode = {
             id: `n_${Date.now()}`,
             type: 'macro',
             selected: true,
@@ -87,10 +90,10 @@ export function AddNodeSheet() {
               macroId: newMacroId,
               label: newDef.name,
               params: macroParams,
-              inputs: newDef.inPorts.length,
-              outputs: newDef.outPorts.length
+              inputs: uniqueInPorts,
+              outputs: uniqueOutPorts
             }
-         };
+          };
          
          return {
             nodes: [...state.nodes.map(n => ({...n, selected: false})), macroNode],
