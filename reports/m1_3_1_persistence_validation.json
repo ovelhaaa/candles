@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "reportType": "persistence_validation",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "configValidatorAndMemoryBudget": {
+    "excessiveMemoryRejected": true,
+    "estimatedMemoryBytes": 310192128,
+    "errors": [
+      "maxGlobalFftSize (4194304) must be a power of 2 in [256, 1048576]."
+    ]
+  },
+  "macroDagBombGuardrail": {
+    "levels": 14,
+    "projectedNodes": 8001,
+    "projectedEdges": 8001,
+    "exceeded": true,
+    "abortedBeforeAllocation": true,
+    "projectionAndRejectionMs": 0.482
+  },
+  "reproducibleSnapshotRoundtrip": {
+    "projectDeserializeOk": true,
+    "snapshotVersion": 2,
+    "snapshotKind": "reproducible",
+    "exactGraphSignatureMatch": true,
+    "maxMetricAbsDiff": 0,
+    "abCompatible": true
+  }
+}

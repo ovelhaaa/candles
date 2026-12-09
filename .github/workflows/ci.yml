@@ -1,4 +1,4 @@
-name: CI — Candles M1.3 Verification
+name: CI — Candles M1.3.1 Verification & Qualification
 
 on:
   push:
@@ -27,8 +27,11 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: M1.1 + M1.2 + M1.3 Core Automated Test Suite
+      - name: Core & M1.3.1 Integrity Automated Test Suite
         run: npm test
+
+      - name: M1.3.1 Golden Baseline & M2 Temporal Reference Fixtures
+        run: npm run test:baseline
 
       - name: M1.3 Extended Acoustic & Controlled Experiments Suite
         run: npm run test:analysis:extended
@@ -36,20 +39,21 @@ jobs:
       - name: M1.3 Extended Dual-Channel 30s Stability & Dynamic Stress Suite
         run: npm run test:stability:extended
 
-      - name: Generate All 6 M1.3 Scientific JSON Reports
-        run: npm run report:m1-3
+      - name: Generate M1.3.1 Qualification Reports & Golden Baseline
+        run: npm run report:m1-3-1
 
-      - name: Upload M1.3 Reports Artifact
+      - name: Upload M1.3.1 Reports Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: m1-3-verification-reports
+          name: m1-3-1-verification-reports
           path: |
-            reports/m1_3_foundation_fixes.json
-            reports/m1_3_reference_fixtures.json
-            reports/m1_3_acoustic_metrics.json
-            reports/m1_3_preset_comparison.json
-            reports/m1_3_experiments.json
-            reports/m1_3_validation_report.json
+            reports/m1_3_1_validation_report.json
+            reports/m1_3_1_acoustic_integrity.json
+            reports/m1_3_1_spectral_validation.json
+            reports/m1_3_1_persistence_validation.json
+            reports/m1_3_1_baseline_comparison.json
+            reports/m1_3_1_m2_reference_manifest.json
+            reports/baselines/m1_3_1/
           if-no-files-found: error
 
   browser-verify:
@@ -68,21 +72,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright CLI & Chromium
-        run: |
-          npm install -g @playwright/cli
-          playwright-cli install chromium
+      - name: Install Playwright Chromium (versioned devDependency)
+        run: npx playwright install --with-deps chromium
 
       - name: Production Vite build
         run: npm run build
 
-      - name: Run Headless Chromium Production Verification
+      - name: Run Headless Chromium Production Qualification (/ and /candles/)
         run: npm run test:browser
 
-      - name: Upload Browser Verification Screenshots
+      - name: Upload Browser Qualification Report & Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m1-3-browser-screenshots
-          path: .playwright-cli/*.png
+          name: m1-3-1-browser-qualification
+          path: |
+            reports/m1_3_1_browser_verification.json
+            reports/screenshots/*.png
           if-no-files-found: ignore

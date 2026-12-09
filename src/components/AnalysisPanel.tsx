@@ -9,20 +9,26 @@ import {
   AlertTriangle,
   GitCompare,
   Trash2,
+  RotateCw,
 } from 'lucide-react';
 import { useStore } from '../store';
 import {
   AnalysisChannelMode,
   AnalysisResult,
+  AnalysisSnapshot,
   CsvExportDataset,
   DecayMetric,
   ExcitationKind,
   LimiterAnalysisMode,
+  SpectrogramChannelMode,
   compareAnalysisSnapshots,
+  computeMultichannelSpectrogram,
   createAnalysisSnapshot,
   exportAnalysisCsv,
   exportAnalysisJson,
   exportAnalysisWav,
+  isReproducibleSnapshot,
+  rerunReproducibleSnapshot,
 } from '../dsp/analysis';
 import { acousticAnalysisClient } from '../dsp/analysis/render/analysisClient';
 import { RenderProgress } from '../dsp/analysis/render/offlineRenderer';
@@ -89,6 +95,26 @@ export function AnalysisPanel() {
   const [snapName, setSnapName] = useState('');
   const [compareAId, setCompareAId] = useState<string>('');
   const [compareBId, setCompareBId] = useState<string>('');
+  const [stftChannelMode, setStftChannelMode] = useState<SpectrogramChannelMode>(
+    analysisConfig.spectrogramChannel ?? 'combinedEnergy',
+  );
+
+  const activeStft = useMemo(() => {
+    if (!result?.spectral?.stft) return undefined;
+    if (result.spectral.stft.channelMode === stftChannelMode) {
+      return result.spectral.stft;
+    }
+    return computeMultichannelSpectrogram(
+      result.render.channelL,
+      result.render.channelR,
+      result.render.sampleRate,
+      {
+        channelMode: stftChannelMode,
+        stftFftSize: result.spectral.stft.fftSize,
+        stftHopSize: result.spectral.stft.hopSize,
+      },
+    );
+  }, [result, stftChannelMode]);
 
   const comparison = useMemo(() => {
     const a = snapshots.find((s) => s.id === compareAId) ?? snapshots[1];
@@ -96,6 +122,19 @@ export function AnalysisPanel() {
     if (!a || !b || a.id === b.id) return null;
     return compareAnalysisSnapshots(a, b);
   }, [snapshots, compareAId, compareBId]);
+
+  const handleRerunSnapshot = (snap: AnalysisSnapshot) => {
+    try {
+      setAnalysisError(null);
+      const rerun = rerunReproducibleSnapshot(snap);
+      setResult(rerun.rerunResult);
+      setExportNotice(
+        `Re-ran reproducible snapshot "${snap.name}" in isolation (sig match: ${rerun.exactGraphSignatureMatch ? 'exact' : 'diff'}, max metric diff: ${rerun.maxMetricAbsDiff.toExponential(2)}). Editor graph untouched.`,
+      );
+    } catch (err: any) {
+      setAnalysisError(err?.message || 'Failed to re-run snapshot.');
+    }
+  };
 
   const handleRun = async () => {
     setIsAnalyzing(true);
@@ -208,6 +247,19 @@ export function AnalysisPanel() {
             {result && (
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${badgeTone(result.system.classification)}`}>
                 {result.system.classification}
+              </span>
+            )}
+            {result && result.measurementValidity !== 'valid' && (
+              <span
+                data-testid="measurement-validity-badge"
+                className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                  result.measurementValidity === 'invalid'
+                    ? 'bg-rose-500/20 text-rose-200 border-rose-500/40'
+                    : 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                }`}
+                title={result.validityReasons.join(' | ')}
+              >
+                {result.measurementValidity === 'invalid' ? 'INVALID' : 'CAVEATS'}
               </span>
             )}
           </div>
@@ -663,12 +715,27 @@ export function AnalysisPanel() {
             <div className="space-y-4">
               {result.spectral && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold text-slate-300">{result.spectral.spectrumLabel}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-semibold text-slate-300">{result.spectral.spectrumLabel}</div>
+                    <span
+                      data-testid="spectral-coverage-badge"
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                        result.spectral.coverage.isTruncated
+                          ? 'bg-amber-500/15 text-amber-200 border-amber-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      }`}
+                    >
+                      {result.spectral.coverage.mode.toUpperCase()} {(result.spectral.coverage.coverageRatio * 100).toFixed(0)}% • FFT {result.spectral.fftSize}
+                    </span>
+                  </div>
                   <SpectrumCanvas
                     freqHz={result.spectral.plotFreqHz}
                     magDbL={result.spectral.plotMagDbL}
                     magDbR={result.spectral.plotMagDbR}
                   />
+                  <div className="text-[10px] text-slate-500 font-mono">
+                    {result.spectral.coverage.analyzedDurationSec.toFixed(2)}s / {result.spectral.coverage.originalDurationSec.toFixed(2)}s ({result.spectral.coverage.windowType} window, Δf={result.spectral.coverage.binSpacingHz.toFixed(2)} Hz){result.spectral.coverage.isTruncated ? ' — TRUNCATED' : ''}
+                  </div>
                 </div>
               )}
 
@@ -682,12 +749,34 @@ export function AnalysisPanel() {
                 </div>
               )}
 
-              {result.spectral?.stft && (
+              {activeStft && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-semibold text-slate-300">
-                    STFT Spectrogram (FFT {result.spectral.stft.fftSize}, hop {result.spectral.stft.hopSize}, Hann)
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-semibold text-slate-300">
+                      STFT Spectrogram ({activeStft.channelMode}, FFT {activeStft.fftSize}, hop {activeStft.hopSize})
+                    </div>
+                    <select
+                      aria-label="Spectrogram Channel Mode"
+                      data-testid="spectrogram-channel-select"
+                      value={stftChannelMode}
+                      onChange={(e) => {
+                        const mode = e.target.value as SpectrogramChannelMode;
+                        setStftChannelMode(mode);
+                        setAnalysisConfig({ spectrogramChannel: mode });
+                      }}
+                      className="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] text-slate-200 font-mono"
+                    >
+                      <option value="combinedEnergy">Combined Energy (L²+R²)</option>
+                      <option value="left">Left (L)</option>
+                      <option value="right">Right (R)</option>
+                      <option value="mid">Mid (L+R)/√2</option>
+                      <option value="side">Side (L-R)/√2</option>
+                    </select>
                   </div>
-                  <SpectrogramCanvas stft={result.spectral.stft} />
+                  <SpectrogramCanvas stft={activeStft} />
+                  <div className="text-[10px] text-slate-500 font-mono">
+                    {activeStft.normalizationNote}
+                  </div>
                 </div>
               )}
             </div>
@@ -847,7 +936,9 @@ export function AnalysisPanel() {
                     <div className="space-y-3">
                       {comparison.compatibilityWarnings.length > 0 && (
                         <div className="bg-amber-950/30 border border-amber-800/50 rounded p-2 text-[10px] text-amber-200 space-y-0.5">
-                          <div className="font-semibold">Compatibility Warnings</div>
+                          <div className="font-semibold">
+                            Compatibility Warnings {comparison.exploratoryOnly ? '(Exploratory Comparison Only)' : ''}
+                          </div>
                           {comparison.compatibilityWarnings.map((w, i) => <div key={i}>• {w}</div>)}
                         </div>
                       )}
@@ -898,23 +989,50 @@ export function AnalysisPanel() {
               {snapshots.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-slate-800">
                   <div className="text-[10px] uppercase tracking-wider text-slate-400">Saved Snapshots</div>
-                  {snapshots.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5 text-[11px]">
-                      <div>
-                        <div className="font-semibold text-slate-200">{s.name}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">
-                          sig {s.graphSignature.slice(0, 8)} • T20 {fmtSec(s.summary.t20L)} • {s.system.classification}
+                  {snapshots.map((s) => {
+                    const reproducible = isReproducibleSnapshot(s);
+                    return (
+                      <div key={s.id} className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5 text-[11px]">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-200">{s.name}</span>
+                            <span
+                              className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
+                                reproducible
+                                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                  : 'bg-slate-800 text-slate-400 border-slate-700'
+                              }`}
+                            >
+                              {reproducible ? 'v2 Reproducible' : 'Summary Only'}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            sig {s.graphSignature.slice(0, 8)} • T20 {fmtSec(s.summary.t20L)} • {s.system.classification}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {reproducible && (
+                            <button
+                              onClick={() => handleRerunSnapshot(s)}
+                              data-testid={`rerun-snapshot-${s.id}`}
+                              className="px-1.5 py-1 text-[10px] font-mono bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 rounded flex items-center gap-1"
+                              title="Re-execute snapshot in isolation without modifying the active editor graph"
+                            >
+                              <RotateCw size={11} />
+                              <span>Re-run</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => removeSnapshot(s.id)}
+                            className="p-1 text-slate-500 hover:text-rose-400"
+                            title="Delete snapshot"
+                          >
+                            <Trash2 size={13} />
+                          </button>
                         </div>
                       </div>
-                      <button
-                        onClick={() => removeSnapshot(s.id)}
-                        className="p-1 text-slate-500 hover:text-rose-400"
-                        title="Delete snapshot"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

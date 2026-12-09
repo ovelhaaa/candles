@@ -40,6 +40,26 @@ import { validateDspGraph } from '../diagnostics/validateGraph';
 
 const MAX_MACRO_EXPANSION_DEPTH = 16;
 
+export interface MacroExpansionBudget {
+  maxPreExpansionNodes: number;
+  maxPreExpansionEdges: number;
+  maxPostExpansionNodes: number;
+  maxPostExpansionEdges: number;
+  maxMacroInstances: number;
+  maxNestingDepth: number;
+  maxWorkUnits: number;
+}
+
+export const DEFAULT_MACRO_EXPANSION_BUDGET: MacroExpansionBudget = {
+  maxPreExpansionNodes: 500,
+  maxPreExpansionEdges: 2000,
+  maxPostExpansionNodes: 2000,
+  maxPostExpansionEdges: 8000,
+  maxMacroInstances: 256,
+  maxNestingDepth: MAX_MACRO_EXPANSION_DEPTH,
+  maxWorkUnits: 25000,
+};
+
 function deepClone<T>(val: T): T {
   return JSON.parse(JSON.stringify(val));
 }
@@ -73,10 +93,114 @@ export interface ExpandedVisualGraph {
   nodes: VisualNodeLike[];
   edges: VisualEdgeLike[];
   diagnostics: DspDiagnostic[];
+  expansionStats?: {
+    preExpansionNodes: number;
+    preExpansionEdges: number;
+    postExpansionNodes: number;
+    postExpansionEdges: number;
+    expandedMacroInstances: number;
+    maxDepthReached: number;
+    abortedByBudget: boolean;
+  };
+}
+
+interface MacroCostEstimate {
+  nodes: number;
+  edges: number;
+  instances: number;
+  maxDepth: number;
+  hasCycle: boolean;
 }
 
 /**
- * Expands all macro nodes recursively with strict cycle/recursion detection
+ * Memoized O(V+E) pre-expansion cost estimator.
+ * Detects non-recursive exponential DAG macro bombs (e.g. M1 -> 2x M2 -> ... -> 2x M16)
+ * BEFORE allocating expanded nodes or edges.
+ */
+export function estimateMacroExpansionCost(
+  nodes: VisualNodeLike[],
+  edges: VisualEdgeLike[],
+  macros: Record<string, MacroDefLike>,
+  budget: MacroExpansionBudget = DEFAULT_MACRO_EXPANSION_BUDGET,
+): MacroCostEstimate {
+  const memo = new Map<string, MacroCostEstimate>();
+  const visiting = new Set<string>();
+  const cap = Math.max(budget.maxPostExpansionNodes, budget.maxPostExpansionEdges, budget.maxMacroInstances) + 1;
+
+  const estimateMacroDef = (macroId: string): MacroCostEstimate => {
+    if (memo.has(macroId)) return memo.get(macroId)!;
+    if (visiting.has(macroId)) {
+      return { nodes: 0, edges: 0, instances: 0, maxDepth: 0, hasCycle: true };
+    }
+    const def = Object.prototype.hasOwnProperty.call(macros, macroId) ? macros[macroId] : undefined;
+    if (!def) {
+      return { nodes: 0, edges: 0, instances: 0, maxDepth: 0, hasCycle: false };
+    }
+    visiting.add(macroId);
+    let totalNodes = 0;
+    let totalEdges = Array.isArray(def.edges) ? def.edges.length : 0;
+    let totalInstances = 1;
+    let maxChildDepth = 1;
+    let hasCycle = false;
+
+    for (const n of def.nodes ?? []) {
+      const effType = n.type || n.data?.type;
+      if (effType === 'macro') {
+        const childId = n.data?.macroId;
+        if (typeof childId === 'string' && Object.prototype.hasOwnProperty.call(macros, childId)) {
+          const child = estimateMacroDef(childId);
+          if (child.hasCycle) hasCycle = true;
+          totalNodes = Math.min(cap, totalNodes + child.nodes);
+          totalEdges = Math.min(cap, totalEdges + child.edges);
+          totalInstances = Math.min(cap, totalInstances + child.instances);
+          if (child.maxDepth + 1 > maxChildDepth) maxChildDepth = child.maxDepth + 1;
+        }
+      } else {
+        totalNodes = Math.min(cap, totalNodes + 1);
+      }
+    }
+
+    visiting.delete(macroId);
+    const res: MacroCostEstimate = {
+      nodes: totalNodes,
+      edges: totalEdges,
+      instances: totalInstances,
+      maxDepth: maxChildDepth,
+      hasCycle,
+    };
+    memo.set(macroId, res);
+    return res;
+  };
+
+  let totalNodes = 0;
+  let totalEdges = edges.length;
+  let totalInstances = 0;
+  let maxDepth = 0;
+  let hasCycle = false;
+
+  for (const n of nodes) {
+    const effType = n.type || n.data?.type;
+    if (effType === 'macro') {
+      const mId = n.data?.macroId;
+      if (typeof mId === 'string' && Object.prototype.hasOwnProperty.call(macros, mId)) {
+        const est = estimateMacroDef(mId);
+        if (est.hasCycle) hasCycle = true;
+        totalNodes = Math.min(cap, totalNodes + est.nodes);
+        totalEdges = Math.min(cap, totalEdges + est.edges);
+        totalInstances = Math.min(cap, totalInstances + est.instances);
+        if (est.maxDepth > maxDepth) maxDepth = est.maxDepth;
+      }
+    } else {
+      totalNodes = Math.min(cap, totalNodes + 1);
+    }
+  }
+
+  return { nodes: totalNodes, edges: totalEdges, instances: totalInstances, maxDepth, hasCycle };
+}
+
+/**
+ * Expands all macro nodes recursively with strict cycle/recursion detection,
+ * pre-expansion & incremental memory/complexity budgets (DAG bomb protection),
  * and missing-macro diagnostics. Preserves instance parameters, external
  * connections, stereo channel routing, and bypass state.
  */
@@ -84,8 +208,86 @@ export function expandMacrosSafe(
   nodes: VisualNodeLike[],
   edges: VisualEdgeLike[],
   macros: Record<string, MacroDefLike> = {},
+  budget: MacroExpansionBudget = DEFAULT_MACRO_EXPANSION_BUDGET,
 ): ExpandedVisualGraph {
   const diagnostics: DspDiagnostic[] = [];
+  const preExpansionNodes = nodes.length;
+  const preExpansionEdges = edges.length;
+
+  // 0a. Pre-expansion input size checks
+  if (preExpansionNodes > budget.maxPreExpansionNodes) {
+    diagnostics.push({
+      code: 'MACRO_PRE_EXPANSION_NODE_LIMIT',
+      severity: 'ERROR',
+      message: `Pre-expansion node count (${preExpansionNodes}) exceeds limit (${budget.maxPreExpansionNodes}).`,
+    });
+    return {
+      nodes: [],
+      edges: [],
+      diagnostics,
+      expansionStats: {
+        preExpansionNodes,
+        preExpansionEdges,
+        postExpansionNodes: 0,
+        postExpansionEdges: 0,
+        expandedMacroInstances: 0,
+        maxDepthReached: 0,
+        abortedByBudget: true,
+      },
+    };
+  }
+  if (preExpansionEdges > budget.maxPreExpansionEdges) {
+    diagnostics.push({
+      code: 'MACRO_PRE_EXPANSION_EDGE_LIMIT',
+      severity: 'ERROR',
+      message: `Pre-expansion edge count (${preExpansionEdges}) exceeds limit (${budget.maxPreExpansionEdges}).`,
+    });
+    return {
+      nodes: [],
+      edges: [],
+      diagnostics,
+      expansionStats: {
+        preExpansionNodes,
+        preExpansionEdges,
+        postExpansionNodes: 0,
+        postExpansionEdges: 0,
+        expandedMacroInstances: 0,
+        maxDepthReached: 0,
+        abortedByBudget: true,
+      },
+    };
+  }
+
+  // 0b. Memoized DAG pre-expansion projection (catches exponential DAG blowup BEFORE allocation!)
+  const projected = estimateMacroExpansionCost(nodes, edges, macros, budget);
+  if (!projected.hasCycle) {
+    if (
+      projected.nodes > budget.maxPostExpansionNodes ||
+      projected.edges > budget.maxPostExpansionEdges ||
+      projected.instances > budget.maxMacroInstances ||
+      projected.maxDepth > budget.maxNestingDepth
+    ) {
+      diagnostics.push({
+        code: 'MACRO_EXPANSION_LIMIT_EXCEEDED',
+        severity: 'ERROR',
+        message: `Macro expansion aborted before allocation: projected graph exceeds safe budgets (nodes>=${projected.nodes}/${budget.maxPostExpansionNodes}, edges>=${projected.edges}/${budget.maxPostExpansionEdges}, macroInstances>=${projected.instances}/${budget.maxMacroInstances}, depth=${projected.maxDepth}/${budget.maxNestingDepth}).`,
+      });
+      return {
+        nodes: [],
+        edges: [],
+        diagnostics,
+        expansionStats: {
+          preExpansionNodes,
+          preExpansionEdges,
+          postExpansionNodes: 0,
+          postExpansionEdges: 0,
+          expandedMacroInstances: 0,
+          maxDepthReached: projected.maxDepth,
+          abortedByBudget: true,
+        },
+      };
+    }
+  }
 
   // Track which macro ancestor IDs created each node to detect direct & indirect recursion
   const ancestorMap = new Map<string, Set<string>>();
@@ -95,8 +297,33 @@ export function expandMacrosSafe(
 
   let currentNodes = deepClone(nodes);
   let currentEdges = deepClone(edges);
+  let totalExpandedMacroInstances = 0;
+  let workUnits = 0;
+  let maxDepthReached = 0;
 
-  for (let depth = 0; depth < MAX_MACRO_EXPANSION_DEPTH; depth++) {
+  const abortWithBudget = (reason: string): ExpandedVisualGraph => {
+    diagnostics.push({
+      code: 'MACRO_EXPANSION_LIMIT_EXCEEDED',
+      severity: 'ERROR',
+      message: `Macro expansion aborted safely: ${reason}`,
+    });
+    return {
+      nodes: [],
+      edges: [],
+      diagnostics,
+      expansionStats: {
+        preExpansionNodes,
+        preExpansionEdges,
+        postExpansionNodes: 0,
+        postExpansionEdges: 0,
+        expandedMacroInstances: totalExpandedMacroInstances,
+        maxDepthReached,
+        abortedByBudget: true,
+      },
+    };
+  };
+
+  for (let depth = 0; depth < budget.maxNestingDepth; depth++) {
     const macroNodeMap = new Map<string, VisualNodeLike>();
     for (const n of currentNodes) {
       const effectiveType = n.type || n.data?.type;
@@ -106,9 +333,23 @@ export function expandMacrosSafe(
     }
 
     if (macroNodeMap.size === 0) {
-      return { nodes: currentNodes, edges: currentEdges, diagnostics };
+      return {
+        nodes: currentNodes,
+        edges: currentEdges,
+        diagnostics,
+        expansionStats: {
+          preExpansionNodes,
+          preExpansionEdges,
+          postExpansionNodes: currentNodes.length,
+          postExpansionEdges: currentEdges.length,
+          expandedMacroInstances: totalExpandedMacroInstances,
+          maxDepthReached,
+          abortedByBudget: false,
+        },
+      };
     }
 
+    maxDepthReached = depth + 1;
     const nextNodes: VisualNodeLike[] = [];
     const nextEdges: VisualEdgeLike[] = [];
     const expandedMacroIds = new Set<string>();
@@ -116,6 +357,9 @@ export function expandMacrosSafe(
     for (const node of currentNodes) {
       if (!macroNodeMap.has(node.id)) {
         nextNodes.push(node);
+        if (nextNodes.length > budget.maxPostExpansionNodes) {
+          return abortWithBudget(`post-expansion node count exceeded ${budget.maxPostExpansionNodes}.`);
+        }
         continue;
       }
 
@@ -130,7 +374,7 @@ export function expandMacrosSafe(
         continue;
       }
 
-      const def = macros[macroId];
+      const def = Object.prototype.hasOwnProperty.call(macros, macroId) ? macros[macroId] : undefined;
       if (!def) {
         diagnostics.push({
           code: 'MACRO_NOT_FOUND',
@@ -152,6 +396,11 @@ export function expandMacrosSafe(
         continue;
       }
 
+      totalExpandedMacroInstances++;
+      if (totalExpandedMacroInstances > budget.maxMacroInstances) {
+        return abortWithBudget(`expanded macro instances exceeded ${budget.maxMacroInstances}.`);
+      }
+
       expandedMacroIds.add(node.id);
       const nextAncestors = new Set(ancestors);
       nextAncestors.add(macroId);
@@ -160,12 +409,19 @@ export function expandMacrosSafe(
       const instanceParams = (node.data?.params || {}) as Record<string, Record<string, VisualParamEntry>>;
 
       for (const inode of def.nodes) {
+        workUnits++;
+        if (workUnits > budget.maxWorkUnits) {
+          return abortWithBudget(`expansion complexity budget exceeded (${budget.maxWorkUnits} units).`);
+        }
+        if (nextNodes.length + 1 > budget.maxPostExpansionNodes) {
+          return abortWithBudget(`post-expansion node count exceeded ${budget.maxPostExpansionNodes}.`);
+        }
         const cloned = deepClone(inode);
         const expandedId = `${node.id}__${inode.id}`;
         cloned.id = expandedId;
         cloned.data = cloned.data || {};
 
-        if (instanceParams && instanceParams[inode.id]) {
+        if (instanceParams && Object.prototype.hasOwnProperty.call(instanceParams, inode.id) && instanceParams[inode.id]) {
           cloned.data.params = {
             ...(cloned.data.params || {}),
             ...deepClone(instanceParams[inode.id]),
@@ -181,6 +437,10 @@ export function expandMacrosSafe(
       }
 
       for (const iedge of def.edges) {
+        workUnits++;
+        if (workUnits > budget.maxWorkUnits || nextEdges.length + 1 > budget.maxPostExpansionEdges) {
+          return abortWithBudget(`post-expansion edge count exceeded ${budget.maxPostExpansionEdges}.`);
+        }
         nextEdges.push({
           ...deepClone(iedge),
           id: `${node.id}__${iedge.id}`,
@@ -195,6 +455,9 @@ export function expandMacrosSafe(
       const tgtIsMacro = macroNodeMap.has(edge.target);
 
       if (!srcIsMacro && !tgtIsMacro) {
+        if (nextEdges.length + 1 > budget.maxPostExpansionEdges) {
+          return abortWithBudget(`post-expansion edge count exceeded ${budget.maxPostExpansionEdges}.`);
+        }
         nextEdges.push(edge);
         continue;
       }
@@ -258,6 +521,10 @@ export function expandMacrosSafe(
       // Preserve edge.data (stereo channel routing!) across macro boundaries
       for (let si = 0; si < sPorts.length; si++) {
         for (let ti = 0; ti < tPorts.length; ti++) {
+          workUnits++;
+          if (workUnits > budget.maxWorkUnits || nextEdges.length + 1 > budget.maxPostExpansionEdges) {
+            return abortWithBudget(`post-expansion edge count exceeded ${budget.maxPostExpansionEdges}.`);
+          }
           const s = sPorts[si];
           const t = tPorts[ti];
           nextEdges.push({
@@ -279,10 +546,23 @@ export function expandMacrosSafe(
   diagnostics.push({
     code: 'MACRO_MAX_DEPTH_EXCEEDED',
     severity: 'ERROR',
-    message: `Macro expansion exceeded maximum nesting depth (${MAX_MACRO_EXPANSION_DEPTH}).`,
+    message: `Macro expansion exceeded maximum nesting depth (${budget.maxNestingDepth}).`,
   });
 
-  return { nodes: currentNodes, edges: currentEdges, diagnostics };
+  return {
+    nodes: currentNodes,
+    edges: currentEdges,
+    diagnostics,
+    expansionStats: {
+      preExpansionNodes,
+      preExpansionEdges,
+      postExpansionNodes: currentNodes.length,
+      postExpansionEdges: currentEdges.length,
+      expandedMacroInstances: totalExpandedMacroInstances,
+      maxDepthReached: budget.maxNestingDepth,
+      abortedByBudget: true,
+    },
+  };
 }
 
 function unwrapParamRawValue(entry: unknown): unknown {

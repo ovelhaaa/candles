@@ -1,8 +1,9 @@
 /**
- * Iterative Radix-2 Cooley-Tukey FFT — Candles M1.3
+ * Iterative Radix-2 Cooley-Tukey FFT — Candles M1.3.1
  *
  * Pure TypeScript O(N log N) Float64 FFT with zero external dependencies.
- * Used for magnitude spectrum and STFT spectrogram analysis.
+ * Supports full-IR FFT sizes up to 2^20 (1,048,576 samples) with explicit
+ * coherent window gain reporting and zero silent truncation.
  */
 
 export function nextPowerOfTwo(n: number): number {
@@ -75,21 +76,26 @@ export function fftRadix2InPlace(re: Float64Array, im: Float64Array, inverse = f
 }
 
 /**
- * Computes single-sided magnitude spectrum |X[k]| in linear units for a real signal of length <= fftSize.
+ * Computes single-sided magnitude spectrum |X[k]| in linear units for a real signal slice.
+ * Also returns the exact coherent window sum (sum(w[n])) for accurate amplitude normalization.
  */
-export function computeRealMagnitudeSpectrum(
+export function computeRealMagnitudeSpectrumWithGain(
   signal: Float32Array,
   fftSize: number,
   applyHannWindow = false,
-): Float64Array {
+): { magnitude: Float64Array; analyzedSamples: number; coherentGain: number } {
   const re = new Float64Array(fftSize);
   const im = new Float64Array(fftSize);
   const copyLen = Math.min(signal.length, fftSize);
+  let coherentGain = copyLen;
 
   if (applyHannWindow && copyLen > 1) {
+    coherentGain = 0;
+    const invDenom = 1 / (copyLen - 1);
     for (let i = 0; i < copyLen; i++) {
-      const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (copyLen - 1)));
+      const w = 0.5 * (1 - Math.cos(2 * Math.PI * i * invDenom));
       re[i] = signal[i] * w;
+      coherentGain += w;
     }
   } else {
     for (let i = 0; i < copyLen; i++) {
@@ -99,9 +105,20 @@ export function computeRealMagnitudeSpectrum(
 
   fftRadix2InPlace(re, im, false);
   const numBins = (fftSize >> 1) + 1;
-  const mag = new Float64Array(numBins);
+  const magnitude = new Float64Array(numBins);
   for (let k = 0; k < numBins; k++) {
-    mag[k] = Math.hypot(re[k], im[k]);
+    magnitude[k] = Math.hypot(re[k], im[k]);
   }
-  return mag;
+  return { magnitude, analyzedSamples: copyLen, coherentGain };
+}
+
+/**
+ * Backwards-compatible wrapper returning only the single-sided magnitude array.
+ */
+export function computeRealMagnitudeSpectrum(
+  signal: Float32Array,
+  fftSize: number,
+  applyHannWindow = false,
+): Float64Array {
+  return computeRealMagnitudeSpectrumWithGain(signal, fftSize, applyHannWindow).magnitude;
 }

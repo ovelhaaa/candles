@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "reportType": "m2_temporal_reference_manifest",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "currentTemporalSemantics": "legacy_jacobi_1sample",
+  "m2Implemented": false,
+  "note": "Documents observed legacy_jacobi_1sample timings vs mathematically expected causal M2 scheduler timings. M2 Graph Compiler is intentionally NOT implemented in M1.3.1.",
+  "fixtures": [
+    {
+      "id": "feedforward_1hop_vs_3hop",
+      "graphSignature": "a7a55e259436d63c",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": 0.5
+        },
+        {
+          "sample": 4,
+          "value": 0.5
+        }
+      ],
+      "expectedFutureCausalM2": "Single summed impulse of 1.0 at sample 0 (zero path-length skew)."
+    },
+    {
+      "id": "explicit_delay_1ms_hop_offset",
+      "graphSignature": "32f3162a057f5520",
+      "observedLegacyHits": [
+        {
+          "sample": 50,
+          "value": 1
+        }
+      ],
+      "expectedFutureCausalM2": "Impulse of 1.0 at exact nominal sample 48 (1.0 ms @ 48 kHz) without extra edge-hop latency."
+    },
+    {
+      "id": "causal_delay_feedback_cycle",
+      "graphSignature": "e653c176029ea702",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": 1
+        },
+        {
+          "sample": 52,
+          "value": 0.5
+        },
+        {
+          "sample": 102,
+          "value": 0.25
+        }
+      ],
+      "expectedFutureCausalM2": "Valid causal feedback cycle with exact 48-sample repeat period (0, 48, 96, ...)."
+    },
+    {
+      "id": "zero_delay_algebraic_cycle",
+      "graphSignature": "f3c36430ae57ca94",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": 1
+        },
+        {
+          "sample": 4,
+          "value": 0.5
+        },
+        {
+          "sample": 6,
+          "value": 0.25
+        },
+        {
+          "sample": 8,
+          "value": 0.125
+        },
+        {
+          "sample": 10,
+          "value": 0.0625
+        },
+        {
+          "sample": 12,
+          "value": 0.03125
+        },
+        {
+          "sample": 14,
+          "value": 0.015625
+        }
+      ],
+      "expectedFutureCausalM2": "Rejected as algebraic zero-delay loop (or requires explicit 1-sample z^-1 delay insertion under explicit migration)."
+    },
+    {
+      "id": "mixed_scc_delay_plus_instantaneous_subcycle",
+      "graphSignature": "3698b362df5b29b8",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": 1
+        },
+        {
+          "sample": 4,
+          "value": 0.25
+        },
+        {
+          "sample": 6,
+          "value": 0.0625
+        },
+        {
+          "sample": 8,
+          "value": 0.015625
+        },
+        {
+          "sample": 10,
+          "value": 0.003906
+        },
+        {
+          "sample": 12,
+          "value": 0.000977
+        },
+        {
+          "sample": 14,
+          "value": 0.000244
+        }
+      ],
+      "expectedFutureCausalM2": "Rejected because the instantaneous dependency subgraph (after separating delay state read/write) still contains cycle mix -> g -> mix."
+    },
+    {
+      "id": "bypassed_delay_instantaneous_feedthrough",
+      "graphSignature": "88b1f8d662439ed8",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": 1
+        }
+      ],
+      "expectedFutureCausalM2": "Bypassed delay has direct feedthrough (0-sample delay); must NOT break an instantaneous loop while bypassed."
+    },
+    {
+      "id": "allpass_nonzero_gain_direct_feedthrough",
+      "graphSignature": "24f93dd0f6fb06e9",
+      "observedLegacyHits": [
+        {
+          "sample": 2,
+          "value": -0.7
+        },
+        {
+          "sample": 98,
+          "value": 0.51
+        }
+      ],
+      "expectedFutureCausalM2": "Allpass y[n] = -g*x[n] + d[n] has instantaneous direct feedthrough when g != 0 (first hit = -0.7 at sample 0)."
+    },
+    {
+      "id": "allpass_zero_gain_no_direct_feedthrough",
+      "graphSignature": "2604df0772537a85",
+      "observedLegacyHits": [
+        {
+          "sample": 98,
+          "value": 1
+        }
+      ],
+      "expectedFutureCausalM2": "Allpass with g == 0 degenerates to pure delay line (no direct feedthrough; first hit = 1.0 at sample 96)."
+    }
+  ]
+}

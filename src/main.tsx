@@ -18,8 +18,7 @@ declare global {
 
 if (typeof window !== 'undefined') {
   const params = new URLSearchParams(window.location.search);
-  const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
-  const enableTestBridge = isDev || params.get('testBridge') === '1';
+  const enableTestBridge = params.get('testBridge') === '1';
   if (enableTestBridge) {
     window.__candlesRuntime = { audioEngine, useStore };
   }

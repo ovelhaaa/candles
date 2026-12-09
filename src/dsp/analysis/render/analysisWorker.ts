@@ -1,13 +1,14 @@
 /**
- * Dedicated Acoustic Analysis Web Worker — Candles M1.3
+ * Dedicated Acoustic Analysis Web Worker — Candles M1.3.1 (M1.3.1-L)
  *
- * Runs the exact shared ReverbDspKernel + acoustic metrics off the main UI thread
- * so 10–60s impulse response captures and FFT/octave-band analyses never freeze React.
+ * Validates AnalysisConfig before allocation and runs the exact shared ReverbDspKernel +
+ * acoustic metrics off the main UI thread so long captures never freeze React.
  */
 
 import { DspDiagnostic, DspGraph } from '../../contract/types';
 import { runAcousticAnalysisOnNormalizedGraph } from '../index';
 import { AnalysisConfig } from '../types';
+import { assertValidAnalysisConfig } from '../validation/configValidator';
 
 export interface WorkerRunMessage {
   type: 'RUN_ANALYSIS';
@@ -23,10 +24,11 @@ self.onmessage = (event: MessageEvent<WorkerRunMessage>) => {
   if (!msg || msg.type !== 'RUN_ANALYSIS') return;
 
   try {
+    const validConfig = assertValidAnalysisConfig(msg.config);
     const result = runAcousticAnalysisOnNormalizedGraph(
       msg.graph,
       msg.diagnostics,
-      msg.config,
+      validConfig,
       {
         presetName: msg.presetName,
         onProgress: (p) => {

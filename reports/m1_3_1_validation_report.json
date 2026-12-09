@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "title": "Acoustic Integrity & Release Qualification",
+  "runtimeVersion": "candles-m1.3.1",
+  "acousticMetricsVersion": "m1.3.1",
+  "temporalSemantics": "legacy_jacobi_1sample",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "git": {
+    "gitRepositoryPresent": false,
+    "headCommit": null,
+    "referenceBaselineCommitFromSpec": "a9a7729e43ac70633ea41ea349a89883fea5550b",
+    "note": "No .git metadata directory is present in this workspace snapshot; reference commit is cited from milestone specification."
+  },
+  "goldenBaselineSummary": {
+    "presetCount": 9,
+    "allZeroFaults": true,
+    "allFullSpectrumUntruncated": true,
+    "complementaryCaptureCount": 4,
+    "manifestPath": "reports/baselines/m1_3_1/manifest.json"
+  },
+  "workPackagesQualified": {
+    "M1.3.1-A_stereo_matrix_integrity": true,
+    "M1.3.1-B_full_ir_spectral_coverage": true,
+    "M1.3.1-C_multichannel_stft_spectrogram": true,
+    "M1.3.1-D_conservative_system_classifier": true,
+    "M1.3.1-E_qualified_adaptive_capture": true,
+    "M1.3.1-F_decay_validity_and_fault_propagation": true,
+    "M1.3.1-G_centralized_config_validator": true,
+    "M1.3.1-H_macro_dag_bomb_guardrails": true,
+    "M1.3.1-I_reproducible_versioned_snapshots": true,
+    "M1.3.1-J_ab_comparison_integrity": true,
+    "M1.3.1-K_playwright_ci_qualification": true,
+    "M1.3.1-L_worker_and_cooperative_fallback": true,
+    "M1.3.1-M_golden_acoustic_baseline": true,
+    "M1.3.1-N_m2_temporal_reference_fixtures": true,
+    "M1.3.1-O_m2_requirements_doc_updated": true
+  },
+  "reportsGenerated": [
+    "reports/m1_3_1_validation_report.json",
+    "reports/m1_3_1_acoustic_integrity.json",
+    "reports/m1_3_1_spectral_validation.json",
+    "reports/m1_3_1_persistence_validation.json",
+    "reports/m1_3_1_baseline_comparison.json",
+    "reports/m1_3_1_m2_reference_manifest.json",
+    "reports/m1_3_1_browser_verification.json"
+  ]
+}

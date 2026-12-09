@@ -1,15 +1,19 @@
 /**
- * Acoustic Analysis Core Types — Candles M1.3
+ * Acoustic Analysis Core Types — Candles M1.3.1 (Acoustic Integrity & Release Qualification)
  *
  * Explicit, versioned types for deterministic offline acoustic characterization,
- * system linearity/time-invariance classification, Schroeder decay estimation,
- * octave-band RT60, Abel-Huang echo density, stereo transfer matrices, FFT/STFT
- * spectral analysis, snapshots, and A/B comparisons.
+ * conservative system classification, Schroeder decay estimation with provenance/validity,
+ * octave-band RT60, Abel-Huang echo density, stereo transfer matrices, full-IR FFT &
+ * multichannel STFT spectral analysis, reproducible versioned snapshots, and A/B comparisons.
  */
 
-import { DspDiagnostic, DspGraph, MacroDefLike, VisualEdgeLike, VisualNodeLike } from '../contract/types';
+import { DspDiagnostic, DspGraph, MacroDefLike, RuntimeFault, VisualEdgeLike, VisualNodeLike } from '../contract/types';
 import { MemoryProfile } from '../memory/bufferPolicy';
 import { KernelBufferLimitEvent, KernelNodeTelemetry } from '../runtime/reverbKernel.js';
+
+export const ANALYSIS_RUNTIME_VERSION = 'candles-m1.3.1';
+export const ACOUSTIC_METRICS_VERSION = 'm1.3.1';
+export const ANALYSIS_SNAPSHOT_VERSION = 2 as const;
 
 export type ExcitationKind =
   | 'unitImpulse'
@@ -27,6 +31,17 @@ export type AnalysisChannelMode = 'left' | 'right' | 'dual-mono' | 'stereo-matri
 export type LimiterAnalysisMode = 'off' | 'on' | 'preset';
 
 export type SystemClass = 'LTI' | 'LTV' | 'NONLINEAR' | 'UNKNOWN';
+
+export type SpectralMode = 'full' | 'region' | 'preview';
+
+export type SpectrogramChannelMode = 'combinedEnergy' | 'left' | 'right' | 'mid' | 'side';
+
+export type MeasurementValidity = 'valid' | 'valid_with_caveats' | 'invalid';
+
+export interface SpectralRegionConfig {
+  startSec: number;
+  endSec: number;
+}
 
 export interface ExcitationConfig {
   kind: ExcitationKind;
@@ -67,6 +82,14 @@ export interface AnalysisConfig {
   computeEchoDensity?: boolean;
   /** Compute FFT magnitude spectrum + STFT spectrogram (default true) */
   computeSpectral?: boolean;
+  /** Spectral analysis coverage mode: 'full' (entire IR, default), 'region', or 'preview' */
+  spectralMode?: SpectralMode;
+  /** Optional explicit region [startSec, endSec] when spectralMode === 'region' */
+  spectralRegion?: SpectralRegionConfig;
+  /** Optional explicit max global FFT size (power of 2, bounded by validator) */
+  maxGlobalFftSize?: number;
+  /** Spectrogram channel representation (default 'combinedEnergy', never cancels L = -R) */
+  spectrogramChannel?: SpectrogramChannelMode;
   /** Echo density window duration in ms (default 20 ms) */
   echoDensityWindowMs?: number;
   /** Echo density mixing threshold (default 0.9) */
@@ -103,6 +126,8 @@ export const DEFAULT_ANALYSIS_CONFIG: AnalysisConfig = {
   computeOctaveBands: true,
   computeEchoDensity: true,
   computeSpectral: true,
+  spectralMode: 'full',
+  spectrogramChannel: 'combinedEnergy',
   echoDensityWindowMs: 20,
   mixingThreshold: 0.9,
   mixingPersistenceMs: 20,
@@ -114,6 +139,8 @@ export interface EmpiricalProbeResult {
   ran: boolean;
   repeatabilityMaxDiff: number;
   isDeterministic: boolean;
+  zeroInputMaxAbs: number;
+  zeroInputPassed: boolean;
   homogeneityMaxRelError: number;
   homogeneityPassed: boolean;
   additivityMaxRelError: number;
@@ -121,7 +148,14 @@ export interface EmpiricalProbeResult {
   amplitudeSensitivityDiff: number;
   timeShiftMaxRelError: number;
   timeShiftPassed: boolean;
+  /**
+   * Empirical falsification result only: finite probes can falsify LTI/LTV (proving NONLINEAR or LTV),
+   * but passing finite probes NEVER mathematically proves a system is universally LTI.
+   */
   inferredClass: SystemClass;
+  falsifiedLti: boolean;
+  falsifiedLinearity: boolean;
+  falsifiedTimeInvariance: boolean;
   notes: string[];
 }
 
@@ -130,9 +164,15 @@ export interface SystemClassification {
   staticClassification: SystemClass;
   isLinear: boolean | null;
   isTimeInvariant: boolean | null;
+  hasAffineOffset: boolean;
+  hasAutonomousSources: boolean;
   reasons: string[];
   activeNonLinearNodes: string[];
   activeTimeVaryingNodes: string[];
+  activeAffineNodes: string[];
+  activeAutonomousNodes: string[];
+  audioDerivedCvNodes: string[];
+  unknownNodes: string[];
   bypassedOrDisconnectedIgnored: string[];
   limiterEffectiveActive: boolean;
   /** Warnings explaining metric interpretation caveats for LTV/NONLINEAR/UNKNOWN systems */
@@ -141,7 +181,7 @@ export interface SystemClassification {
 }
 
 /**
- * Full 2x2 stereo impulse/excitation transfer matrix.
+ * Full 2x2 stereo impulse/excitation transfer matrix or individual channel-excitation captures.
  * Convention: first index = OUTPUT channel, second index = INPUT channel:
  *   - hLL: output L when exciting input L only
  *   - hRL: output R when exciting input L only (L -> R crosstalk)
@@ -155,6 +195,54 @@ export interface StereoTransferMatrix {
   hRR: Float32Array;
   sampleRate: number;
   convention: 'output_input';
+  /** Honest scientific label: only LTI systems yield a universal linear transfer matrix */
+  interpretation:
+    | 'lti_transfer_matrix'
+    | 'ltv_channel_captures'
+    | 'nonlinear_channel_captures'
+    | 'unknown_channel_captures';
+  isLinearSuperpositionValid: boolean;
+  primaryResponseMethod: 'simultaneous_capture' | 'lti_superposition';
+  /** When simultaneous capture + L/R captures are executed, records max |y_sim - (y_L + y_R)| */
+  superpositionDifferencePeak?: number;
+  superpositionDifferenceRel?: number;
+}
+
+export interface StereoRenderPassSummary {
+  passName: 'single' | 'simultaneous' | 'left_only' | 'right_only';
+  peakL: number;
+  peakR: number;
+  faultCount: number;
+  nonFiniteDetected: boolean;
+  recoveryCount: number;
+  bufferLimitHitCount: number;
+}
+
+export interface AdaptiveCaptureDiagnostics {
+  requested: boolean;
+  earlyStopAllowed: boolean;
+  earlyStopDisabledReason?: string;
+  stoppedEarly: boolean;
+  stopReason: string;
+  excitationActiveSamples: number;
+  excitationEndSec: number;
+  staticMinDelayBoundSec: number;
+  effectiveMinObservationSec: number;
+  internalBufferEnergyChecked: boolean;
+  finalInternalBufferEnergy: number;
+  finalOutputWindowEnergy: number;
+  peakOutputWindowEnergy: number;
+  capturedDurationSec: number;
+  maxDurationSec: number;
+}
+
+export interface RenderExecutionMetadata {
+  seed: number;
+  limiterMode: LimiterAnalysisMode;
+  memoryProfile: MemoryProfile;
+  blockSize: number;
+  initialState: 'zeroed_deterministic';
+  temporalSemantics: string;
 }
 
 export interface OfflineRenderResult {
@@ -164,17 +252,24 @@ export interface OfflineRenderResult {
   sampleRate: number;
   durationSec: number;
   totalSamples: number;
+  primaryResponseMethod: 'single_pass' | 'simultaneous_capture' | 'lti_superposition';
+  renderPassCount: number;
+  passSummaries: StereoRenderPassSummary[];
   adaptiveStoppedEarly: boolean;
   adaptiveReason?: string;
+  adaptiveDiagnostics?: AdaptiveCaptureDiagnostics;
   peakL: number;
   peakR: number;
   faultCount: number;
   nonFiniteDetected: boolean;
+  recoveryCount: number;
+  runtimeFaults: RuntimeFault[];
   bufferLimitEvents: KernelBufferLimitEvent[];
   telemetry: Record<string, KernelNodeTelemetry>;
   diagnostics: DspDiagnostic[];
   graph: DspGraph;
   renderTimeMs: number;
+  executionMetadata: RenderExecutionMetadata;
 }
 
 export interface DecayMetric {
@@ -207,6 +302,7 @@ export interface TruncationDiagnostics {
   finalEdcDb: number; // EDC value near 95% of buffer
   tailSlopeDbPerSec: number | null;
   recommendedMinDurationSec: number | null;
+  internalBufferResidualEnergy?: number;
   warnings: string[];
 }
 
@@ -230,8 +326,27 @@ export interface ClarityAndEnergyMetrics {
   temporalBands: TemporalEnergyBand[];
 }
 
+export interface DecayOriginMetadata {
+  excitationKind: ExcitationKind;
+  excitationStartSample: number;
+  excitationEndSample: number;
+  excitationEndSec: number;
+  onsetSample: number;
+  onsetTimeMs: number;
+  directPeakSample: number;
+  directPeakTimeMs: number;
+  decayAnalysisStartSample: number;
+  decayAnalysisStartSec: number;
+  isProlongedExcitation: boolean;
+  decayInterpretation: 'impulse_rt60' | 'interrupted_observed_decay' | 'continuous_excitation_not_rt60';
+  note: string;
+}
+
 export interface SchroederEdcResult {
   status: SignalEnergyStatus;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
+  origin: DecayOriginMetadata;
   totalEnergy: number;
   peakAmplitude: number;
   dynamicRangeDb: number;
@@ -263,6 +378,8 @@ export interface OctaveBandResult {
 export interface OctaveBandAnalysis {
   filterTopology: string;
   filterOrder: number;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
   bands: OctaveBandResult[];
   notes: string[];
 }
@@ -273,6 +390,8 @@ export interface EchoDensityResult {
   mixingPersistenceMs: number;
   /** Reference Gaussian constant erfc(1/sqrt(2)) ≈ 0.3173105078629141 */
   gaussianNormalizationConstant: number;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
   timesSec: Float32Array;
   ned: Float32Array;
   peakNed: number;
@@ -293,11 +412,18 @@ export interface StereoTransferMatrixMetrics {
   lrBalanceDb: number | null; // 10*log10(E_RR / E_LL)
   isSymmetric: boolean;
   symmetryDiffDb: number | null;
+  interpretation: StereoTransferMatrix['interpretation'];
+  isLinearSuperpositionValid: boolean;
+  superpositionDifferencePeak?: number;
+  superpositionDifferenceRel?: number;
 }
 
 export interface StereoMetrics {
   /** Explicitly notes that electrical interchannel correlation is NOT physical binaural IACC */
   disclaimer: string;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
+  primaryResponseMethod: OfflineRenderResult['primaryResponseMethod'];
   globalCorrelation: number | null;
   earlyCorrelation: number | null; // 0..80 ms
   lateCorrelation: number | null; // > 80 ms
@@ -317,10 +443,48 @@ export interface StereoMetrics {
   warnings: string[];
 }
 
+export interface SpectralCoverage {
+  mode: SpectralMode;
+  originalSamples: number;
+  analyzedSamples: number;
+  originalDurationSec: number;
+  analyzedDurationSec: number;
+  regionStartSec: number;
+  regionEndSec: number;
+  fftSize: number;
+  binSpacingHz: number;
+  windowType: 'rectangular' | 'hann';
+  coverageRatio: number;
+  isTruncated: boolean;
+  zeroPaddedSamples: number;
+  resolutionNote: string;
+  warnings: string[];
+}
+
+export interface StftSpectrogramData {
+  fftSize: number;
+  hopSize: number;
+  windowType: 'hann';
+  channelMode: SpectrogramChannelMode;
+  normalizationNote: string;
+  dbFloor: number;
+  numFrames: number;
+  numBins: number;
+  timesSec: Float32Array;
+  frequenciesHz: Float32Array;
+  /** Row-major Float32Array [frame * numBins + bin] in dB */
+  magnitudesDb: Float32Array;
+  minDb: number;
+  maxDb: number;
+}
+
 export interface SpectralResult {
   /** Clearly labels LTI transfer function magnitude vs LTV/nonlinear excitation response spectrum */
   spectrumKind: 'transfer_function_magnitude' | 'excitation_response_spectrum';
   spectrumLabel: string;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
+  coverage: SpectralCoverage;
   fftSize: number;
   sampleRate: number;
   frequenciesHz: Float32Array;
@@ -330,35 +494,29 @@ export interface SpectralResult {
   plotFreqHz: Float32Array;
   plotMagDbL: Float32Array;
   plotMagDbR: Float32Array;
-  stft?: {
-    fftSize: number;
-    hopSize: number;
-    windowType: 'hann';
-    numFrames: number;
-    numBins: number;
-    timesSec: Float32Array;
-    frequenciesHz: Float32Array;
-    /** Row-major Float32Array [frame * numBins + bin] in dB */
-    magnitudesDb: Float32Array;
-    minDb: number;
-    maxDb: number;
-  };
+  stft?: StftSpectrogramData;
   warnings: string[];
 }
 
 export interface AnalysisProvenance {
   timestampIso: string;
   runtimeVersion: string;
+  acousticMetricsVersion: string;
+  dspContractVersion: number;
   temporalSemantics: string;
   graphSignature: string;
   presetName?: string;
   config: AnalysisConfig;
   computeTimeMs: number;
+  primaryResponseMethod: OfflineRenderResult['primaryResponseMethod'];
+  renderPassCount: number;
 }
 
 export interface AnalysisResult {
   id: string;
   provenance: AnalysisProvenance;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
   system: SystemClassification;
   render: OfflineRenderResult;
   decayL: SchroederEdcResult;
@@ -372,14 +530,49 @@ export interface AnalysisResult {
   warnings: string[];
 }
 
-/** Lightweight serializable snapshot (omits multi-MB raw PCM arrays so snapshots stay fast and storable) */
+export interface SnapshotAssetReference {
+  nodeId: string;
+  fileName: string;
+  status: string;
+  note: string;
+}
+
+export interface SnapshotDiagnosticsSummary {
+  faultCount: number;
+  nonFiniteDetected: boolean;
+  recoveryCount: number;
+  bufferLimitHitCount: number;
+  measurementValidity: MeasurementValidity;
+  validityReasons: string[];
+  primaryResponseMethod: OfflineRenderResult['primaryResponseMethod'];
+  spectralCoverage?: SpectralCoverage;
+  adaptiveDiagnostics?: AdaptiveCaptureDiagnostics;
+  decayOriginL?: DecayOriginMetadata;
+}
+
+/**
+ * Versioned Analysis Snapshot:
+ *   - kind === 'reproducible' (v2 default): embeds immutable normalized DspGraph + full execution
+ *     parameters + diagnostics + asset references so the exact measurement can be re-executed and
+ *     verified later without mutating the active editor graph.
+ *   - kind === 'summary' (compact or migrated legacy M1.3 v1 snapshot): preserves summary metrics
+ *     and plotted curves for A/B comparison, honestly marked as non-re-executable.
+ */
 export interface AnalysisSnapshot {
   id: string;
   name: string;
+  snapshotVersion?: 1 | 2;
+  kind?: 'reproducible' | 'summary';
+  dspContractVersion?: number;
+  acousticMetricsVersion?: string;
   createdAtIso: string;
   graphSignature: string;
   provenance: AnalysisProvenance;
   system: SystemClassification;
+  /** Present when kind === 'reproducible': immutable normalized executable DSP graph */
+  normalizedGraph?: DspGraph;
+  assetReferences?: SnapshotAssetReference[];
+  diagnostics?: SnapshotDiagnosticsSummary;
   summary: {
     durationSec: number;
     sampleRate: number;
@@ -434,6 +627,7 @@ export interface ABComparisonResult {
   snapshotB: AnalysisSnapshot;
   compatible: boolean;
   compatibilityWarnings: string[];
+  exploratoryOnly: boolean;
   sameGraphSignature: boolean;
   deltas: MetricDelta[];
   octaveBandDeltas: {

@@ -1,5 +1,5 @@
 /**
- * Deterministic Excitation Generator Library — Candles M1.3
+ * Deterministic Excitation Generator Library — Candles M1.3.1
  *
  * Generates reproducible stereo test stimuli completely independent of live audio input:
  *   - unitImpulse, scaledImpulse
@@ -7,15 +7,32 @@
  *   - whiteNoise, noiseBurstSilence, pinkNoise
  *   - logSineSweep (explicitly tagged as experimental excitation; does not claim full deconvolution)
  *   - multitone
+ *
+ * M1.3.1 additions:
+ *   - Explicit `getExcitationTimingInfo()` exposing `activeSamples`, `activeDurationSec`,
+ *     `isProlonged`, and `isContinuous` so adaptive capture (M1.3.1-E) and Schroeder decay
+ *     origin/interpretation (M1.3.1-F) never stop during excitation or mislabel continuous
+ *     stimuli as impulse RT60.
  */
 
 import { AnalysisChannelMode, ExcitationConfig } from '../types';
+
+export interface ExcitationTimingInfo {
+  activeSamples: number;
+  activeDurationSec: number;
+  isProlonged: boolean;
+  isContinuous: boolean;
+}
 
 export interface GeneratedExcitation {
   inL: Float32Array;
   inR: Float32Array;
   sampleRate: number;
   totalSamples: number;
+  activeSamples: number;
+  activeDurationSec: number;
+  isProlonged: boolean;
+  isContinuous: boolean;
   peakAmplitude: number;
   energyL: number;
   energyR: number;
@@ -30,6 +47,97 @@ export function createSeededPrng(seed: number): () => number {
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Computes the exact active sample span of an excitation within `totalSamples`.
+ */
+export function getExcitationTimingInfo(
+  config: ExcitationConfig,
+  sampleRate: number,
+  totalSamples: number,
+): ExcitationTimingInfo {
+  let activeSamples = totalSamples;
+  let isProlonged = true;
+  let isContinuous = false;
+
+  switch (config.kind) {
+    case 'unitImpulse':
+    case 'scaledImpulse': {
+      activeSamples = Math.min(1, totalSamples);
+      isProlonged = false;
+      isContinuous = false;
+      break;
+    }
+    case 'sine': {
+      if (config.activeDurationSec !== undefined) {
+        activeSamples = Math.min(totalSamples, Math.max(1, Math.round(config.activeDurationSec * sampleRate)));
+        isContinuous = activeSamples >= totalSamples;
+      } else {
+        activeSamples = totalSamples;
+        isContinuous = true;
+      }
+      isProlonged = activeSamples > 1;
+      break;
+    }
+    case 'toneBurst': {
+      const activeSec = config.activeDurationSec ?? 0.25;
+      activeSamples = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
+      isProlonged = true;
+      isContinuous = activeSamples >= totalSamples;
+      break;
+    }
+    case 'whiteNoise': {
+      if (config.activeDurationSec !== undefined) {
+        activeSamples = Math.min(totalSamples, Math.max(1, Math.round(config.activeDurationSec * sampleRate)));
+        isContinuous = activeSamples >= totalSamples;
+      } else {
+        activeSamples = totalSamples;
+        isContinuous = true;
+      }
+      isProlonged = true;
+      break;
+    }
+    case 'noiseBurstSilence': {
+      const activeSec = config.activeDurationSec ?? 0.5;
+      activeSamples = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
+      isProlonged = true;
+      isContinuous = activeSamples >= totalSamples;
+      break;
+    }
+    case 'pinkNoise': {
+      if (config.activeDurationSec !== undefined) {
+        activeSamples = Math.min(totalSamples, Math.max(1, Math.round(config.activeDurationSec * sampleRate)));
+        isContinuous = activeSamples >= totalSamples;
+      } else {
+        activeSamples = totalSamples;
+        isContinuous = true;
+      }
+      isProlonged = true;
+      break;
+    }
+    case 'logSineSweep': {
+      const activeSec = config.activeDurationSec ?? Math.min(2.0, (totalSamples / sampleRate) * 0.5);
+      activeSamples = Math.min(totalSamples, Math.max(16, Math.round(activeSec * sampleRate)));
+      isProlonged = true;
+      isContinuous = activeSamples >= totalSamples;
+      break;
+    }
+    case 'multitone': {
+      const activeSec = config.activeDurationSec ?? Math.min(1.0, totalSamples / sampleRate);
+      activeSamples = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
+      isProlonged = true;
+      isContinuous = activeSamples >= totalSamples;
+      break;
+    }
+  }
+
+  return {
+    activeSamples,
+    activeDurationSec: activeSamples / sampleRate,
+    isProlonged,
+    isContinuous,
   };
 }
 
@@ -64,11 +172,13 @@ export function generateMonoExcitation(
   config: ExcitationConfig,
   sampleRate: number,
   totalSamples: number,
-): { signal: Float32Array; notes: string[] } {
+): { signal: Float32Array; notes: string[]; timing: ExcitationTimingInfo } {
   const out = new Float32Array(totalSamples);
   const notes: string[] = [];
   const amp = Number.isFinite(config.amplitude) ? config.amplitude : 1.0;
   const seed = config.seed ?? 1337;
+  const timing = getExcitationTimingInfo(config, sampleRate, totalSamples);
+  const active = timing.activeSamples;
 
   switch (config.kind) {
     case 'unitImpulse': {
@@ -83,9 +193,6 @@ export function generateMonoExcitation(
     }
     case 'sine': {
       const freq = Math.max(1, Math.min(sampleRate * 0.45, config.frequencyHz ?? 1000));
-      const active = config.activeDurationSec
-        ? Math.min(totalSamples, Math.max(1, Math.round(config.activeDurationSec * sampleRate)))
-        : totalSamples;
       const omega = (2 * Math.PI * freq) / sampleRate;
       for (let i = 0; i < active; i++) {
         out[i] = amp * Math.sin(omega * i);
@@ -93,45 +200,44 @@ export function generateMonoExcitation(
       if (config.fadeInMs || config.fadeOutMs) {
         applyFadeEnvelope(out, active, sampleRate, config.fadeInMs, config.fadeOutMs);
       }
-      notes.push(`Deterministic sinusoid at ${freq} Hz (amp=${amp}).`);
+      notes.push(`Deterministic sinusoid at ${freq} Hz (amp=${amp}, active=${timing.activeDurationSec.toFixed(2)}s).`);
       break;
     }
     case 'toneBurst': {
       const freq = Math.max(1, Math.min(sampleRate * 0.45, config.frequencyHz ?? 1000));
-      const activeSec = config.activeDurationSec ?? 0.25;
-      const active = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
       const omega = (2 * Math.PI * freq) / sampleRate;
       for (let i = 0; i < active; i++) {
         out[i] = amp * Math.sin(omega * i);
       }
       applyFadeEnvelope(out, active, sampleRate, config.fadeInMs ?? 5, config.fadeOutMs ?? 5);
-      notes.push(`Tone burst at ${freq} Hz for ${activeSec}s followed by silence.`);
+      notes.push(`Tone burst at ${freq} Hz for ${timing.activeDurationSec.toFixed(2)}s followed by silence.`);
       break;
     }
     case 'whiteNoise': {
       const rng = createSeededPrng(seed);
-      for (let i = 0; i < totalSamples; i++) {
+      for (let i = 0; i < active; i++) {
         out[i] = (rng() * 2 - 1) * amp;
+      }
+      if (config.fadeInMs || config.fadeOutMs) {
+        applyFadeEnvelope(out, active, sampleRate, config.fadeInMs, config.fadeOutMs);
       }
       notes.push(`Deterministic uniform white noise (seed=${seed}, amp=${amp}).`);
       break;
     }
     case 'noiseBurstSilence': {
       const rng = createSeededPrng(seed);
-      const activeSec = config.activeDurationSec ?? 0.5;
-      const active = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
       for (let i = 0; i < active; i++) {
         out[i] = (rng() * 2 - 1) * amp;
       }
       applyFadeEnvelope(out, active, sampleRate, config.fadeInMs ?? 5, config.fadeOutMs ?? 10);
-      notes.push(`Interrupted white-noise burst (${activeSec}s, seed=${seed}, amp=${amp}) followed by silence.`);
+      notes.push(
+        `Interrupted white-noise burst (${timing.activeDurationSec.toFixed(2)}s, seed=${seed}, amp=${amp}) followed by silence.`,
+      );
       break;
     }
     case 'pinkNoise': {
       // Paul Kellet's refined 7-stage Voss-McCartney IIR pinking filter
       const rng = createSeededPrng(seed);
-      const activeSec = config.activeDurationSec ?? totalSamples / sampleRate;
-      const active = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
       let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
       let maxAbs = 1e-12;
       for (let i = 0; i < active; i++) {
@@ -157,8 +263,6 @@ export function generateMonoExcitation(
     case 'logSineSweep': {
       const f1 = Math.max(10, config.startFreqHz ?? 20);
       const f2 = Math.min(sampleRate * 0.45, Math.max(f1 * 1.5, config.endFreqHz ?? 20000));
-      const activeSec = config.activeDurationSec ?? Math.min(2.0, (totalSamples / sampleRate) * 0.5);
-      const active = Math.min(totalSamples, Math.max(16, Math.round(activeSec * sampleRate)));
       const T = active / sampleRate;
       const lnRatio = Math.log(f2 / f1);
       const k = (2 * Math.PI * f1 * T) / lnRatio;
@@ -178,14 +282,11 @@ export function generateMonoExcitation(
         config.frequenciesHz && config.frequenciesHz.length > 0
           ? config.frequenciesHz
           : [125, 250, 500, 1000, 2000, 4000, 8000];
-      const activeSec = config.activeDurationSec ?? Math.min(1.0, totalSamples / sampleRate);
-      const active = Math.min(totalSamples, Math.max(1, Math.round(activeSec * sampleRate)));
       const scale = amp / Math.max(1, freqs.length);
       for (let fIdx = 0; fIdx < freqs.length; fIdx++) {
         const f = freqs[fIdx];
         if (f <= 0 || f >= sampleRate * 0.48) continue;
         const omega = (2 * Math.PI * f) / sampleRate;
-        // Schroeder-like phase stagger to avoid excessive crest factor
         const phi = (Math.PI * fIdx * (fIdx + 1)) / freqs.length;
         for (let i = 0; i < active; i++) {
           out[i] += scale * Math.sin(omega * i + phi);
@@ -197,7 +298,7 @@ export function generateMonoExcitation(
     }
   }
 
-  return { signal: out, notes };
+  return { signal: out, notes, timing };
 }
 
 export function generateStereoExcitation(
@@ -206,7 +307,7 @@ export function generateStereoExcitation(
   sampleRate: number,
   totalSamples: number,
 ): GeneratedExcitation {
-  const { signal, notes } = generateMonoExcitation(config, sampleRate, totalSamples);
+  const { signal, notes, timing } = generateMonoExcitation(config, sampleRate, totalSamples);
   const inL = new Float32Array(totalSamples);
   const inR = new Float32Array(totalSamples);
 
@@ -236,6 +337,10 @@ export function generateStereoExcitation(
     inR,
     sampleRate,
     totalSamples,
+    activeSamples: timing.activeSamples,
+    activeDurationSec: timing.activeDurationSec,
+    isProlonged: timing.isProlonged,
+    isContinuous: timing.isContinuous,
     peakAmplitude,
     energyL,
     energyR,

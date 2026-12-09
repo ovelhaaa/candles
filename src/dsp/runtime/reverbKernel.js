@@ -1007,6 +1007,70 @@ export function createDspKernelModule() {
     this.lastBufferLimitPostTime = -1;
   };
 
+  /**
+   * Read-only internal state & circular delay buffer energy inspector (M1.3.1-E).
+   * Called strictly outside processBlock() by offline adaptive capture to ensure
+   * energy still traveling inside delay lines / filters / feedback paths is never truncated early.
+   */
+  ReverbDspKernel.prototype.getInternalBufferEnergy = function () {
+    let totalEnergy = 0;
+    let peakAbs = 0;
+    let bufferNodesChecked = 0;
+    const keys = Object.keys(this.state);
+    for (let k = 0; k < keys.length; k++) {
+      const s = this.state[keys[k]];
+      if (!s) continue;
+      if (s.bufferL && s.bufferR) {
+        bufferNodesChecked++;
+        const bufL = s.bufferL;
+        const bufR = s.bufferR;
+        const len = bufL.length;
+        for (let i = 0; i < len; i++) {
+          const vl = bufL[i];
+          const vr = bufR[i];
+          totalEnergy += vl * vl + vr * vr;
+          const al = vl < 0 ? -vl : vl;
+          const ar = vr < 0 ? -vr : vr;
+          if (al > peakAbs) peakAbs = al;
+          if (ar > peakAbs) peakAbs = ar;
+        }
+      }
+      if (typeof s.outL === 'number' && Number.isFinite(s.outL)) {
+        totalEnergy += s.outL * s.outL;
+      }
+      if (typeof s.outR === 'number' && Number.isFinite(s.outR)) {
+        totalEnergy += s.outR * s.outR;
+      }
+      if (s.outs && Array.isArray(s.outs)) {
+        for (let m = 0; m < s.outs.length; m++) {
+          const oL = s.outs[m].L;
+          const oR = s.outs[m].R;
+          if (Number.isFinite(oL)) totalEnergy += oL * oL;
+          if (Number.isFinite(oR)) totalEnergy += oR * oR;
+        }
+      }
+      if (typeof s.z1L === 'number' && Number.isFinite(s.z1L)) totalEnergy += s.z1L * s.z1L;
+      if (typeof s.z1R === 'number' && Number.isFinite(s.z1R)) totalEnergy += s.z1R * s.z1R;
+      if (typeof s.y1L === 'number' && Number.isFinite(s.y1L)) totalEnergy += s.y1L * s.y1L;
+      if (typeof s.y2L === 'number' && Number.isFinite(s.y2L)) totalEnergy += s.y2L * s.y2L;
+      if (typeof s.y1R === 'number' && Number.isFinite(s.y1R)) totalEnergy += s.y1R * s.y1R;
+      if (typeof s.y2R === 'number' && Number.isFinite(s.y2R)) totalEnergy += s.y2R * s.y2R;
+      if (Array.isArray(s.z1L)) {
+        for (let p = 0; p < s.z1L.length; p++) {
+          const vl = s.z1L[p];
+          const vr = s.z1R[p];
+          if (Number.isFinite(vl)) totalEnergy += vl * vl;
+          if (Number.isFinite(vr)) totalEnergy += vr * vr;
+        }
+      }
+    }
+    return {
+      totalEnergy,
+      peakAbs,
+      bufferNodesChecked,
+    };
+  };
+
   ReverbDspKernel.prototype.createNodeState = function (node, bufReq) {
     const sr = this.sampleRate;
     const bufferCapacity = bufReq ? bufReq.capacitySamples : 0;

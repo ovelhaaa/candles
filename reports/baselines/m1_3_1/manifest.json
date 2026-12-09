@@ -1,0 +1,995 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "runtimeVersion": "candles-m1.3.1",
+  "acousticMetricsVersion": "m1.3.1",
+  "temporalSemantics": "legacy_jacobi_1sample",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "git": {
+    "gitRepositoryPresent": false,
+    "headCommit": null,
+    "referenceBaselineCommitFromSpec": "a9a7729e43ac70633ea41ea349a89883fea5550b",
+    "note": "No .git metadata directory is present in this workspace snapshot; reference commit is cited from milestone specification."
+  },
+  "referenceProtocol": {
+    "sampleRate": 48000,
+    "durationSec": 5,
+    "blockSize": 128,
+    "channelMode": "stereo-matrix",
+    "limiterMode": "off",
+    "memoryProfile": "flexible",
+    "excitation": {
+      "kind": "unitImpulse",
+      "amplitude": 1,
+      "seed": 1337
+    },
+    "spectralMode": "full",
+    "spectrogramChannel": "combinedEnergy",
+    "initialState": "zeroed_deterministic"
+  },
+  "presetCount": 9,
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "graphSignature": "181a84842e19c3d6",
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "validityReasons": [],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 1,
+      "peakR": 1,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 0.882,
+        "t20Sec": 0.7151,
+        "t20R2": 0.99466,
+        "t30Sec": 0.7534,
+        "c50Db": 8.57,
+        "c80Db": 11.046,
+        "centerTimeMs": 17.04,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 0.7151,
+        "t30Sec": 0.7534
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 0.9601,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 0.8877,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 0.8546,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 0.8619,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 0.8768,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 0.8268,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 0.8021,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 0.6244,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0.4697
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/schroeder_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "2f62bb99fa0f3f106748a0d97db90c16a15f4f480476f5b9c201037216dab78a"
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "graphSignature": "fbc102641fef4a91",
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "validityReasons": [],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 1,
+      "peakR": 1,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 5.4087,
+        "t20Sec": 4.3278,
+        "t20R2": 0.9375,
+        "t30Sec": 4.1733,
+        "c50Db": 2.499,
+        "c80Db": 2.499,
+        "centerTimeMs": 168.77,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 4.3278,
+        "t30Sec": 4.1733
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 4.2849,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 4.3055,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 4.3165,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 4.3221,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 4.325,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 4.3264,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 4.3272,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 4.3275,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0.0033
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/simple-delay_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "4d5e83aa60a13cdb5ec4a92b0a1788fc1d85e1f37459fb658eccc671b5f0f0c0"
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "graphSignature": "e50dc191fb186309",
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "validityReasons": [],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 1,
+      "peakR": 1,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 1.031,
+        "t20Sec": 1.0139,
+        "t20R2": 0.99887,
+        "t30Sec": 1.0366,
+        "c50Db": 0.498,
+        "c80Db": 2.987,
+        "centerTimeMs": 69.71,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 1.0139,
+        "t30Sec": 1.0366
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 1.1261,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 1.1003,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 1.0961,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 1.0817,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 1.0996,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 1.0903,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 1.0825,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 1.01,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": 772.5,
+        "mixingConfidence": "high",
+        "meanLateNed": 0.9495
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/fdn-reverb_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "1937940cead6b49eee57cd2f9b6b4b10636ce943afe94903c999f48014e4a790"
+      }
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "graphSignature": "eb2600003ec00351",
+      "systemClass": "LTV",
+      "measurementValidity": "valid_with_caveats",
+      "validityReasons": [
+        "System classified as LTV: metrics reflect this specific excitation and initial state rather than a universal LTI impulse response.",
+        "Stereo 2x2 captures represent excitation-specific individual channel responses (ltv_channel_captures), NOT a universal linear transfer matrix; linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: 0.00e+0). Primary L/R response was measured via real simultaneous dual-channel capture."
+      ],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 0.7,
+      "peakR": 0.7,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 0.2509,
+        "t20Sec": 0.249,
+        "t20R2": 0.88867,
+        "t30Sec": 0.2423,
+        "c50Db": 15.763,
+        "c80Db": 22.001,
+        "centerTimeMs": 14.31,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 0.249,
+        "t30Sec": 0.2423
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 0.2359,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 0.248,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 0.2487,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 0.2568,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 0.2623,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 0.2657,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 0.2666,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 0.2554,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/chorus_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "67adf45e5e81a0f017235dadd68417713b78eeb4f80c59ec0a499a5bff8a7207"
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "graphSignature": "1311103ee8ffb900",
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "validityReasons": [],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 0.7,
+      "peakR": 0.7,
+      "decayL": {
+        "status": "valid",
+        "edtSec": null,
+        "t20Sec": 0.2591,
+        "t20R2": 0.96939,
+        "t30Sec": 0.2228,
+        "c50Db": 20.721,
+        "c80Db": 32.012,
+        "centerTimeMs": 2.23,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 0.2591,
+        "t30Sec": 0.2228
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 0.1905,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 0.2152,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 0.2532,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 0.2525,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 0.2322,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 0.2519,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 0.2519,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 0.2646,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/early-reflections-diffusion_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "96a2152eb969fea1d4b366a544fb50d7111c2db1cd4cf78bef94d6cbd4aa9c46"
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "graphSignature": "bbba904f7f1bd161",
+      "systemClass": "LTV",
+      "measurementValidity": "valid_with_caveats",
+      "validityReasons": [
+        "System classified as LTV: metrics reflect this specific excitation and initial state rather than a universal LTI impulse response.",
+        "Stereo 2x2 captures represent excitation-specific individual channel responses (ltv_channel_captures), NOT a universal linear transfer matrix; linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: 0.00e+0). Primary L/R response was measured via real simultaneous dual-channel capture."
+      ],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 0.8,
+      "peakR": 0.8,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 7.3844,
+        "t20Sec": 9.8317,
+        "t20R2": 0.15663,
+        "t30Sec": 6.503,
+        "c50Db": -0.365,
+        "c80Db": -0.365,
+        "centerTimeMs": 299.75,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 9.8317,
+        "t30Sec": 6.503
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 7.4468,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 7.7003,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 8.445,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 8.8689,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 9.3293,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 9.5746,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 9.6953,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 9.775,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0.0077
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/shimmer-echo_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "94f74bd7f843896fac040a358d044ecaf0cbb083a36838d514293a7b3c92df0a"
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "graphSignature": "e5ee582b4340733a",
+      "systemClass": "NONLINEAR",
+      "measurementValidity": "valid_with_caveats",
+      "validityReasons": [
+        "System classified as NONLINEAR: metrics reflect this specific excitation and initial state rather than a universal LTI impulse response.",
+        "Tail appears truncated at 5.00s (final 5% power is -35.7 dB rel. peak; last 10% holds 0.01% of total energy).",
+        "Stereo 2x2 captures represent excitation-specific individual channel responses (nonlinear_channel_captures), NOT a universal linear transfer matrix; linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: 0.00e+0). Primary L/R response was measured via real simultaneous dual-channel capture."
+      ],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 1,
+      "peakR": 1,
+      "decayL": {
+        "status": "truncated",
+        "edtSec": null,
+        "t20Sec": 10.0041,
+        "t20R2": 0.96333,
+        "t30Sec": 10.462,
+        "c50Db": 10.008,
+        "c80Db": 10.008,
+        "centerTimeMs": 75.04,
+        "isTruncated": true
+      },
+      "decayR": {
+        "status": "truncated",
+        "t20Sec": 10.0041,
+        "t30Sec": 10.462
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 12.3428,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 12.2642,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 11.896,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 11.1836,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 8.8095,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 5.3842,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 3.6579,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": null,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": null,
+        "mixingConfidence": "unreached",
+        "meanLateNed": 0.0859
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/tape-echo_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "b21779193abb2351186a8cc980e541a91d4c38bb9aaa6c4f3df650ee1828f210"
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "graphSignature": "ccbf8ab1b05fd805",
+      "systemClass": "LTV",
+      "measurementValidity": "valid_with_caveats",
+      "validityReasons": [
+        "System classified as LTV: metrics reflect this specific excitation and initial state rather than a universal LTI impulse response.",
+        "Stereo 2x2 captures represent excitation-specific individual channel responses (ltv_channel_captures), NOT a universal linear transfer matrix; linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: 0.00e+0). Primary L/R response was measured via real simultaneous dual-channel capture."
+      ],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 0.8,
+      "peakR": 0.8,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 2.8901,
+        "t20Sec": 2.5431,
+        "t20R2": 0.99874,
+        "t30Sec": 2.5681,
+        "c50Db": 2.786,
+        "c80Db": 4.51,
+        "centerTimeMs": 80.12,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 2.5431,
+        "t30Sec": 2.5681
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 1.6616,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 2.1062,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 2.4039,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 2.7967,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 2.5211,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 2.5934,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 2.575,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 2.5304,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": 1610,
+        "mixingConfidence": "low",
+        "meanLateNed": 0.555
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/shimmer-reverb_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "e6c216b9f69ef0f637deae8244dde83a9e349de095164a7977de28468bae0908"
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "graphSignature": "1224f051f3267109",
+      "systemClass": "NONLINEAR",
+      "measurementValidity": "valid_with_caveats",
+      "validityReasons": [
+        "System classified as NONLINEAR: metrics reflect this specific excitation and initial state rather than a universal LTI impulse response.",
+        "Stereo 2x2 captures represent excitation-specific individual channel responses (nonlinear_channel_captures), NOT a universal linear transfer matrix; linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: 0.00e+0). Primary L/R response was measured via real simultaneous dual-channel capture."
+      ],
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "superpositionDifferencePeak": 0,
+      "superpositionDifferenceRel": 0,
+      "faultCount": 0,
+      "nonFiniteDetected": false,
+      "recoveryCount": 0,
+      "bufferLimitHitCount": 0,
+      "peakL": 0.878236,
+      "peakR": 0.878236,
+      "decayL": {
+        "status": "valid",
+        "edtSec": 3.1646,
+        "t20Sec": 2.679,
+        "t20R2": 0.99799,
+        "t30Sec": 2.753,
+        "c50Db": -4.009,
+        "c80Db": -3.909,
+        "centerTimeMs": 228.01,
+        "isTruncated": false
+      },
+      "decayR": {
+        "status": "valid",
+        "t20Sec": 2.679,
+        "t30Sec": 2.753
+      },
+      "octaveBandsT20L": [
+        {
+          "centerFreqHz": 63,
+          "t20Sec": 2.8314,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 125,
+          "t20Sec": 2.9478,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 250,
+          "t20Sec": 2.8977,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 500,
+          "t20Sec": 2.8397,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 1000,
+          "t20Sec": 2.8598,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 2000,
+          "t20Sec": 2.8669,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 4000,
+          "t20Sec": 2.8415,
+          "valid": true
+        },
+        {
+          "centerFreqHz": 8000,
+          "t20Sec": 2.6577,
+          "valid": true
+        }
+      ],
+      "echoDensityL": {
+        "mixingTimeMs": 1960,
+        "mixingConfidence": "medium",
+        "meanLateNed": 0.7056
+      },
+      "stereo": {
+        "globalCorrelation": 1,
+        "earlyCorrelation": 1,
+        "lateCorrelation": 1,
+        "stereoWidthIndex": 0,
+        "crosstalkLtoRDb": -120,
+        "isSymmetric": true
+      },
+      "spectral": {
+        "coverageMode": "full",
+        "isTruncated": false,
+        "fftSize": 262144,
+        "coverageRatio": 1,
+        "stftChannelMode": "combinedEnergy"
+      },
+      "wavReference": {
+        "relativePath": "presets/giant-space-fdn8_48k_float32.wav",
+        "format": "float32",
+        "numChannels": 2,
+        "sampleRate": 48000,
+        "numSamples": 240000,
+        "byteLength": 1920044,
+        "sha256": "7c69747180bc618395c2c2455164a195c60c903cd85d5ff4d7046f8dcfdf0f2c"
+      }
+    }
+  ],
+  "complementaryCount": 4
+}

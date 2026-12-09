@@ -1,21 +1,33 @@
 /**
  * Schroeder Reverse Integration, Linear Regression Decay (EDT / T20 / T30),
- * Truncation Detection & Clarity Metrics — Candles M1.3
+ * Truncation Detection & Clarity Metrics — Candles M1.3.1 (M1.3.1-F)
  *
- * Key mathematical guarantees:
+ * Key mathematical & scientific guarantees:
  *   1. All reverse-cumulative energy sums and dB conversions run in full-resolution Float64
  *      (NEVER derived from decimated UI curves).
  *   2. EDT (0..-10 dB), T20 (-5..-25 dB), and T30 (-5..-35 dB) use Ordinary Least Squares
  *      linear regression: RT60 = -60 / slopeDbPerSecond.
  *   3. Invalid, silent, non-decaying, diverging, non-finite, or severely insufficient-range
  *      estimates explicitly return `valueSec: null` (NEVER `0.00s`) with clear diagnostics.
- *   4. Onset/pre-delay alignment: regression & clarity windows anchor to direct-sound onset
- *      (first sample reaching -20 dB of peak amplitude) so pre-delay does not corrupt EDT/C50/C80.
+ *   4. Temporal origin consistency: explicitly documents excitation start/end, onset arrival,
+ *      direct peak, and decay analysis start sample.
+ *   5. Prolonged / non-impulsive excitations (M1.3.1-F):
+ *        - Interrupted bursts (toneBurst, noiseBurstSilence, logSineSweep, multitone): analyzes
+ *          observed decay strictly AFTER excitation ends, labels `interrupted_observed_decay`,
+ *          and sets `measurementValidity = 'valid_with_caveats'`.
+ *        - Continuous excitations (whiteNoise/sine/pinkNoise spanning full capture): refuses to
+ *          report conventional RT60 (`valid: false`, `valueSec: null`, `measurementValidity: 'invalid'`).
+ *   6. Truncation audit & runtime fault propagation: silence at the end of the buffer is NOT
+ *      proof of completeness if internal delay buffers still hold residual energy; runtime
+ *      non-finite / recovery / buffer-limit diagnostics propagate into `measurementValidity`.
  */
 
 import {
   ClarityAndEnergyMetrics,
   DecayMetric,
+  DecayOriginMetadata,
+  ExcitationKind,
+  MeasurementValidity,
   SchroederEdcResult,
   SignalEnergyStatus,
   TemporalEnergyBand,
@@ -25,6 +37,18 @@ import {
 const EPS_ENERGY = 1e-30;
 const SILENCE_ENERGY_THRESHOLD = 1e-16;
 const PLOT_POINTS = 512;
+
+export interface SchroederAnalysisOptions {
+  plotPoints?: number;
+  excitationKind?: ExcitationKind;
+  excitationActiveSamples?: number;
+  excitationIsContinuous?: boolean;
+  internalBufferResidualEnergy?: number;
+  runtimeFaultCount?: number;
+  runtimeNonFiniteDetected?: boolean;
+  runtimeRecoveryCount?: number;
+  bufferLimitHitCount?: number;
+}
 
 function makeInvalidDecayMetric(
   label: 'EDT' | 'T20' | 'T30',
@@ -48,12 +72,12 @@ function makeInvalidDecayMetric(
 
 /**
  * Ordinary Least Squares linear regression of EDC(t) in dB between [upperDb, lowerDb]
- * starting from `onsetIdx` (the arrival of direct sound / impulse onset).
+ * starting from `analysisStartIdx`.
  */
 export function fitDecayRegression(
   edcDb: Float64Array,
   sampleRate: number,
-  onsetIdx: number,
+  analysisStartIdx: number,
   label: 'EDT' | 'T20' | 'T30',
   upperDb: number,
   lowerDb: number,
@@ -64,19 +88,19 @@ export function fitDecayRegression(
   const n = edcDb.length;
   const warnings: string[] = [];
 
-  if (n < 16 || onsetIdx >= n - 4) {
-    return makeInvalidDecayMetric(label, overallDynamicRangeDb, `${label}: signal too short after onset.`);
+  if (n < 16 || analysisStartIdx >= n - 4) {
+    return makeInvalidDecayMetric(label, overallDynamicRangeDb, `${label}: signal too short after decay start.`);
   }
 
-  // Normalize EDC relative to onset level so pre-delay silence (EDC == 0 dB flat) does not skew EDT
-  const refDb = edcDb[onsetIdx];
+  // Normalize EDC relative to analysisStartIdx level so pre-delay silence does not skew EDT
+  const refDb = edcDb[analysisStartIdx];
   const targetHigh = refDb + upperDb;
   const targetLow = refDb + lowerDb;
 
   let startIdx = -1;
   let endIdx = -1;
 
-  for (let i = onsetIdx; i < n; i++) {
+  for (let i = analysisStartIdx; i < n; i++) {
     const v = edcDb[i];
     if (startIdx === -1 && v <= targetHigh) {
       startIdx = i;
@@ -112,8 +136,6 @@ export function fitDecayRegression(
     );
   }
 
-  // Warn if the end of the fit window lands right at the truncated end of the buffer
-  // (Schroeder integral always drops sharply to -inf at the final samples of a truncated buffer!)
   if (isTruncated && endIdx >= Math.floor(n * 0.92)) {
     warnings.push(
       `${label}: fit range [${upperDb}..${lowerDb} dB] extends into the truncated tail end (>=92% of buffer); result may underestimate true RT60. Increase capture duration.`,
@@ -155,7 +177,7 @@ export function fitDecayRegression(
     return makeInvalidDecayMetric(label, overallDynamicRangeDb, `${label}: zero time span in regression.`);
   }
 
-  const slope = sTY / sTT; // dB / second (must be strictly negative for a decaying signal)
+  const slope = sTY / sTT;
   if (!Number.isFinite(slope) || slope >= -1e-6) {
     return makeInvalidDecayMetric(
       label,
@@ -165,7 +187,7 @@ export function fitDecayRegression(
   }
 
   const interceptLocal = meanY - slope * meanT;
-  const interceptGlobal = interceptLocal - slope * t0; // y(t) = slope * t + interceptGlobal (for t in seconds)
+  const interceptGlobal = interceptLocal - slope * t0;
 
   let sse = 0;
   for (let i = startIdx; i <= endIdx; i++) {
@@ -194,8 +216,6 @@ export function fitDecayRegression(
     );
   }
 
-  // If truncated AND endIdx is at the very last 2% of the buffer where Schroeder curve artificially plunges,
-  // mark invalid rather than returning a severely biased artifactual value.
   const severelyCorruptedByTruncation = isTruncated && endIdx >= Math.floor(n * 0.985) && rSquared < 0.97;
   if (severelyCorruptedByTruncation) {
     warnings.push(`${label}: invalidated because tail truncation dominates the regression window.`);
@@ -306,18 +326,47 @@ function computeClarityAndTemporalBands(
 
 /**
  * Computes full-resolution Float64 Schroeder EDC, EDT/T20/T30 linear regressions,
- * truncation diagnostics, and clarity/temporal energy metrics for a mono channel.
+ * temporal origin metadata, truncation diagnostics, clarity metrics, and validity propagation.
  */
 export function analyzeSchroederDecay(
   signal: Float32Array,
   sampleRate: number,
-  options: { plotPoints?: number } = {},
+  options: SchroederAnalysisOptions = {},
 ): SchroederEdcResult {
   const n = signal.length;
   const plotPoints = options.plotPoints ?? PLOT_POINTS;
-  const warnings: string[] = [];
+  const excitationKind: ExcitationKind = options.excitationKind ?? 'unitImpulse';
+  const isImpulsive = excitationKind === 'unitImpulse' || excitationKind === 'scaledImpulse';
+  const excitationActiveSamples =
+    options.excitationActiveSamples ?? (isImpulsive ? Math.min(1, n) : n);
+  const excitationIsContinuous =
+    options.excitationIsContinuous ?? (!isImpulsive && excitationActiveSamples >= n - 32);
 
-  // 1. Finite check, peak detection, total energy, and non-decay / divergence checks
+  const warnings: string[] = [];
+  const validityReasons: string[] = [];
+  let measurementValidity: MeasurementValidity = 'valid';
+
+  // Propagate runtime fault / recovery / saturation context
+  if (options.runtimeNonFiniteDetected) {
+    measurementValidity = 'invalid';
+    validityReasons.push('DSP runtime emitted non-finite samples during capture.');
+  }
+  if ((options.runtimeRecoveryCount ?? 0) > 0) {
+    measurementValidity = 'invalid';
+    validityReasons.push(
+      `DSP runtime triggered ${options.runtimeRecoveryCount} numerical overflow/NaN state recovery reset(s), altering signal continuity.`,
+    );
+  }
+  if ((options.runtimeFaultCount ?? 0) > 0 && measurementValidity === 'valid') {
+    measurementValidity = 'valid_with_caveats';
+    validityReasons.push(`DSP runtime recorded ${options.runtimeFaultCount} fault(s) during capture.`);
+  }
+  if ((options.bufferLimitHitCount ?? 0) > 0 && measurementValidity === 'valid') {
+    measurementValidity = 'valid_with_caveats';
+    validityReasons.push(`Delay buffer capacity clamping occurred (${options.bufferLimitHitCount} hits).`);
+  }
+
+  // 1. Finite check, peak detection, total energy
   let peak = 0;
   let peakIdx = 0;
   let hasNonFinite = false;
@@ -343,10 +392,41 @@ export function analyzeSchroederDecay(
     emptyTimes[i] = ((i / Math.max(1, plotPoints - 1)) * n) / sampleRate;
   }
 
+  const makeOrigin = (onsetIdx: number, decayStartIdx: number): DecayOriginMetadata => {
+    const decayInterpretation: DecayOriginMetadata['decayInterpretation'] = isImpulsive
+      ? 'impulse_rt60'
+      : excitationIsContinuous
+        ? 'continuous_excitation_not_rt60'
+        : 'interrupted_observed_decay';
+    const note = isImpulsive
+      ? `Impulse response anchored at detected onset sample ${onsetIdx} (${((onsetIdx / sampleRate) * 1000).toFixed(2)} ms; includes scheduler hop latency and pre-delay).`
+      : excitationIsContinuous
+        ? `Continuous excitation (${excitationKind}) spans entire capture; conventional Schroeder RT60 is undefined.`
+        : `Prolonged interrupted excitation (${excitationKind}, active 0..${(excitationActiveSamples / sampleRate).toFixed(3)}s); Schroeder decay evaluated strictly after excitation end at sample ${decayStartIdx} (${(decayStartIdx / sampleRate).toFixed(3)}s) as observed post-excitation decay, NOT conventional impulse RT60.`;
+    return {
+      excitationKind,
+      excitationStartSample: 0,
+      excitationEndSample: Math.max(0, excitationActiveSamples - 1),
+      excitationEndSec: excitationActiveSamples / sampleRate,
+      onsetSample: onsetIdx,
+      onsetTimeMs: (onsetIdx / sampleRate) * 1000,
+      directPeakSample: peakIdx,
+      directPeakTimeMs: (peakIdx / sampleRate) * 1000,
+      decayAnalysisStartSample: decayStartIdx,
+      decayAnalysisStartSec: decayStartIdx / sampleRate,
+      isProlongedExcitation: !isImpulsive,
+      decayInterpretation,
+      note,
+    };
+  };
+
   if (hasNonFinite) {
     const msg = 'Signal contains NaN or Infinity samples; decay analysis aborted.';
     return {
       status: 'non_finite',
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set([...validityReasons, msg])),
+      origin: makeOrigin(0, 0),
       totalEnergy: NaN,
       peakAmplitude: NaN,
       dynamicRangeDb: 0,
@@ -362,6 +442,7 @@ export function analyzeSchroederDecay(
         finalEdcDb: NaN,
         tailSlopeDbPerSec: null,
         recommendedMinDurationSec: null,
+        internalBufferResidualEnergy: options.internalBufferResidualEnergy,
         warnings: [msg],
       },
       clarity: computeClarityAndTemporalBands(new Float32Array(0), sampleRate, 0, 0, 0),
@@ -371,8 +452,18 @@ export function analyzeSchroederDecay(
 
   if (n < 16 || totalEnergy <= SILENCE_ENERGY_THRESHOLD || peak < 1e-9) {
     const msg = 'Signal is silent or below numerical noise floor; no valid decay metrics exist.';
+    const internalResidual = options.internalBufferResidualEnergy ?? 0;
+    const residualActive = internalResidual > 1e-12;
+    if (residualActive) {
+      warnings.push(
+        `Output is silent at capture end, but internal DSP delay buffers still hold residual energy (${internalResidual.toExponential(2)}); capture duration may be shorter than system pre-delay.`,
+      );
+    }
     return {
       status: 'silent',
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set([...validityReasons, msg])),
+      origin: makeOrigin(0, 0),
       totalEnergy,
       peakAmplitude: peak,
       dynamicRangeDb: 0,
@@ -382,16 +473,17 @@ export function analyzeSchroederDecay(
       t20: makeInvalidDecayMetric('T20', 0, msg),
       t30: makeInvalidDecayMetric('T30', 0, msg),
       truncation: {
-        isTruncated: false,
+        isTruncated: residualActive,
         tailEnergyRatio: 0,
         endLevelDb: -120,
         finalEdcDb: -120,
         tailSlopeDbPerSec: null,
         recommendedMinDurationSec: null,
-        warnings: [msg],
+        internalBufferResidualEnergy: options.internalBufferResidualEnergy,
+        warnings: [msg, ...warnings],
       },
       clarity: computeClarityAndTemporalBands(signal, sampleRate, 0, peakIdx, totalEnergy),
-      warnings: [msg],
+      warnings: [msg, ...warnings],
     };
   }
 
@@ -405,10 +497,85 @@ export function analyzeSchroederDecay(
     }
   }
 
-  // 2. Check segment energy trajectory to distinguish diverging / non-decaying signals BEFORE Schroeder!
-  //    (Schroeder reverse integration of a constant/growing signal looks monotonically decreasing even though
-  //    the underlying signal is NOT decaying — we MUST catch that explicitly!)
-  const activeLen = n - onsetIdx;
+  // Determine decay analysis start sample:
+  // For impulses -> onsetIdx. For interrupted prolonged excitations -> max(onsetIdx, excitationActiveSamples).
+  const decayStartIdx = isImpulsive
+    ? onsetIdx
+    : Math.min(n - 1, Math.max(onsetIdx, excitationActiveSamples));
+  const origin = makeOrigin(onsetIdx, decayStartIdx);
+
+  // Full-resolution Float64 reverse Schroeder cumulative energy
+  const revEnergy = new Float64Array(n);
+  let cum = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    const v = signal[i];
+    cum += v * v;
+    revEnergy[i] = cum;
+  }
+
+  const refEdcEnergy = Math.max(EPS_ENERGY, revEnergy[decayStartIdx] || revEnergy[0]);
+  const edcDb = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const ratio = revEnergy[i] / Math.max(EPS_ENERGY, revEnergy[0]);
+    edcDb[i] = ratio > 1e-15 ? 10 * Math.log10(ratio) : -150;
+  }
+
+  // Build decimated plotting curve strictly from full-resolution edcDb
+  const edcCurveDb = new Float32Array(plotPoints);
+  const edcTimesSec = new Float32Array(plotPoints);
+  for (let i = 0; i < plotPoints; i++) {
+    const idx = Math.min(n - 1, Math.round((i / Math.max(1, plotPoints - 1)) * (n - 1)));
+    edcCurveDb[i] = Math.max(-120, edcDb[idx]);
+    edcTimesSec[i] = idx / sampleRate;
+  }
+
+  const clarity = computeClarityAndTemporalBands(signal, sampleRate, onsetIdx, peakIdx, totalEnergy);
+
+  // Continuous non-impulsive excitation: conventional RT60 is strictly undefined!
+  if (excitationIsContinuous) {
+    const msg = `Continuous excitation (${excitationKind}) spans the entire capture; conventional Schroeder RT60 is undefined.`;
+    warnings.push(msg);
+    validityReasons.push(msg);
+    return {
+      status: 'non_decaying',
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set(validityReasons)),
+      origin,
+      totalEnergy,
+      peakAmplitude: peak,
+      dynamicRangeDb: 0,
+      edcCurveDb,
+      edcTimesSec,
+      edt: makeInvalidDecayMetric('EDT', 0, msg),
+      t20: makeInvalidDecayMetric('T20', 0, msg),
+      t30: makeInvalidDecayMetric('T30', 0, msg),
+      truncation: {
+        isTruncated: true,
+        tailEnergyRatio: 0.1,
+        endLevelDb: 0,
+        finalEdcDb: edcDb[Math.min(n - 1, Math.floor(n * 0.95))],
+        tailSlopeDbPerSec: 0,
+        recommendedMinDurationSec: null,
+        internalBufferResidualEnergy: options.internalBufferResidualEnergy,
+        warnings: [msg],
+      },
+      clarity,
+      warnings,
+    };
+  }
+
+  // If prolonged interrupted excitation, add explicit caveat
+  if (!isImpulsive) {
+    const msg =
+      `Prolonged excitation (${excitationKind}, active ${(excitationActiveSamples / sampleRate).toFixed(2)}s): ` +
+      'decay metrics represent observed post-excitation decay starting after stimulus end, NOT conventional impulse-response RT60.';
+    warnings.push(msg);
+    validityReasons.push(msg);
+    if (measurementValidity === 'valid') measurementValidity = 'valid_with_caveats';
+  }
+
+  // 2. Segment energy trajectory after decayStartIdx to catch diverging / non-decaying signals
+  const activeLen = Math.max(1, n - decayStartIdx);
   const segLen = Math.max(16, Math.floor(activeLen * 0.1));
   let firstSegEnergy = 0;
   let midSegEnergy = 0;
@@ -417,7 +584,7 @@ export function analyzeSchroederDecay(
 
   const numSegs = Math.max(2, Math.floor(activeLen / segLen));
   for (let s = 0; s < numSegs; s++) {
-    const sStart = onsetIdx + s * segLen;
+    const sStart = decayStartIdx + s * segLen;
     const sEnd = Math.min(n, sStart + segLen);
     let e = 0;
     for (let i = sStart; i < sEnd; i++) e += signal[i] * signal[i];
@@ -438,57 +605,33 @@ export function analyzeSchroederDecay(
     lastSegEnergy >= peakSegEnergy * 0.5 &&
     lastSegEnergy >= firstSegEnergy * 0.6;
 
-  // 3. Full-resolution Float64 reverse Schroeder cumulative energy
-  const revEnergy = new Float64Array(n);
-  let cum = 0;
-  for (let i = n - 1; i >= 0; i--) {
-    const v = signal[i];
-    cum += v * v;
-    revEnergy[i] = cum;
-  }
-
-  const maxEdc = revEnergy[0];
-  const edcDb = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const ratio = revEnergy[i] / maxEdc;
-    edcDb[i] = ratio > 1e-15 ? 10 * Math.log10(ratio) : -150;
-  }
-
-  // Build decimated plotting curve strictly from full-resolution edcDb
-  const edcCurveDb = new Float32Array(plotPoints);
-  const edcTimesSec = new Float32Array(plotPoints);
-  for (let i = 0; i < plotPoints; i++) {
-    const idx = Math.min(n - 1, Math.round((i / Math.max(1, plotPoints - 1)) * (n - 1)));
-    edcCurveDb[i] = Math.max(-120, edcDb[idx]);
-    edcTimesSec[i] = idx / sampleRate;
-  }
-
-  // Compute physical dynamic range from peak 5% RMS vs final 5% RMS (unaffected by Schroeder tail plunge)
+  // Compute physical dynamic range from peak segment vs final 5% RMS
   const endWindow = Math.max(16, Math.floor(activeLen * 0.05));
   let final5Power = 0;
-  for (let i = n - endWindow; i < n; i++) final5Power += signal[i] * signal[i];
+  for (let i = Math.max(decayStartIdx, n - endWindow); i < n; i++) final5Power += signal[i] * signal[i];
   final5Power /= endWindow;
   const endLevelDb = peakSegEnergy > EPS_ENERGY
     ? 10 * Math.log10(Math.max(1e-15, final5Power / peakSegEnergy))
     : -120;
   const physicalDynamicRangeDb = Math.max(0, -endLevelDb);
 
-  const tail10Start = Math.max(onsetIdx, Math.floor(n - activeLen * 0.1));
+  const tail10Start = Math.max(decayStartIdx, Math.floor(n - activeLen * 0.1));
   let tail10Energy = 0;
   for (let i = tail10Start; i < n; i++) tail10Energy += signal[i] * signal[i];
-  const tailEnergyRatio = totalEnergy > EPS_ENERGY ? tail10Energy / totalEnergy : 0;
+  const tailEnergyRatio = refEdcEnergy > EPS_ENERGY ? tail10Energy / refEdcEnergy : 0;
 
   const idx95 = Math.min(n - 1, Math.floor(n * 0.95));
   const finalEdcDb = edcDb[idx95];
 
-  // Clarity metrics always computed on valid finite signal
-  const clarity = computeClarityAndTemporalBands(signal, sampleRate, onsetIdx, peakIdx, totalEnergy);
-
   if (isDiverging) {
     const msg = 'Signal energy is growing over time (diverging / unstable); RT60 is undefined.';
     warnings.push(msg);
+    validityReasons.push(msg);
     return {
       status: 'diverging',
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set(validityReasons)),
+      origin,
       totalEnergy,
       peakAmplitude: peak,
       dynamicRangeDb: 0,
@@ -504,6 +647,7 @@ export function analyzeSchroederDecay(
         finalEdcDb,
         tailSlopeDbPerSec: null,
         recommendedMinDurationSec: null,
+        internalBufferResidualEnergy: options.internalBufferResidualEnergy,
         warnings: [msg],
       },
       clarity,
@@ -514,8 +658,12 @@ export function analyzeSchroederDecay(
   if (isNonDecaying) {
     const msg = 'Signal energy does not decay significantly across the capture window (sustained/oscillating); RT60 is undefined.';
     warnings.push(msg);
+    validityReasons.push(msg);
     return {
       status: 'non_decaying',
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set(validityReasons)),
+      origin,
       totalEnergy,
       peakAmplitude: peak,
       dynamicRangeDb: physicalDynamicRangeDb,
@@ -531,6 +679,7 @@ export function analyzeSchroederDecay(
         finalEdcDb,
         tailSlopeDbPerSec: 0,
         recommendedMinDurationSec: null,
+        internalBufferResidualEnergy: options.internalBufferResidualEnergy,
         warnings: [msg],
       },
       clarity,
@@ -538,23 +687,29 @@ export function analyzeSchroederDecay(
     };
   }
 
-  // 4. Truncation diagnostics
-  // A signal is meaningfully truncated if significant energy remains at the end of the buffer
-  // (e.g., final 5% RMS is still above -40 dB of peak window OR last 10% holds > 1% of total energy)
+  // 4. Truncation diagnostics (output tail energy AND internal DSP buffer residual energy!)
   const truncWarnings: string[] = [];
-  const isTruncated = endLevelDb > -38 || tailEnergyRatio > 0.01;
-  if (isTruncated) {
+  const internalResidual = options.internalBufferResidualEnergy ?? 0;
+  const internalResidualRatio = totalEnergy > EPS_ENERGY ? internalResidual / totalEnergy : 0;
+  const hasSignificantInternalResidual = internalResidual > 1e-10 && internalResidualRatio > 0.005;
+
+  const isTruncated = endLevelDb > -38 || tailEnergyRatio > 0.01 || hasSignificantInternalResidual;
+  if (endLevelDb > -38 || tailEnergyRatio > 0.01) {
     truncWarnings.push(
       `Tail appears truncated at ${(n / sampleRate).toFixed(2)}s (final 5% power is ${endLevelDb.toFixed(1)} dB rel. peak; last 10% holds ${(tailEnergyRatio * 100).toFixed(2)}% of total energy).`,
     );
   }
+  if (hasSignificantInternalResidual) {
+    truncWarnings.push(
+      `Silence at output end is not proof of completeness: internal DSP delay buffers still retain ${(internalResidualRatio * 100).toFixed(2)}% residual energy at capture end.`,
+    );
+  }
 
-  // 5. Fit EDT (0..-10 dB), T20 (-5..-25 dB), T30 (-5..-35 dB)
-  const edt = fitDecayRegression(edcDb, sampleRate, onsetIdx, 'EDT', 0, -10, physicalDynamicRangeDb, 15, isTruncated);
-  const t20 = fitDecayRegression(edcDb, sampleRate, onsetIdx, 'T20', -5, -25, physicalDynamicRangeDb, 30, isTruncated);
-  const t30 = fitDecayRegression(edcDb, sampleRate, onsetIdx, 'T30', -5, -35, physicalDynamicRangeDb, 40, isTruncated);
+  // 5. Fit EDT (0..-10 dB), T20 (-5..-25 dB), T30 (-5..-35 dB) from decayStartIdx
+  const edt = fitDecayRegression(edcDb, sampleRate, decayStartIdx, 'EDT', 0, -10, physicalDynamicRangeDb, 15, isTruncated);
+  const t20 = fitDecayRegression(edcDb, sampleRate, decayStartIdx, 'T20', -5, -25, physicalDynamicRangeDb, 30, isTruncated);
+  const t30 = fitDecayRegression(edcDb, sampleRate, decayStartIdx, 'T30', -5, -35, physicalDynamicRangeDb, 40, isTruncated);
 
-  // Recommend minimum capture duration (~1.25 * estimated RT60) when truncated
   const estRt = t30.valueSec ?? t20.valueSec ?? edt.valueSec;
   const recommendedMinDurationSec =
     isTruncated && estRt !== null ? Math.min(60, Math.ceil(estRt * 1.35)) : null;
@@ -566,20 +721,29 @@ export function analyzeSchroederDecay(
     finalEdcDb,
     tailSlopeDbPerSec: t20.slopeDbPerSecond ?? edt.slopeDbPerSecond,
     recommendedMinDurationSec,
+    internalBufferResidualEnergy: options.internalBufferResidualEnergy,
     warnings: truncWarnings,
   };
 
   let status: SignalEnergyStatus = 'valid';
   if (!edt.valid && !t20.valid && !t30.valid) {
     status = 'insufficient_dynamic_range';
-    warnings.push('No valid EDT, T20, or T30 regression could be fitted within the available dynamic range.');
+    const msg = 'No valid EDT, T20, or T30 regression could be fitted within the available dynamic range.';
+    warnings.push(msg);
+    validityReasons.push(msg);
+    measurementValidity = 'invalid';
   } else if (isTruncated) {
     status = 'truncated';
     warnings.push(...truncWarnings);
+    validityReasons.push(...truncWarnings);
+    if (measurementValidity === 'valid') measurementValidity = 'valid_with_caveats';
   }
 
   return {
     status,
+    measurementValidity,
+    validityReasons: Array.from(new Set(validityReasons)),
+    origin,
     totalEnergy,
     peakAmplitude: peak,
     dynamicRangeDb: physicalDynamicRangeDb,

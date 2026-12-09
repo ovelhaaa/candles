@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "reportType": "acoustic_integrity",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "stereoMatrixIntegrity": {
+    "nonlinearMonoSumFixture": {
+      "systemClass": "NONLINEAR",
+      "primaryResponseMethod": "simultaneous_capture",
+      "renderPassCount": 3,
+      "interpretation": "nonlinear_channel_captures",
+      "actualSimultaneousPeakL": 0.5,
+      "superpositionDifferencePeak": 0.5,
+      "superpositionDifferenceRel": 1
+    },
+    "presetSuperpositionAudit": [
+      {
+        "presetId": "schroeder",
+        "systemClass": "LTI",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "simple-delay",
+        "systemClass": "LTI",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "fdn-reverb",
+        "systemClass": "LTI",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "chorus",
+        "systemClass": "LTV",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "early-reflections-diffusion",
+        "systemClass": "LTI",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "shimmer-echo",
+        "systemClass": "LTV",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "tape-echo",
+        "systemClass": "NONLINEAR",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "shimmer-reverb",
+        "systemClass": "LTV",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      },
+      {
+        "presetId": "giant-space-fdn8",
+        "systemClass": "NONLINEAR",
+        "superpositionDifferencePeak": 0,
+        "renderPassCount": 3
+      }
+    ]
+  },
+  "adaptiveCaptureIntegrity": {
+    "sparse1500msEcho": {
+      "capturedDurationSec": 5,
+      "stoppedEarly": false,
+      "internalBufferEnergyChecked": true,
+      "finalInternalBufferEnergy": 0.5078502587263589,
+      "stopReason": "Reached max adaptive duration (5.00s)."
+    }
+  },
+  "decayAndValidityIntegrity": {
+    "continuousWhiteNoise": {
+      "decayInterpretation": "continuous_excitation_not_rt60",
+      "measurementValidity": "invalid",
+      "t20Valid": false,
+      "t20ValueSec": null
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "complementary": [
+    {
+      "label": "fdn_44_1k_lti",
+      "presetId": "fdn-reverb",
+      "sampleRate": 44100,
+      "durationSec": 3,
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "primaryResponseMethod": "single_pass",
+      "superpositionDifferencePeak": null,
+      "t20SecL": 1.0161,
+      "spectralFftSize": 262144,
+      "spectralTruncated": false,
+      "faultCount": 0
+    },
+    {
+      "label": "fdn_96k_lti",
+      "presetId": "fdn-reverb",
+      "sampleRate": 96000,
+      "durationSec": 3,
+      "systemClass": "LTI",
+      "measurementValidity": "valid",
+      "primaryResponseMethod": "single_pass",
+      "superpositionDifferencePeak": null,
+      "t20SecL": 1.0139,
+      "spectralFftSize": 524288,
+      "spectralTruncated": false,
+      "faultCount": 0
+    },
+    {
+      "label": "fdn_48k_limiter_on_nonlinear",
+      "presetId": "fdn-reverb",
+      "sampleRate": 48000,
+      "durationSec": 2,
+      "systemClass": "NONLINEAR",
+      "measurementValidity": "valid_with_caveats",
+      "primaryResponseMethod": "simultaneous_capture",
+      "superpositionDifferencePeak": 0,
+      "t20SecL": 1.0327,
+      "spectralFftSize": 131072,
+      "spectralTruncated": false,
+      "faultCount": 0
+    },
+    {
+      "label": "shimmer_48k_ltv",
+      "presetId": "shimmer-reverb",
+      "sampleRate": 48000,
+      "durationSec": 3,
+      "systemClass": "LTV",
+      "measurementValidity": "valid_with_caveats",
+      "primaryResponseMethod": "simultaneous_capture",
+      "superpositionDifferencePeak": 0,
+      "t20SecL": 2.5431,
+      "spectralFftSize": 262144,
+      "spectralTruncated": false,
+      "faultCount": 0
+    }
+  ]
+}

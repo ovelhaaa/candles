@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1.3.1",
+  "reportType": "spectral_validation",
+  "generatedAtIso": "2026-12-08T21:45:56.405Z",
+  "lateEchoPast65536Audits": [
+    {
+      "sampleRate": 44100,
+      "signalSamples": 132300,
+      "lateEchoSampleIndex": 80000,
+      "fullModeFftSize": 262144,
+      "fullModeTruncated": false,
+      "fullModeCoverageRatio": 1,
+      "fullModeMaxEchoRippleDb": 13.979,
+      "previewModeFftSize": 65536,
+      "previewModeTruncated": true,
+      "previewModeCoverageRatio": 0.4954
+    },
+    {
+      "sampleRate": 48000,
+      "signalSamples": 144000,
+      "lateEchoSampleIndex": 80000,
+      "fullModeFftSize": 262144,
+      "fullModeTruncated": false,
+      "fullModeCoverageRatio": 1,
+      "fullModeMaxEchoRippleDb": 13.979,
+      "previewModeFftSize": 65536,
+      "previewModeTruncated": true,
+      "previewModeCoverageRatio": 0.4551
+    },
+    {
+      "sampleRate": 96000,
+      "signalSamples": 192000,
+      "lateEchoSampleIndex": 80000,
+      "fullModeFftSize": 262144,
+      "fullModeTruncated": false,
+      "fullModeCoverageRatio": 1,
+      "fullModeMaxEchoRippleDb": 13.979,
+      "previewModeFftSize": 65536,
+      "previewModeTruncated": true,
+      "previewModeCoverageRatio": 0.3413
+    }
+  ],
+  "multichannelStftOutOfPhaseAudit": {
+    "signal": "1 kHz sine with L = -R (48 kHz)",
+    "combinedEnergyMaxDb": 2.384,
+    "midMaxDb": -120,
+    "sideMaxDb": 2.384,
+    "combinedEqualsSideWithin0_1Db": true,
+    "midCancelledBelowMinus100Db": true
+  }
+}

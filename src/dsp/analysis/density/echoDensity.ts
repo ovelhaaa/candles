@@ -33,6 +33,8 @@ export interface EchoDensityOptions {
   maxAnalysisSec?: number; // default 2.0 s (mixing happens in early-to-mid tail)
   mixingThreshold?: number; // default 0.9
   mixingPersistenceMs?: number; // default 20 ms
+  measurementValidity?: import('../types').MeasurementValidity;
+  validityReasons?: string[];
 }
 
 export function analyzeEchoDensity(
@@ -62,6 +64,8 @@ export function analyzeEchoDensity(
       mixingThreshold,
       mixingPersistenceMs,
       gaussianNormalizationConstant: GAUSSIAN_EXCEEDANCE_PROB,
+      measurementValidity: 'invalid',
+      validityReasons: Array.from(new Set([...(options.validityReasons ?? []), 'Signal is silent or too short for echo density estimation.'])),
       timesSec: new Float32Array(0),
       ned: new Float32Array(0),
       peakNed: 0,
@@ -207,11 +211,16 @@ export function analyzeEchoDensity(
     );
   }
 
+  const validityReasons = Array.from(new Set([...(options.validityReasons ?? [])]));
+  const measurementValidity = options.measurementValidity ?? 'valid';
+
   return {
     windowMs,
     mixingThreshold,
     mixingPersistenceMs,
     gaussianNormalizationConstant: GAUSSIAN_EXCEEDANCE_PROB,
+    measurementValidity,
+    validityReasons,
     timesSec,
     ned,
     peakNed,

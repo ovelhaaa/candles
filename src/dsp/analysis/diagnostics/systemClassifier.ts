@@ -1,35 +1,38 @@
 /**
- * Conservative System Linearity & Time-Invariance Classifier — Candles M1.3
+ * Conservative System Linearity & Time-Invariance Classifier — Candles M1.3.1 (M1.3.1-D)
  *
  * Classifies a normalized DSP graph into:
  *   - 'LTI': Linear, Time-Invariant (impulse response & transfer function fully characterize system)
- *   - 'LTV': Linear, Time-Varying (e.g., active LFO modulation, chorus, phaser, tremolo, pitchShift)
- *   - 'NONLINEAR': Contains active nonlinear operators (clamp/waveshaper/compressor, active audioOut
- *                  tanh limiter, audio-rate signal multiplying audio, nonlinear math AST)
- *   - 'UNKNOWN': Custom/complex graph where static analysis cannot certify linearity (e.g., active
- *                math node with non-trivial expression or dynamic CV into filter/gain)
+ *   - 'LTV': Linear, Time-Varying (independent time-varying modulation, e.g., active LFO, chorus, phaser, tremolo, pitchShift)
+ *   - 'NONLINEAR': Active nonlinear operators (clamp, envelope, audioOut tanh limiter, audio-derived
+ *                  modulation into param-<name> or modDelay.in-2, affine constant offsets violating H(0)=0,
+ *                  autonomous LFO summed into audio path, nonlinear math AST)
+ *   - 'UNKNOWN': Graph where static analysis cannot certify linearity (e.g., audioFile autonomous
+ *                source or unprovable math expression / unknown dynamic CV)
  *
- * Crucially respects:
- *   - Active vs bypassed nodes (a bypassed clamp or LFO does NOT poison the classification)
- *   - Connected vs disconnected nodes (only nodes reachable along paths from sources to audioOut)
- *   - Active parameter values (e.g., audioOut.limiter === 0 -> linear; LFO depth === 0 -> static)
- *   - Optional empirical probes (repeatability, homogeneity, additivity, time-shift invariance)
+ * Key M1.3.1-D scientific guarantees:
+ *   1. CV & signal-dependency checks run OUTSIDE `switch (node.type)` on EVERY active node.
+ *   2. Distinguishes independent control (`lfo`, `knob`) vs audio-derived modulation (`audioIn` -> `param-*` / `modDelay.in-2` => NONLINEAR).
+ *   3. Detects affine offsets (`knob` summed into audio path, `math` with constant offset `a + c`) and autonomous sources (`lfo` in audio path, `audioFile`).
+ *   4. Uses AST inspection on `math` expressions (NOT crude regex).
+ *   5. Empirical probes include a zero-input `H(0)=0` probe and can ONLY falsify (downgrade);
+ *      passing finite probes NEVER auto-promotes `UNKNOWN` to `LTI`!
  */
 
-import { DspGraph, DspNode } from '../../contract/types';
+import { DspEdge, DspGraph, DspNode } from '../../contract/types';
+import { compileSafeMathExpression, evaluateSafeMathAst, MathExprNode } from '../../math/safeExpression';
 import { createDspKernelModule } from '../../runtime/reverbKernel.js';
 import { EmpiricalProbeResult, SystemClass, SystemClassification } from '../types';
 
 const { ReverbDspKernel } = createDspKernelModule();
+
+type SignalNature = 'zero' | 'constant' | 'independent_tv' | 'audio_linear' | 'audio_tv' | 'nonlinear' | 'autonomous' | 'unknown';
 
 function getScalar(node: DspNode, key: string, fallback: number): number {
   const p = node.parameters[key];
   return p && p.kind === 'scalar' && Number.isFinite(p.value) ? p.value : fallback;
 }
 
-/**
- * Finds all node IDs that can influence `audioOut` (reverse reachability along graph edges).
- */
 function findAudioOutUpstreamNodes(graph: DspGraph): Set<string> {
   const outNodes = graph.nodes.filter((n) => n.type === 'audioOut');
   const reverseAdj = new Map<string, string[]>();
@@ -56,24 +59,276 @@ function findAudioOutUpstreamNodes(graph: DspGraph): Set<string> {
   return visited;
 }
 
-function classifyMathExpressionConservatively(expr: string): 'linear' | 'nonlinear' | 'unknown' {
-  const cleaned = expr.replace(/\s+/g, '');
-  if (!cleaned) return 'unknown';
-  // Pure linear combinations like a+b, 0.5*a+0.5*b, a-b are linear
-  if (/^[0-9.*+\-()abcd]+$/i.test(cleaned)) {
-    // Reject variable*variable products like a*b or a*a
-    if (/[abcd]\*[abcd]/i.test(cleaned)) return 'nonlinear';
-    return 'linear';
+/**
+ * Forward reachability from `audioIn`: determines which nodes carry a signal that depends
+ * (directly or indirectly) on the external audio input.
+ */
+function findAudioInputDerivedNodes(graph: DspGraph): Set<string> {
+  const forwardAdj = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    const list = forwardAdj.get(e.sourceNodeId) ?? [];
+    list.push(e.targetNodeId);
+    forwardAdj.set(e.sourceNodeId, list);
   }
-  if (/(tanh|sin|cos|pow|abs|clamp|sqrt|exp|log|sign)/i.test(cleaned)) {
-    return 'nonlinear';
+
+  const visited = new Set<string>();
+  const queue: string[] = graph.nodes.filter((n) => n.type === 'audioIn').map((n) => n.id);
+  for (const id of queue) visited.add(id);
+
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    const nexts = forwardAdj.get(curr) ?? [];
+    for (const nxt of nexts) {
+      if (!visited.has(nxt)) {
+        visited.add(nxt);
+        queue.push(nxt);
+      }
+    }
   }
-  return 'unknown';
+  return visited;
+}
+
+/**
+ * Forward reachability from active time-varying sources (`lfo` with rate!=0 & depth!=0,
+ * active `chorus`/`phaser`/`tremolo`/`pitchShift`).
+ */
+function findTimeVaryingDerivedNodes(graph: DspGraph, nodeMap: Map<string, DspNode>): Set<string> {
+  const forwardAdj = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    const list = forwardAdj.get(e.sourceNodeId) ?? [];
+    list.push(e.targetNodeId);
+    forwardAdj.set(e.sourceNodeId, list);
+  }
+
+  const seeds: string[] = [];
+  for (const n of graph.nodes) {
+    if (n.bypassed) continue;
+    if (n.type === 'lfo') {
+      const rate = getScalar(n, 'rate', 1);
+      const depth = getScalar(n, 'depth', 1);
+      if (Math.abs(rate) > 0 && Math.abs(depth) > 0) seeds.push(n.id);
+    } else if (n.type === 'chorus') {
+      if (Math.abs(getScalar(n, 'depth', 3)) > 0 && Math.abs(getScalar(n, 'mix', 0.5)) > 0) seeds.push(n.id);
+    } else if (n.type === 'phaser') {
+      if (Math.abs(getScalar(n, 'depth', 0.8)) > 0 && Math.abs(getScalar(n, 'mix', 0.5)) > 0) seeds.push(n.id);
+    } else if (n.type === 'tremolo') {
+      if (Math.abs(getScalar(n, 'depth', 0.8)) > 0) seeds.push(n.id);
+    } else if (n.type === 'pitchShift') {
+      if (Math.abs(getScalar(n, 'mix', 1)) > 0 && Math.abs(getScalar(n, 'semitones', 12)) > 0) seeds.push(n.id);
+    }
+  }
+
+  const visited = new Set<string>(seeds);
+  const queue = [...seeds];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    const nexts = forwardAdj.get(curr) ?? [];
+    for (const nxt of nexts) {
+      const targetNode = nodeMap.get(nxt);
+      if (targetNode && !visited.has(nxt)) {
+        visited.add(nxt);
+        queue.push(nxt);
+      }
+    }
+  }
+  return visited;
+}
+
+function isAudioSignalPort(nodeType: DspNode['type'], portId: string): boolean {
+  if (portId.startsWith('param-')) return false;
+  if (nodeType === 'modDelay' && portId === 'in-2') return false;
+  return true;
+}
+
+function isModulationControlPort(nodeType: DspNode['type'], portId: string): boolean {
+  if (portId.startsWith('param-')) return true;
+  if (nodeType === 'modDelay' && portId === 'in-2') return true;
+  return false;
+}
+
+interface MathAstClassification {
+  kind: 'linear' | 'ltv' | 'affine' | 'nonlinear' | 'unknown';
+  detail: string;
+}
+
+/**
+ * Classifies a `math` node expression AST given the nature of each of its 4 inputs (a, b, c, d).
+ */
+function classifyMathAstConservatively(
+  rawExpr: string,
+  inputKinds: [SignalNature, SignalNature, SignalNature, SignalNature],
+): MathAstClassification {
+  const compiled = compileSafeMathExpression(rawExpr);
+  if (compiled.ok === false) {
+    return { kind: 'unknown', detail: `unparseable expression (${compiled.error})` };
+  }
+  const ast = compiled.ast;
+
+  // Check zero-input value when all audio inputs are 0 and constant inputs take sample values
+  const zeroEval = evaluateSafeMathAst(ast, 0, 0, 0, 0);
+  const hasAnyConstantInput = inputKinds.some((k) => k === 'constant');
+  const hasAnyTvInput = inputKinds.some((k) => k === 'independent_tv' || k === 'audio_tv');
+
+  // Inspect AST symbolically: track each subexpression as { isConstant, isLinearInAudio, isTv, isNonlinear, isUnknown, hasConstOffset }
+  interface ExprTrait {
+    dependsOnAudio: boolean;
+    dependsOnTv: boolean;
+    isAffineConst: boolean; // non-zero constant term independent of audio
+    isNonlinear: boolean;
+    isUnknown: boolean;
+  }
+
+  const visit = (node: MathExprNode): ExprTrait => {
+    if (node.type === 'num') {
+      return {
+        dependsOnAudio: false,
+        dependsOnTv: false,
+        isAffineConst: Math.abs(node.value) > 1e-12,
+        isNonlinear: false,
+        isUnknown: false,
+      };
+    }
+    if (node.type === 'var') {
+      const k = inputKinds[node.index];
+      if (k === 'zero') {
+        return { dependsOnAudio: false, dependsOnTv: false, isAffineConst: false, isNonlinear: false, isUnknown: false };
+      }
+      if (k === 'constant') {
+        return { dependsOnAudio: false, dependsOnTv: false, isAffineConst: true, isNonlinear: false, isUnknown: false };
+      }
+      if (k === 'independent_tv') {
+        return { dependsOnAudio: false, dependsOnTv: true, isAffineConst: false, isNonlinear: false, isUnknown: false };
+      }
+      if (k === 'audio_linear') {
+        return { dependsOnAudio: true, dependsOnTv: false, isAffineConst: false, isNonlinear: false, isUnknown: false };
+      }
+      if (k === 'audio_tv') {
+        return { dependsOnAudio: true, dependsOnTv: true, isAffineConst: false, isNonlinear: false, isUnknown: false };
+      }
+      if (k === 'nonlinear' || k === 'autonomous') {
+        return { dependsOnAudio: true, dependsOnTv: false, isAffineConst: false, isNonlinear: true, isUnknown: false };
+      }
+      return { dependsOnAudio: false, dependsOnTv: false, isAffineConst: false, isNonlinear: false, isUnknown: true };
+    }
+    if (node.type === 'unary') {
+      const a = visit(node.arg);
+      if (node.op === '!') {
+        if (a.dependsOnAudio) {
+          return { dependsOnAudio: true, dependsOnTv: a.dependsOnTv, isAffineConst: false, isNonlinear: true, isUnknown: false };
+        }
+        return { dependsOnAudio: false, dependsOnTv: a.dependsOnTv, isAffineConst: true, isNonlinear: false, isUnknown: a.isUnknown };
+      }
+      return a;
+    }
+    if (node.type === 'binary') {
+      const l = visit(node.left);
+      const r = visit(node.right);
+      const isNonlinear = l.isNonlinear || r.isNonlinear;
+      const isUnknown = l.isUnknown || r.isUnknown;
+      const dependsOnAudio = l.dependsOnAudio || r.dependsOnAudio;
+      const dependsOnTv = l.dependsOnTv || r.dependsOnTv;
+
+      if (node.op === '+' || node.op === '-') {
+        return {
+          dependsOnAudio,
+          dependsOnTv,
+          isAffineConst: l.isAffineConst || r.isAffineConst,
+          isNonlinear,
+          isUnknown,
+        };
+      }
+      if (node.op === '*') {
+        // Product of two audio-dependent expressions -> nonlinear (e.g., a*b, a*a)!
+        if (l.dependsOnAudio && r.dependsOnAudio) {
+          return { dependsOnAudio: true, dependsOnTv, isAffineConst: false, isNonlinear: true, isUnknown };
+        }
+        // Audio * constant or Audio * independent_tv -> linear (or LTV if tv)
+        return {
+          dependsOnAudio,
+          dependsOnTv,
+          isAffineConst: !dependsOnAudio && !dependsOnTv && (l.isAffineConst && r.isAffineConst),
+          isNonlinear,
+          isUnknown,
+        };
+      }
+      if (node.op === '/') {
+        // Dividing BY an audio-dependent signal is nonlinear; dividing by constant is linear
+        if (r.dependsOnAudio) {
+          return { dependsOnAudio: true, dependsOnTv, isAffineConst: false, isNonlinear: true, isUnknown };
+        }
+        return {
+          dependsOnAudio: l.dependsOnAudio,
+          dependsOnTv,
+          isAffineConst: !l.dependsOnAudio && l.isAffineConst,
+          isNonlinear,
+          isUnknown: isUnknown || r.dependsOnTv, // time-varying denominator could cross zero
+        };
+      }
+      // ^, %, comparisons are nonlinear whenever applied to audio
+      if (dependsOnAudio) {
+        return { dependsOnAudio: true, dependsOnTv, isAffineConst: false, isNonlinear: true, isUnknown };
+      }
+      return { dependsOnAudio: false, dependsOnTv, isAffineConst: true, isNonlinear: isNonlinear, isUnknown };
+    }
+    if (node.type === 'ternary') {
+      const c = visit(node.cond);
+      const t = visit(node.thenExpr);
+      const e = visit(node.elseExpr);
+      if (c.dependsOnAudio) {
+        return { dependsOnAudio: true, dependsOnTv: c.dependsOnTv || t.dependsOnTv || e.dependsOnTv, isAffineConst: false, isNonlinear: true, isUnknown: false };
+      }
+      return {
+        dependsOnAudio: t.dependsOnAudio || e.dependsOnAudio,
+        dependsOnTv: c.dependsOnTv || t.dependsOnTv || e.dependsOnTv,
+        isAffineConst: t.isAffineConst || e.isAffineConst,
+        isNonlinear: t.isNonlinear || e.isNonlinear,
+        isUnknown: true,
+      };
+    }
+    if (node.type === 'call') {
+      const argTraits = node.args.map(visit);
+      const anyAudio = argTraits.some((a) => a.dependsOnAudio);
+      const anyTv = argTraits.some((a) => a.dependsOnTv);
+      if (anyAudio) {
+        return { dependsOnAudio: true, dependsOnTv: anyTv, isAffineConst: false, isNonlinear: true, isUnknown: false };
+      }
+      return { dependsOnAudio: false, dependsOnTv: anyTv, isAffineConst: true, isNonlinear: false, isUnknown: false };
+    }
+    return { dependsOnAudio: false, dependsOnTv: false, isAffineConst: false, isNonlinear: false, isUnknown: true };
+  };
+
+  const root = visit(ast);
+  if (root.isNonlinear) {
+    return { kind: 'nonlinear', detail: `nonlinear operation on audio signal in "${rawExpr}"` };
+  }
+  if (Math.abs(zeroEval) > 1e-12 || (root.isAffineConst && !hasAnyConstantInput)) {
+    return { kind: 'affine', detail: `affine constant offset (f(0)=${zeroEval.toFixed(4)}) in "${rawExpr}" violates H(0)=0` };
+  }
+  if (root.isAffineConst && hasAnyConstantInput) {
+    return { kind: 'affine', detail: `affine constant input offset in "${rawExpr}" violates H(0)=0` };
+  }
+  if (root.isUnknown) {
+    return { kind: 'unknown', detail: `expression "${rawExpr}" cannot be statically proven LTI` };
+  }
+  if (root.dependsOnTv || hasAnyTvInput) {
+    // If an independent TV signal is added directly to audio (autonomous) vs multiplying audio (LTV)
+    if (!root.dependsOnAudio && root.dependsOnTv) {
+      return { kind: 'nonlinear', detail: `autonomous time-varying source in "${rawExpr}" violates H(0)=0` };
+    }
+    return { kind: 'ltv', detail: `linear time-varying modulation in "${rawExpr}"` };
+  }
+  return { kind: 'linear', detail: `pure linear combination in "${rawExpr}"` };
 }
 
 export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
   const upstream = findAudioOutUpstreamNodes(graph);
-  const incomingByNode = new Map<string, typeof graph.edges>();
+  const nodeMap = new Map<string, DspNode>();
+  for (const n of graph.nodes) nodeMap.set(n.id, n);
+
+  const audioDerived = findAudioInputDerivedNodes(graph);
+  const tvDerived = findTimeVaryingDerivedNodes(graph, nodeMap);
+
+  const incomingByNode = new Map<string, DspEdge[]>();
   for (const e of graph.edges) {
     const list = incomingByNode.get(e.targetNodeId) ?? [];
     list.push(e);
@@ -82,10 +337,39 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
 
   const activeNonLinearNodes: string[] = [];
   const activeTimeVaryingNodes: string[] = [];
+  const activeAffineNodes: string[] = [];
+  const activeAutonomousNodes: string[] = [];
+  const audioDerivedCvNodes: string[] = [];
   const unknownNodes: string[] = [];
   const bypassedOrDisconnectedIgnored: string[] = [];
   const reasons: string[] = [];
   let limiterEffectiveActive = false;
+
+  const classifySourceNature = (src: DspNode): SignalNature => {
+    if (src.bypassed) {
+      return audioDerived.has(src.id) ? 'audio_linear' : 'zero';
+    }
+    if (src.type === 'knob') {
+      const val = getScalar(src, 'value', 0);
+      return Math.abs(val) > 1e-12 ? 'constant' : 'zero';
+    }
+    if (src.type === 'lfo') {
+      const rate = getScalar(src, 'rate', 1);
+      const depth = getScalar(src, 'depth', 1);
+      if (Math.abs(rate) === 0 || Math.abs(depth) === 0) {
+        return 'zero';
+      }
+      return 'independent_tv';
+    }
+    if (src.type === 'audioFile') return 'autonomous';
+    if (src.type === 'envelope') return audioDerived.has(src.id) ? 'nonlinear' : 'zero';
+    if (src.type === 'clamp') return audioDerived.has(src.id) ? 'nonlinear' : 'zero';
+    if (audioDerived.has(src.id)) {
+      return tvDerived.has(src.id) ? 'audio_tv' : 'audio_linear';
+    }
+    if (tvDerived.has(src.id)) return 'independent_tv';
+    return 'unknown';
+  };
 
   for (const node of graph.nodes) {
     const isConnectedToOut = upstream.has(node.id);
@@ -98,7 +382,9 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         node.type === 'tremolo' ||
         node.type === 'pitchShift' ||
         node.type === 'envelope' ||
-        node.type === 'math'
+        node.type === 'math' ||
+        node.type === 'audioFile' ||
+        node.type === 'knob'
       ) {
         bypassedOrDisconnectedIgnored.push(
           `${node.id} (${node.type}: ${node.bypassed ? 'bypassed' : 'disconnected from audioOut'})`,
@@ -108,8 +394,79 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
     }
 
     const incoming = incomingByNode.get(node.id) ?? [];
-    const hasModPort = incoming.some((e) => e.targetPortId === 'in-2' || e.targetPortId.startsWith('param-'));
 
+    // ------------------------------------------------------------------
+    // 1. UNIVERSAL CV & AUDIO-PATH DEPENDENCY CHECK (OUTSIDE switch!)
+    //    Applies to EVERY active node type (including audioOut, clamp,
+    //    lfo, chorus, phaser, tremolo, pitchShift, modDelay, math, etc.)
+    // ------------------------------------------------------------------
+    for (const edge of incoming) {
+      const src = nodeMap.get(edge.sourceNodeId);
+      if (!src) continue;
+      const srcNature = classifySourceNature(src);
+
+      if (isModulationControlPort(node.type, edge.targetPortId)) {
+        // Modulation/parameter CV port (param-* or modDelay.in-2)
+        if (srcNature === 'zero' || srcNature === 'constant') {
+          // Static scalar CV (e.g. knob -> param-*) shifts parameter statically -> still LTI
+          continue;
+        }
+        if (
+          audioDerived.has(src.id) ||
+          srcNature === 'audio_linear' ||
+          srcNature === 'audio_tv' ||
+          srcNature === 'nonlinear'
+        ) {
+          const entry = `${node.id}.${edge.targetPortId} <- ${src.id} (${src.type})`;
+          audioDerivedCvNodes.push(entry);
+          activeNonLinearNodes.push(`${node.id} (audio-derived modulation on ${edge.targetPortId} from ${src.id})`);
+          reasons.push(
+            `Node '${node.id}' port '${edge.targetPortId}' is modulated by audio-derived signal from '${src.id}' (${src.type}), creating signal-dependent nonlinearity (NONLINEAR).`,
+          );
+        } else if (srcNature === 'independent_tv') {
+          activeTimeVaryingNodes.push(`${node.id} (independent TV modulation on ${edge.targetPortId} from ${src.id})`);
+          reasons.push(
+            `Node '${node.id}' port '${edge.targetPortId}' receives independent time-varying modulation from '${src.id}' (LTV).`,
+          );
+        } else if (srcNature === 'autonomous') {
+          activeAutonomousNodes.push(`${src.id} (autonomous CV into ${node.id}.${edge.targetPortId})`);
+          unknownNodes.push(`${node.id} (autonomous CV from ${src.id})`);
+          reasons.push(
+            `Node '${node.id}' port '${edge.targetPortId}' receives autonomous external signal from '${src.id}' (UNKNOWN).`,
+          );
+        } else {
+          unknownNodes.push(`${node.id} (unclassified CV on ${edge.targetPortId} from ${src.id}:${src.type})`);
+          reasons.push(
+            `Node '${node.id}' port '${edge.targetPortId}' receives dynamic CV from '${src.id}' (${src.type}); cannot certify LTI (UNKNOWN).`,
+          );
+        }
+      } else if (isAudioSignalPort(node.type, edge.targetPortId) && node.type !== 'math') {
+        // Direct audio-path injection of non-zero constant (knob) or autonomous LFO violates H(0) = 0!
+        if (src.type === 'knob' && !src.bypassed) {
+          const val = getScalar(src, 'value', 0);
+          if (Math.abs(val) > 1e-12) {
+            activeAffineNodes.push(`${src.id} (knob=${val} -> ${node.id}.${edge.targetPortId})`);
+            activeNonLinearNodes.push(`${src.id} (affine DC offset into audio path)`);
+            reasons.push(
+              `Active knob '${src.id}' (value=${val}) is summed into audio port '${node.id}.${edge.targetPortId}', producing an affine offset that violates H(0)=0 (NONLINEAR).`,
+            );
+          }
+        } else if (src.type === 'lfo' && !src.bypassed) {
+          const depth = getScalar(src, 'depth', 1);
+          if (Math.abs(depth) > 0) {
+            activeAutonomousNodes.push(`${src.id} (lfo injected into audio port ${node.id}.${edge.targetPortId})`);
+            activeNonLinearNodes.push(`${src.id} (autonomous LFO oscillator in audio path)`);
+            reasons.push(
+              `Active LFO '${src.id}' is routed directly into audio port '${node.id}.${edge.targetPortId}', acting as an autonomous source that violates H(0)=0 (NONLINEAR).`,
+            );
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 2. NODE-INTRINSIC OPERATOR CLASSIFICATION
+    // ------------------------------------------------------------------
     switch (node.type) {
       case 'audioOut': {
         const limiter = getScalar(node, 'limiter', 1);
@@ -118,6 +475,14 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
           activeNonLinearNodes.push(`${node.id} (audioOut tanh limiter ON)`);
           reasons.push(`Active output tanh limiter on '${node.id}' makes the transfer amplitude-dependent (NONLINEAR).`);
         }
+        break;
+      }
+      case 'audioFile': {
+        activeAutonomousNodes.push(`${node.id} (audioFile external playback source)`);
+        unknownNodes.push(`${node.id} (audioFile autonomous source)`);
+        reasons.push(
+          `Active audioFile node '${node.id}' is an autonomous external source whose output is independent of audioIn (cannot certify LTI; UNKNOWN).`,
+        );
         break;
       }
       case 'clamp': {
@@ -134,6 +499,9 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'lfo': {
+        // LFO itself is a time-varying source; if it only feeds a param-* port with non-zero rate/depth,
+        // the target node's universal CV check already records LTV (or autonomous if routed to audio).
+        // Record here too when rate > 0 && depth > 0 so direct LFO-to-param is clearly attributed.
         const rate = getScalar(node, 'rate', 1);
         const depth = getScalar(node, 'depth', 1);
         if (Math.abs(rate) > 0 && Math.abs(depth) > 0) {
@@ -171,50 +539,84 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
       case 'pitchShift': {
         const mix = getScalar(node, 'mix', 1);
         const semi = getScalar(node, 'semitones', 12);
+        // Unison (semitones === 0) or dry (mix === 0) without CV modulation is LTI!
         if (Math.abs(mix) > 0 && Math.abs(semi) > 0) {
           activeTimeVaryingNodes.push(`${node.id} (pitchShift ${semi} st)`);
           reasons.push(`Active '${node.id}' (pitchShift) uses time-varying dual read-head resampling (LTV).`);
         }
         break;
       }
-      case 'modDelay': {
-        if (hasModPort) {
-          activeTimeVaryingNodes.push(`${node.id} (modDelay with active modulation)`);
-          reasons.push(`Active '${node.id}' receives dynamic delay modulation (LTV).`);
-        }
-        break;
-      }
       case 'math': {
-        const p = node.parameters.expr;
-        const expr = p && p.kind === 'expression' ? p.value : '';
-        const kind = classifyMathExpressionConservatively(expr);
-        if (kind === 'nonlinear') {
-          activeNonLinearNodes.push(`${node.id} (math: ${expr})`);
-          reasons.push(`Active math node '${node.id}' uses nonlinear expression "${expr}" (NONLINEAR).`);
-        } else if (kind === 'unknown') {
-          unknownNodes.push(`${node.id} (math: ${expr})`);
-          reasons.push(`Active math node '${node.id}' cannot be statically proven LTI ("${expr}").`);
-        }
-        break;
-      }
-      default: {
-        // Check CV modulation on non-LFO nodes (e.g., envelope driving filter/gain -> nonlinear)
-        const cvEdges = incoming.filter((e) => e.targetPortId.startsWith('param-'));
-        if (cvEdges.length > 0) {
-          const sources = cvEdges.map((e) => graph.nodes.find((n) => n.id === e.sourceNodeId)).filter(Boolean) as DspNode[];
-          for (const src of sources) {
-            if (src.type === 'knob') continue; // static scalar CV is still LTI
-            if (src.type === 'lfo') {
-              activeTimeVaryingNodes.push(`${node.id} (CV from ${src.id})`);
-              reasons.push(`Node '${node.id}' receives LFO CV modulation from '${src.id}' (LTV).`);
-            } else {
-              unknownNodes.push(`${node.id} (dynamic CV from ${src.id}:${src.type})`);
-              reasons.push(`Node '${node.id}' receives dynamic CV from '${src.id}' (${src.type}); cannot certify LTI.`);
-            }
+        const p = node.parameters.expression ?? node.parameters.expr;
+        const expr = p && p.kind === 'expression' ? p.value : 'a + b';
+        const portNames = ['in-1', 'in-2', 'in-3', 'in-4'] as const;
+        const inputKinds: [SignalNature, SignalNature, SignalNature, SignalNature] = ['zero', 'zero', 'zero', 'zero'];
+        for (let idx = 0; idx < 4; idx++) {
+          const portEdges = incoming.filter((e) => e.targetPortId === portNames[idx]);
+          if (portEdges.length === 0) {
+            inputKinds[idx] = 'zero';
+            continue;
           }
+          // Combine natures conservatively if multiple edges sum into one math input
+          let combined: SignalNature = 'zero';
+          for (const pe of portEdges) {
+            const src = nodeMap.get(pe.sourceNodeId);
+            if (!src) continue;
+            const nat = classifySourceNature(src);
+            if (nat === 'nonlinear' || nat === 'autonomous') combined = nat;
+            else if (nat === 'unknown' && combined !== 'nonlinear') combined = 'unknown';
+            else if (nat === 'audio_tv' && combined !== 'nonlinear' && combined !== 'unknown') combined = 'audio_tv';
+            else if (nat === 'audio_linear' && (combined === 'zero' || combined === 'constant')) combined = 'audio_linear';
+            else if (nat === 'independent_tv' && combined === 'zero') combined = 'independent_tv';
+            else if (nat === 'constant' && combined === 'zero') combined = 'constant';
+          }
+          inputKinds[idx] = combined;
+        }
+
+        const res = classifyMathAstConservatively(expr, inputKinds);
+        if (res.kind === 'nonlinear') {
+          activeNonLinearNodes.push(`${node.id} (math: ${expr})`);
+          reasons.push(`Active math node '${node.id}': ${res.detail} (NONLINEAR).`);
+        } else if (res.kind === 'affine') {
+          activeAffineNodes.push(`${node.id} (math affine: ${expr})`);
+          activeNonLinearNodes.push(`${node.id} (math affine offset: ${expr})`);
+          reasons.push(`Active math node '${node.id}': ${res.detail} (NONLINEAR / affine).`);
+        } else if (res.kind === 'ltv') {
+          activeTimeVaryingNodes.push(`${node.id} (math LTV: ${expr})`);
+          reasons.push(`Active math node '${node.id}': ${res.detail} (LTV).`);
+        } else if (res.kind === 'unknown') {
+          unknownNodes.push(`${node.id} (math: ${expr})`);
+          reasons.push(`Active math node '${node.id}': ${res.detail} (UNKNOWN).`);
         }
         break;
       }
+      case 'audioIn':
+      case 'delay':
+      case 'modDelay':
+      case 'allpass':
+      case 'comb':
+      case 'lpf':
+      case 'hpf':
+      case 'damping':
+      case 'biquad':
+      case 'mixer':
+      case 'panner':
+      case 'stereoWidth':
+      case 'multitap':
+      case 'fdn4':
+      case 'fdn8':
+      case 'knob':
+      case 'oscilloscope':
+      case 'spectrum':
+      case 'latency':
+        // Known static linear operators (universal CV & audio-path checks above already handle modulation/DC injection)
+        break;
+      default:
+        unknownNodes.push(`${node.id} (unrecognized node type '${String(node.type)}')`);
+        reasons.push(
+          `Active node '${node.id}' has unrecognized type '${String(node.type)}'; linearity and time-invariance cannot be certified (UNKNOWN).`,
+        );
+        break;
     }
   }
 
@@ -227,13 +629,18 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
     staticClassification = 'LTV';
   } else {
     staticClassification = 'LTI';
-    reasons.push('All active nodes on paths to audioOut are static linear operators (LTI).');
+    reasons.push('All active nodes on paths to audioOut are static linear homogeneous operators (LTI).');
   }
+
+  const hasAffineOffset = activeAffineNodes.length > 0;
+  const hasAutonomousSources = activeAutonomousNodes.length > 0;
 
   const interpretationWarnings: string[] = [];
   if (staticClassification === 'NONLINEAR') {
     interpretationWarnings.push(
-      'System is NONLINEAR: impulse response and frequency spectrum depend on excitation amplitude and waveform. Test at multiple amplitudes and interpret decay/spectrum as excitation-specific.',
+      hasAffineOffset
+        ? 'System has an affine constant offset or autonomous source violating H(0)=0 (NONLINEAR): superposition and amplitude scaling do not hold.'
+        : 'System is NONLINEAR: impulse response and frequency spectrum depend on excitation amplitude and waveform. Test at multiple amplitudes and interpret decay/spectrum as excitation-specific.',
     );
   } else if (staticClassification === 'LTV') {
     interpretationWarnings.push(
@@ -241,30 +648,45 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
     );
   } else if (staticClassification === 'UNKNOWN') {
     interpretationWarnings.push(
-      'System linearity/time-invariance could not be statically certified; enable empirical probes to inspect homogeneity and time-invariance.',
+      'System linearity/time-invariance could not be statically certified (UNKNOWN). Empirical probes can falsify LTI/LTV, but finite probes never prove universal LTI.',
     );
   }
 
   return {
     classification: staticClassification,
     staticClassification,
-    isLinear: staticClassification === 'LTI' || staticClassification === 'LTV' ? true : staticClassification === 'NONLINEAR' ? false : null,
+    isLinear:
+      staticClassification === 'LTI' || staticClassification === 'LTV'
+        ? true
+        : staticClassification === 'NONLINEAR'
+          ? false
+          : null,
     isTimeInvariant: staticClassification === 'LTI' ? true : staticClassification === 'LTV' ? false : null,
-    reasons,
-    activeNonLinearNodes,
-    activeTimeVaryingNodes,
-    bypassedOrDisconnectedIgnored,
+    hasAffineOffset,
+    hasAutonomousSources,
+    reasons: Array.from(new Set(reasons)),
+    activeNonLinearNodes: Array.from(new Set(activeNonLinearNodes)),
+    activeTimeVaryingNodes: Array.from(new Set(activeTimeVaryingNodes)),
+    activeAffineNodes: Array.from(new Set(activeAffineNodes)),
+    activeAutonomousNodes: Array.from(new Set(activeAutonomousNodes)),
+    audioDerivedCvNodes: Array.from(new Set(audioDerivedCvNodes)),
+    unknownNodes: Array.from(new Set(unknownNodes)),
+    bypassedOrDisconnectedIgnored: Array.from(new Set(bypassedOrDisconnectedIgnored)),
     limiterEffectiveActive,
     interpretationWarnings,
   };
 }
 
 /**
- * Runs optional lightweight empirical probes directly on the normalized DspGraph:
+ * Runs empirical falsification probes directly on the normalized DspGraph:
+ *   - Zero-input probe: H(0) == 0 (catches affine offsets and autonomous oscillators!)
  *   - Repeatability: two fresh renders produce identical output
  *   - Homogeneity: f(0.25 * x) vs 0.25 * f(x)
  *   - Additivity: f(x1 + x2) vs f(x1) + f(x2)
  *   - Time-shift invariance: f(shift(x, k)) vs shift(f(x), k)
+ *
+ * IMPORTANT: Finite empirical probes can FALSIFY LTI/LTV, but passing them
+ * does NOT constitute a mathematical proof of universal LTI.
  */
 export function runEmpiricalSystemProbes(
   graph: DspGraph,
@@ -292,7 +714,7 @@ export function runEmpiricalSystemProbes(
     return { outL, outR };
   };
 
-  // Stimulus x1: impulse at 0, x2: impulse at 37 samples
+  const zeros = new Float32Array(n);
   const x1 = new Float32Array(n);
   const x2 = new Float32Array(n);
   const xSum = new Float32Array(n);
@@ -307,6 +729,7 @@ export function runEmpiricalSystemProbes(
   xSum[37] = 0.5;
   if (shiftSamples < n) xShifted[shiftSamples] = 0.8;
 
+  const rZero = runSignal(zeros, zeros);
   const r1a = runSignal(x1, x1);
   const r1b = runSignal(x1, x1);
   const rScaled = runSignal(xScaled, xScaled);
@@ -314,6 +737,7 @@ export function runEmpiricalSystemProbes(
   const rSum = runSignal(xSum, xSum);
   const rShift = runSignal(xShifted, xShifted);
 
+  let zeroInputMaxAbs = 0;
   let repMaxDiff = 0;
   let refPeak = 1e-12;
   let homErr = 0;
@@ -321,6 +745,9 @@ export function runEmpiricalSystemProbes(
   let shiftErr = 0;
 
   for (let i = 0; i < n; i++) {
+    const zAbs = Math.max(Math.abs(rZero.outL[i]), Math.abs(rZero.outR[i]));
+    if (zAbs > zeroInputMaxAbs) zeroInputMaxAbs = zAbs;
+
     const peakHere = Math.max(Math.abs(r1a.outL[i]), Math.abs(r1a.outR[i]));
     if (peakHere > refPeak) refPeak = peakHere;
 
@@ -353,27 +780,40 @@ export function runEmpiricalSystemProbes(
   const shiftRel = shiftErr / refPeak;
 
   const isDeterministic = repMaxDiff <= 1e-7;
+  const zeroInputPassed = zeroInputMaxAbs <= 1e-6;
   const homogeneityPassed = homRel <= 1e-4;
   const additivityPassed = addRel <= 1e-4;
   const timeShiftPassed = shiftRel <= 1e-4;
 
+  const falsifiedLinearity = !zeroInputPassed || !homogeneityPassed || !additivityPassed;
+  const falsifiedTimeInvariance = !timeShiftPassed;
+  const falsifiedLti = falsifiedLinearity || falsifiedTimeInvariance;
+
   let inferredClass: SystemClass;
-  if (!homogeneityPassed || !additivityPassed) {
+  if (falsifiedLinearity) {
     inferredClass = 'NONLINEAR';
-  } else if (!timeShiftPassed) {
+  } else if (falsifiedTimeInvariance) {
     inferredClass = 'LTV';
   } else {
     inferredClass = 'LTI';
   }
 
   const notes: string[] = [
-    `Empirical probe (${probeDurationSec}s @ ${sampleRate}Hz): repeatability=${repMaxDiff.toExponential(2)}, homogeneityRel=${homRel.toExponential(2)}, additivityRel=${addRel.toExponential(2)}, timeShiftRel=${shiftRel.toExponential(2)}.`,
+    `Empirical falsification probes (${probeDurationSec}s @ ${sampleRate}Hz): H(0)max=${zeroInputMaxAbs.toExponential(2)}, repeatability=${repMaxDiff.toExponential(2)}, homogeneityRel=${homRel.toExponential(2)}, additivityRel=${addRel.toExponential(2)}, timeShiftRel=${shiftRel.toExponential(2)}.`,
   ];
+  if (!zeroInputPassed) {
+    notes.push('Zero-input probe failed (H(0) != 0): indicates affine constant offset or autonomous internal source.');
+  }
+  if (!falsifiedLti) {
+    notes.push('No LTI counterexample found in finite probe window (note: empirical probes falsify, they do not prove universal LTI).');
+  }
 
   return {
     ran: true,
     repeatabilityMaxDiff: repMaxDiff,
     isDeterministic,
+    zeroInputMaxAbs,
+    zeroInputPassed,
     homogeneityMaxRelError: homRel,
     homogeneityPassed,
     additivityMaxRelError: addRel,
@@ -382,6 +822,9 @@ export function runEmpiricalSystemProbes(
     timeShiftMaxRelError: shiftRel,
     timeShiftPassed,
     inferredClass,
+    falsifiedLti,
+    falsifiedLinearity,
+    falsifiedTimeInvariance,
     notes,
   };
 }
@@ -395,26 +838,32 @@ export function classifyDspSystem(
   if (!runEmpiricalProbes) return base;
 
   const probes = runEmpiricalSystemProbes(graph, sampleRate);
-  // Conservative merge: empirical detection of nonlinearity or LTV overrides optimistic static classification
+  const warnings = [...base.interpretationWarnings];
+
+  // CONSERVATIVE MERGE (M1.3.1-D):
+  // Empirical probes may ONLY falsify/downgrade (LTI -> LTV/NONLINEAR, LTV -> NONLINEAR, UNKNOWN -> LTV/NONLINEAR).
+  // NEVER auto-promote UNKNOWN -> LTI simply because finite probes found no counterexample!
   let merged: SystemClass = base.staticClassification;
-  if (probes.inferredClass === 'NONLINEAR') {
+  if (probes.falsifiedLinearity) {
     merged = 'NONLINEAR';
-  } else if (probes.inferredClass === 'LTV' && merged === 'LTI') {
+  } else if (probes.falsifiedTimeInvariance && (merged === 'LTI' || merged === 'UNKNOWN')) {
     merged = 'LTV';
-  } else if (merged === 'UNKNOWN') {
-    merged = probes.inferredClass;
   }
 
-  const warnings = [...base.interpretationWarnings];
   if (merged !== base.staticClassification) {
     warnings.push(
-      `Empirical probes refined classification from ${base.staticClassification} to ${merged}.`,
+      `Empirical falsification probes refined classification from ${base.staticClassification} to ${merged}.`,
+    );
+  } else if (base.staticClassification === 'UNKNOWN' && !probes.falsifiedLti) {
+    warnings.push(
+      'Empirical probes did not detect nonlinearity or time-variance on tested stimuli, but classification remains UNKNOWN because finite probes cannot prove universal LTI.',
     );
   }
 
   return {
     ...base,
     classification: merged,
+    hasAffineOffset: base.hasAffineOffset || !probes.zeroInputPassed,
     isLinear: merged === 'LTI' || merged === 'LTV' ? true : merged === 'NONLINEAR' ? false : null,
     isTimeInvariant: merged === 'LTI' ? true : merged === 'LTV' ? false : null,
     interpretationWarnings: warnings,

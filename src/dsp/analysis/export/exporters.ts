@@ -1,8 +1,9 @@
 /**
- * Acoustic Data & Impulse Response Exporters — Candles M1.3
+ * Acoustic Data & Impulse Response Exporters — Candles M1.3.1
  *
  * Supports:
- *   - JSON export (full structured metadata, provenance, metrics, curves)
+ *   - JSON export (full structured metadata, provenance, measurementValidity, spectral coverage,
+ *     decay origin, render pass summaries, adaptive diagnostics, metrics, and curves)
  *   - CSV export (EDC, octave bands, echo density NED, stereo correlation, magnitude spectrum)
  *   - WAV export:
  *       - IEEE Float32 (formatCode = 3, 32-bit float) — DEFAULT, lossless headroom (> 1.0 preserved)
@@ -29,15 +30,37 @@ export interface WavExportOutput {
 }
 
 export function exportAnalysisJson(result: AnalysisResult): string {
-  const snapshot = createAnalysisSnapshot(result);
+  const snapshot = createAnalysisSnapshot(result, undefined, { kind: 'reproducible' });
   const payload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportType: 'candles_acoustic_analysis',
     provenance: result.provenance,
+    measurementValidity: result.measurementValidity,
+    validityReasons: result.validityReasons,
     system: result.system,
+    render: {
+      sampleRate: result.render.sampleRate,
+      durationSec: result.render.durationSec,
+      totalSamples: result.render.totalSamples,
+      primaryResponseMethod: result.render.primaryResponseMethod,
+      renderPassCount: result.render.renderPassCount,
+      passSummaries: result.render.passSummaries,
+      adaptiveStoppedEarly: result.render.adaptiveStoppedEarly,
+      adaptiveReason: result.render.adaptiveReason,
+      adaptiveDiagnostics: result.render.adaptiveDiagnostics,
+      peakL: result.render.peakL,
+      peakR: result.render.peakR,
+      faultCount: result.render.faultCount,
+      nonFiniteDetected: result.render.nonFiniteDetected,
+      recoveryCount: result.render.recoveryCount,
+      executionMetadata: result.render.executionMetadata,
+    },
     summary: snapshot.summary,
     decayL: {
       status: result.decayL.status,
+      measurementValidity: result.decayL.measurementValidity,
+      validityReasons: result.decayL.validityReasons,
+      origin: result.decayL.origin,
       totalEnergy: result.decayL.totalEnergy,
       peakAmplitude: result.decayL.peakAmplitude,
       dynamicRangeDb: result.decayL.dynamicRangeDb,
@@ -50,6 +73,9 @@ export function exportAnalysisJson(result: AnalysisResult): string {
     },
     decayR: {
       status: result.decayR.status,
+      measurementValidity: result.decayR.measurementValidity,
+      validityReasons: result.decayR.validityReasons,
+      origin: result.decayR.origin,
       totalEnergy: result.decayR.totalEnergy,
       peakAmplitude: result.decayR.peakAmplitude,
       dynamicRangeDb: result.decayR.dynamicRangeDb,
@@ -63,6 +89,9 @@ export function exportAnalysisJson(result: AnalysisResult): string {
     octaveBandsL: result.octaveBandsL,
     stereo: {
       disclaimer: result.stereo.disclaimer,
+      measurementValidity: result.stereo.measurementValidity,
+      validityReasons: result.stereo.validityReasons,
+      primaryResponseMethod: result.stereo.primaryResponseMethod,
       globalCorrelation: result.stereo.globalCorrelation,
       earlyCorrelation: result.stereo.earlyCorrelation,
       lateCorrelation: result.stereo.lateCorrelation,
@@ -83,6 +112,8 @@ export function exportAnalysisJson(result: AnalysisResult): string {
           windowMs: result.echoDensityL.windowMs,
           mixingThreshold: result.echoDensityL.mixingThreshold,
           mixingPersistenceMs: result.echoDensityL.mixingPersistenceMs,
+          measurementValidity: result.echoDensityL.measurementValidity,
+          validityReasons: result.echoDensityL.validityReasons,
           peakNed: result.echoDensityL.peakNed,
           meanLateNed: result.echoDensityL.meanLateNed,
           mixingTimeMs: result.echoDensityL.mixingTimeMs,
@@ -95,8 +126,22 @@ export function exportAnalysisJson(result: AnalysisResult): string {
       ? {
           spectrumKind: result.spectral.spectrumKind,
           spectrumLabel: result.spectral.spectrumLabel,
+          measurementValidity: result.spectral.measurementValidity,
+          validityReasons: result.spectral.validityReasons,
+          coverage: result.spectral.coverage,
           fftSize: result.spectral.fftSize,
           sampleRate: result.spectral.sampleRate,
+          stft: result.spectral.stft
+            ? {
+                fftSize: result.spectral.stft.fftSize,
+                hopSize: result.spectral.stft.hopSize,
+                windowType: result.spectral.stft.windowType,
+                channelMode: result.spectral.stft.channelMode,
+                normalizationNote: result.spectral.stft.normalizationNote,
+                numFrames: result.spectral.stft.numFrames,
+                numBins: result.spectral.stft.numBins,
+              }
+            : undefined,
           warnings: result.spectral.warnings,
         }
       : undefined,
@@ -274,14 +319,25 @@ export function exportAnalysisWav(
   includeTransferMatrix = false,
 ): WavExportOutput {
   const ctxWarnings: string[] = [];
-  if (result.system.classification === 'LTV' || result.system.classification === 'NONLINEAR') {
+  if (result.measurementValidity === 'invalid') {
+    ctxWarnings.push(
+      `Measurement validity is INVALID (${result.validityReasons.join('; ')}): exported WAV may contain runtime fault artifacts.`,
+    );
+  } else if (result.measurementValidity === 'valid_with_caveats') {
+    ctxWarnings.push(
+      `Measurement validity has caveats: ${result.validityReasons[0] ?? 'see analysis diagnostics.'}`,
+    );
+  }
+  if (result.system.classification === 'LTV' || result.system.classification === 'NONLINEAR' || result.system.classification === 'UNKNOWN') {
     ctxWarnings.push(
       `System is ${result.system.classification}: exported WAV is an excitation-specific response, not a universal LTI convolution IR.`,
     );
   }
   if (includeTransferMatrix && result.render.transferMatrix) {
     const tm = result.render.transferMatrix;
-    ctxWarnings.push('4-channel WAV channel order: [Ch1=hLL, Ch2=hLR, Ch3=hRL, Ch4=hRR] (output_input convention).');
+    ctxWarnings.push(
+      `4-channel WAV channel order: [Ch1=hLL, Ch2=hLR, Ch3=hRL, Ch4=hRR] (output_input convention; interpretation=${tm.interpretation}).`,
+    );
     return encodeWavBuffer([tm.hLL, tm.hLR, tm.hRL, tm.hRR], result.render.sampleRate, format, ctxWarnings);
   }
   return encodeWavBuffer([result.render.channelL, result.render.channelR], result.render.sampleRate, format, ctxWarnings);

@@ -85,7 +85,14 @@ export const STANDARD_OCTAVE_CENTERS_HZ = [125, 250, 500, 1000, 2000, 4000, 8000
 export function analyzeOctaveBands(
   signal: Float32Array,
   sampleRate: number,
-  options: { include63Hz?: boolean } = {},
+  options: {
+    include63Hz?: boolean;
+    excitationKind?: import('../types').ExcitationKind;
+    excitationActiveSamples?: number;
+    excitationIsContinuous?: boolean;
+    measurementValidity?: import('../types').MeasurementValidity;
+    validityReasons?: string[];
+  } = {},
 ): OctaveBandAnalysis {
   const durationSec = signal.length / sampleRate;
   const include63 = options.include63Hz ?? durationSec >= 3.0;
@@ -101,16 +108,18 @@ export function analyzeOctaveBands(
     const fLow = fc / sqrt2;
     const fHigh = fc * sqrt2;
 
-    // Skip bands whose upper edge approaches/exceeds Nyquist
     if (fHigh >= sampleRate * 0.49) {
       continue;
     }
 
     const filtered = applyFourthOrderBandpass(signal, fc, sampleRate);
-    const decay = analyzeSchroederDecay(filtered, sampleRate, { plotPoints: 128 });
+    const decay = analyzeSchroederDecay(filtered, sampleRate, {
+      plotPoints: 128,
+      excitationKind: options.excitationKind,
+      excitationActiveSamples: options.excitationActiveSamples,
+      excitationIsContinuous: options.excitationIsContinuous,
+    });
 
-    // Approximate 60 dB ringing time of the 4th-order octave bandpass filter:
-    // For octave BW = fc / sqrt(2) * (2 - 1) = fc * 0.7071, filter T60_filter ≈ 4.4 / BW
     const bwHz = fHigh - fLow;
     const filterRingingGuardMs = (4.4 / Math.max(1, bwHz)) * 1000;
 
@@ -142,9 +151,22 @@ export function analyzeOctaveBands(
     });
   }
 
+  const anyValidBand = bands.some((b) => b.valid);
+  let measurementValidity = options.measurementValidity ?? (anyValidBand ? 'valid' : 'invalid');
+  const validityReasons = [...(options.validityReasons ?? [])];
+  if (!anyValidBand) {
+    measurementValidity = 'invalid';
+    validityReasons.push('No octave band produced a valid decay estimate.');
+  } else if (options.excitationKind && options.excitationKind !== 'unitImpulse' && options.excitationKind !== 'scaledImpulse') {
+    if (measurementValidity === 'valid') measurementValidity = 'valid_with_caveats';
+    validityReasons.push(`Octave-band decay reflects non-impulsive excitation (${options.excitationKind}).`);
+  }
+
   return {
     filterTopology: 'Cascaded 2x2nd-order (4th-order) RBJ constant-peak octave bandpass SOS (Float64 state)',
     filterOrder: 4,
+    measurementValidity,
+    validityReasons: Array.from(new Set(validityReasons)),
     bands,
     notes: [
       'Octave bands use an independent 4th-order cascaded SOS bandpass filterbank (not IEC 61260 / ISO 3382 certified).',

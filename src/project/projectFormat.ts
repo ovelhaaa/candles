@@ -1,26 +1,35 @@
 /**
- * Versioned Candles Project Format, Safe Untrusted Import & Legacy Migration — Candles M1.3
+ * Versioned Candles Project Format, Safe Untrusted Import & Legacy Migration — Candles M1.3.1
  *
- * Solves M1.2's persistence gaps:
- *   - Saves COMPLETE visual graph + ALL macros (including nested macros) + stereo routing +
- *     bypass states + custom matrices + analysis settings + snapshots + explicit audio asset policy.
- *   - Validates every imported JSON file as UNTRUSTED INPUT (per securecoder guidelines):
- *       * Maximum payload size (10 MB)
- *       * Strict schema version & structural type validation
- *       * Bounds on node count (<= 500), edge count (<= 2000), macro count (<= 100),
- *         matrix size (<= 16x16), and macro nesting depth (<= 16) + recursion cycle rejection
- *       * Safe math expression validation via compileSafeMathExpression() — ZERO eval/Function execution
- *       * Atomicity: validation fails cleanly without mutating the currently loaded project!
- *   - Explicit Audio Asset Policy: external audio files are NEVER silently lost or blindly stuffed
- *     into localStorage; each audioFile node records an explicit `ProjectAssetReference` with
- *     `status: 'external' | 'metadata-only' | 'embedded' | 'missing'`.
- *   - Explicit Legacy User Preset Migration (`reverb_user_presets` -> `CandlesProject`).
+ * Hardening introduced in M1.3.1 (M1.3.1-G & M1.3.1-H):
+ *   - Uses centralized `validateAnalysisConfig()` (NO unsafe `as any` casts on `analysisSettings`).
+ *   - Deeply validates every imported `AnalysisSnapshot` (both v1 summary and v2 reproducible),
+ *     including embedded `provenance.config` and `normalizedGraph` (when `kind === 'reproducible'`).
+ *   - Protects against non-recursive exponential DAG macro bombs BEFORE allocation via
+ *     `estimateMacroExpansionCost()` + full `normalizeDspGraph()` atomic validation.
+ *   - Strips/rejects reserved prototype-pollution keys (`__proto__`, `constructor`, `prototype`)
+ *     across root, metadata, graph, macros, edges, node data, and snapshots.
+ *   - Preserves currently open project atomically on any validation failure.
  */
 
 import { Edge, Node } from '@xyflow/react';
 import { NODE_TYPES } from '../config/nodeTypes';
 import { compileSafeMathExpression } from '../dsp/math/safeExpression';
-import { AnalysisConfig, AnalysisSnapshot, DEFAULT_ANALYSIS_CONFIG } from '../dsp/analysis/types';
+import {
+  ANALYSIS_RUNTIME_VERSION,
+  AnalysisConfig,
+  AnalysisSnapshot,
+  DEFAULT_ANALYSIS_CONFIG,
+  SystemClass,
+} from '../dsp/analysis/types';
+import { validateAnalysisConfig } from '../dsp/analysis/validation/configValidator';
+import {
+  DEFAULT_MACRO_EXPANSION_BUDGET,
+  estimateMacroExpansionCost,
+  normalizeDspGraph,
+} from '../dsp/graph/normalizeGraph';
+import { validateDspGraph } from '../dsp/diagnostics/validateGraph';
+import { DspGraph } from '../dsp/contract/types';
 import { MacroDef, MacroPort } from '../utils/macroUtils';
 
 export const PROJECT_SCHEMA_VERSION = 1 as const;
@@ -30,6 +39,7 @@ export const MAX_PROJECT_EDGES = 2000;
 export const MAX_PROJECT_MACROS = 100;
 export const MAX_MACRO_NESTING_DEPTH = 16;
 export const MAX_MATRIX_DIM = 16;
+export const MAX_PROJECT_SNAPSHOTS = 32;
 export const MAX_LOCALSTORAGE_PROJECT_BYTES = 1_500_000; // 1.5 MB safe guard for localStorage
 
 export type ProjectAssetStatus = 'external' | 'metadata-only' | 'embedded' | 'missing';
@@ -82,9 +92,36 @@ export interface LegacyUserPreset {
 }
 
 const VALID_NODE_TYPES = new Set<string>([...Object.keys(NODE_TYPES), 'macro']);
+const VALID_SYSTEM_CLASSES = new Set<SystemClass>(['LTI', 'LTV', 'NONLINEAR', 'UNKNOWN']);
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function containsReservedKeyDeep(v: unknown, depth = 0): boolean {
+  if (depth > 24 || v === null || typeof v !== 'object') return false;
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      if (containsReservedKeyDeep(v[i], depth + 1)) return true;
+    }
+    return false;
+  }
+  const obj = v as Record<string, unknown>;
+  for (const k of Object.keys(obj)) {
+    if (RESERVED_KEYS.has(k)) return true;
+    if (containsReservedKeyDeep(obj[k], depth + 1)) return true;
+  }
+  return false;
+}
+
+function stripReservedKeys(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (RESERVED_KEYS.has(k)) continue;
+    out[k] = v;
+  }
+  return out;
 }
 
 /**
@@ -148,6 +185,14 @@ export function createCandlesProject(params: {
   const clonedMacros: Record<string, MacroDef> = JSON.parse(JSON.stringify(params.macros));
   const assets = extractProjectAssets(clonedNodes, clonedMacros);
 
+  let validatedSettings: AnalysisConfig = JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG));
+  if (params.analysisSettings) {
+    const check = validateAnalysisConfig(params.analysisSettings, { allowPartial: true });
+    if (check.ok && check.config) {
+      validatedSettings = check.config;
+    }
+  }
+
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     app: 'candles',
@@ -158,16 +203,14 @@ export function createCandlesProject(params: {
       createdAtIso: now,
       updatedAtIso: now,
       temporalSemantics: 'legacy_jacobi_1sample',
-      runtimeVersion: 'candles-m1.3.0',
+      runtimeVersion: ANALYSIS_RUNTIME_VERSION,
     },
     graph: {
       nodes: clonedNodes,
       edges: clonedEdges,
     },
     macros: clonedMacros,
-    analysisSettings: params.analysisSettings
-      ? JSON.parse(JSON.stringify(params.analysisSettings))
-      : JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG)),
+    analysisSettings: validatedSettings,
     snapshots: params.snapshots ? JSON.parse(JSON.stringify(params.snapshots)) : [],
     assets,
   };
@@ -201,6 +244,10 @@ function validateNodeList(
       errors.push(`${pathLabel}.nodes[${i}]: invalid node id.`);
       continue;
     }
+    if (RESERVED_KEYS.has(raw.id)) {
+      errors.push(`${pathLabel}.nodes[${i}]: disallowed reserved node id '${raw.id}'.`);
+      continue;
+    }
     if (seenIds.has(raw.id)) {
       errors.push(`${pathLabel}.nodes[${i}]: duplicate node id '${raw.id}'.`);
       continue;
@@ -226,35 +273,55 @@ function validateNodeList(
 
     const data = isPlainObject(raw.data) ? raw.data : {};
 
-    // Validate matrix dimensions & finiteness
-    if ('matrix' in data && data.matrix !== undefined) {
-      const mat = data.matrix;
+    // Check prototype-pollution keys inside node data
+    const hasUnsafeKeys =
+      Object.prototype.hasOwnProperty.call(data, '__proto__') ||
+      Object.prototype.hasOwnProperty.call(data, 'constructor') ||
+      Object.prototype.hasOwnProperty.call(data, 'prototype');
+    if (hasUnsafeKeys) {
+      warnings.push(`${pathLabel}.nodes[${i}] (${raw.id}): stripped unsafe keys from node data.`);
+    }
+
+    // Validate matrix dimensions & finiteness (both legacy data.matrix and data.params.matrix)
+    const checkMatrix = (mat: unknown, label: string): boolean => {
       if (!Array.isArray(mat) || mat.length === 0 || mat.length > MAX_MATRIX_DIM) {
-        errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid matrix dimensions (max ${MAX_MATRIX_DIM}x${MAX_MATRIX_DIM}).`);
-        continue;
+        errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid ${label} dimensions (max ${MAX_MATRIX_DIM}x${MAX_MATRIX_DIM}).`);
+        return false;
       }
-      let matBad = false;
       for (const row of mat) {
         if (!Array.isArray(row) || row.length !== mat.length) {
-          matBad = true;
-          break;
+          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): ${label} must be square.`);
+          return false;
         }
         for (const v of row) {
           if (typeof v !== 'number' || !Number.isFinite(v)) {
-            matBad = true;
-            break;
+            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): ${label} contains non-finite numbers.`);
+            return false;
           }
         }
       }
-      if (matBad) {
-        errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): matrix must be square with finite numbers.`);
-        continue;
-      }
+      return true;
+    };
+
+    if ('matrix' in data && data.matrix !== undefined) {
+      if (!checkMatrix(data.matrix, 'matrix')) continue;
+    }
+    if (isPlainObject(data.params) && 'matrix' in data.params) {
+      const mEntry = (data.params as Record<string, unknown>).matrix;
+      const mVal = isPlainObject(mEntry) && 'value' in mEntry ? mEntry.value : mEntry;
+      if (mVal !== undefined && !checkMatrix(mVal, 'params.matrix')) continue;
     }
 
     // Validate math node expressions through safe AST compiler (NEVER eval!)
     if (nodeType === 'math') {
-      const expr = typeof data.expr === 'string' ? data.expr : 'a + b';
+      let expr = 'a + b';
+      if (typeof data.expr === 'string') {
+        expr = data.expr;
+      } else if (isPlainObject(data.params)) {
+        const pExpr = (data.params as Record<string, unknown>).expression ?? (data.params as Record<string, unknown>).expr;
+        const unwrapped = isPlainObject(pExpr) && 'value' in pExpr ? pExpr.value : pExpr;
+        if (typeof unwrapped === 'string') expr = unwrapped;
+      }
       const compiled = compileSafeMathExpression(expr);
       if (compiled.ok === false) {
         errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): unsafe or invalid math expression "${expr}" (${compiled.error}).`);
@@ -262,16 +329,7 @@ function validateNodeList(
       }
     }
 
-    // Check prototype-pollution keys
-    if ('__proto__' in data || 'constructor' in data || 'prototype' in data) {
-      warnings.push(`${pathLabel}.nodes[${i}] (${raw.id}): stripped unsafe keys from node data.`);
-    }
-
-    const sanitizedData: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(data)) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      sanitizedData[k] = v;
-    }
+    const sanitizedData = stripReservedKeys(data);
 
     validated.push({
       id: raw.id,
@@ -284,7 +342,12 @@ function validateNodeList(
   return validated;
 }
 
-function validateEdgeList(edgesRaw: unknown, pathLabel: string, errors: string[]): Edge[] {
+function validateEdgeList(
+  edgesRaw: unknown,
+  pathLabel: string,
+  validNodeIds: Set<string>,
+  errors: string[],
+): Edge[] {
   if (!Array.isArray(edgesRaw)) {
     errors.push(`${pathLabel}: edges must be an array.`);
     return [];
@@ -294,6 +357,7 @@ function validateEdgeList(edgesRaw: unknown, pathLabel: string, errors: string[]
     return [];
   }
 
+  const seenEdgeIds = new Set<string>();
   const validated: Edge[] = [];
   for (let i = 0; i < edgesRaw.length; i++) {
     const raw = edgesRaw[i];
@@ -303,19 +367,35 @@ function validateEdgeList(edgesRaw: unknown, pathLabel: string, errors: string[]
     }
     if (
       typeof raw.id !== 'string' ||
+      raw.id.length === 0 ||
       typeof raw.source !== 'string' ||
       typeof raw.target !== 'string'
     ) {
-      errors.push(`${pathLabel}.edges[${i}]: edge requires string id, source, and target.`);
+      errors.push(`${pathLabel}.edges[${i}]: edge requires non-empty string id, source, and target.`);
       continue;
     }
+    if (seenEdgeIds.has(raw.id)) {
+      errors.push(`${pathLabel}.edges[${i}]: duplicate edge id '${raw.id}'.`);
+      continue;
+    }
+    seenEdgeIds.add(raw.id);
+
+    if (!validNodeIds.has(raw.source)) {
+      errors.push(`${pathLabel}.edges[${i}] (${raw.id}): references missing source node '${raw.source}'.`);
+      continue;
+    }
+    if (!validNodeIds.has(raw.target)) {
+      errors.push(`${pathLabel}.edges[${i}] (${raw.id}): references missing target node '${raw.target}'.`);
+      continue;
+    }
+
     validated.push({
       id: raw.id,
       source: raw.source,
       target: raw.target,
       sourceHandle: typeof raw.sourceHandle === 'string' ? raw.sourceHandle : undefined,
       targetHandle: typeof raw.targetHandle === 'string' ? raw.targetHandle : undefined,
-      data: isPlainObject(raw.data) ? raw.data : undefined,
+      data: isPlainObject(raw.data) ? stripReservedKeys(raw.data) : undefined,
     });
   }
   return validated;
@@ -328,7 +408,6 @@ function validateMacroRecursionAndDepth(
 ): void {
   const macroIds = new Set(Object.keys(macros));
 
-  // Verify every referenced macro exists and check depth/cycles via DFS
   const checkNodeList = (nodes: Node[], stack: string[], depth: number) => {
     if (depth > MAX_MACRO_NESTING_DEPTH) {
       errors.push(`Macro nesting depth exceeds maximum allowed (${MAX_MACRO_NESTING_DEPTH}).`);
@@ -353,6 +432,152 @@ function validateMacroRecursionAndDepth(
   for (const [macroId, def] of Object.entries(macros)) {
     checkNodeList(def.nodes, [macroId], 1);
   }
+}
+
+function validateFiniteNumberArray(arr: unknown, label: string, maxLen: number, errors: string[]): number[] {
+  if (!Array.isArray(arr) || arr.length > maxLen) {
+    errors.push(`${label}: must be an array of at most ${maxLen} finite numbers.`);
+    return [];
+  }
+  const out: number[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== 'number' || !Number.isFinite(arr[i])) {
+      errors.push(`${label}[${i}]: must be a finite number.`);
+      return [];
+    }
+    out.push(arr[i]);
+  }
+  return out;
+}
+
+/**
+ * Deeply validates an imported AnalysisSnapshot (v1 legacy summary OR v2 reproducible/summary).
+ * Legacy M1.3 v1 snapshots without normalizedGraph are honestly preserved with `kind: 'summary'`.
+ */
+export function validateImportedSnapshot(
+  raw: unknown,
+  pathLabel: string,
+  errors: string[],
+  warnings: string[],
+): AnalysisSnapshot | null {
+  if (!isPlainObject(raw)) {
+    errors.push(`${pathLabel}: snapshot must be a plain object.`);
+    return null;
+  }
+  if (containsReservedKeyDeep(raw)) {
+    errors.push(`${pathLabel}: snapshot contains disallowed reserved key (__proto__/constructor/prototype).`);
+    return null;
+  }
+  if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 128) {
+    errors.push(`${pathLabel}: invalid snapshot id.`);
+    return null;
+  }
+  if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 200) {
+    errors.push(`${pathLabel}: invalid snapshot name.`);
+    return null;
+  }
+  if (typeof raw.graphSignature !== 'string' || raw.graphSignature.length < 8) {
+    errors.push(`${pathLabel}: invalid graphSignature.`);
+    return null;
+  }
+  if (!isPlainObject(raw.provenance)) {
+    errors.push(`${pathLabel}: missing provenance object.`);
+    return null;
+  }
+  const cfgCheck = validateAnalysisConfig(raw.provenance.config, { allowPartial: true });
+  if (!cfgCheck.ok || !cfgCheck.config) {
+    errors.push(`${pathLabel}.provenance.config: ${cfgCheck.errors.join(' ')}`);
+    return null;
+  }
+  if (!isPlainObject(raw.system) || !VALID_SYSTEM_CLASSES.has(raw.system.classification as SystemClass)) {
+    errors.push(`${pathLabel}.system: invalid system classification.`);
+    return null;
+  }
+  if (!isPlainObject(raw.summary)) {
+    errors.push(`${pathLabel}: missing summary object.`);
+    return null;
+  }
+  const sum = raw.summary;
+  if (
+    typeof sum.durationSec !== 'number' ||
+    !Number.isFinite(sum.durationSec) ||
+    sum.durationSec <= 0 ||
+    typeof sum.sampleRate !== 'number' ||
+    !Number.isFinite(sum.sampleRate) ||
+    sum.sampleRate <= 0
+  ) {
+    errors.push(`${pathLabel}.summary: invalid durationSec or sampleRate.`);
+    return null;
+  }
+  if (!isPlainObject(raw.curves)) {
+    errors.push(`${pathLabel}: missing curves object.`);
+    return null;
+  }
+  validateFiniteNumberArray(raw.curves.edcTimesSec, `${pathLabel}.curves.edcTimesSec`, 1024, errors);
+  validateFiniteNumberArray(raw.curves.edcDbL, `${pathLabel}.curves.edcDbL`, 1024, errors);
+  validateFiniteNumberArray(raw.curves.edcDbR, `${pathLabel}.curves.edcDbR`, 1024, errors);
+
+  const rawVersion = raw.snapshotVersion;
+  if (rawVersion !== undefined && rawVersion !== 1 && rawVersion !== 2) {
+    errors.push(`${pathLabel}: unsupported snapshotVersion '${String(rawVersion)}'.`);
+    return null;
+  }
+
+  let kind: 'reproducible' | 'summary' =
+    raw.kind === 'reproducible' || raw.kind === 'summary'
+      ? raw.kind
+      : raw.normalizedGraph !== undefined
+        ? 'reproducible'
+        : 'summary';
+
+  if (kind === 'reproducible') {
+    if (!isPlainObject(raw.normalizedGraph) || !Array.isArray(raw.normalizedGraph.nodes) || !Array.isArray(raw.normalizedGraph.edges)) {
+      errors.push(`${pathLabel}: reproducible snapshot is missing valid normalizedGraph.`);
+      return null;
+    }
+    const g = raw.normalizedGraph as unknown as DspGraph;
+    if (g.nodes.length > DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionNodes || g.edges.length > DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionEdges) {
+      errors.push(`${pathLabel}: reproducible snapshot normalizedGraph exceeds node/edge limits.`);
+      return null;
+    }
+    const graphCheck = validateDspGraph(g);
+    const graphErrors = graphCheck.diagnostics.filter((d) => d.severity === 'ERROR');
+    if (graphErrors.length > 0) {
+      errors.push(
+        `${pathLabel}.normalizedGraph: invalid DSP graph (${graphErrors.map((d) => d.message).slice(0, 3).join('; ')}).`,
+      );
+      return null;
+    }
+  } else if (rawVersion === undefined || rawVersion === 1) {
+    warnings.push(
+      `Snapshot "${raw.name}" is a legacy M1.3 summary-only snapshot (v1); preserved for A/B comparison without re-execution graph.`,
+    );
+  }
+
+  if (errors.length > 0) return null;
+
+  const cloned = JSON.parse(JSON.stringify(raw)) as AnalysisSnapshot;
+  cloned.snapshotVersion = rawVersion === 2 ? 2 : 1;
+  cloned.kind = kind;
+  cloned.provenance = {
+    ...cloned.provenance,
+    config: cfgCheck.config,
+    temporalSemantics:
+      typeof cloned.provenance.temporalSemantics === 'string'
+        ? cloned.provenance.temporalSemantics
+        : 'legacy_jacobi_1sample',
+    acousticMetricsVersion:
+      typeof cloned.provenance.acousticMetricsVersion === 'string'
+        ? cloned.provenance.acousticMetricsVersion
+        : 'm1.3.0',
+    dspContractVersion:
+      typeof cloned.provenance.dspContractVersion === 'number'
+        ? cloned.provenance.dspContractVersion
+        : 1,
+    primaryResponseMethod: cloned.provenance.primaryResponseMethod ?? 'single_pass',
+    renderPassCount: typeof cloned.provenance.renderPassCount === 'number' ? cloned.provenance.renderPassCount : 1,
+  };
+  return cloned;
 }
 
 /**
@@ -389,6 +614,14 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
     return { ok: false, errors: ['Project root must be a JSON object.'], warnings };
   }
 
+  if (containsReservedKeyDeep(parsed)) {
+    return {
+      ok: false,
+      errors: ['Project JSON contains disallowed reserved key (__proto__/constructor/prototype).'],
+      warnings,
+    };
+  }
+
   if (parsed.schemaVersion !== PROJECT_SCHEMA_VERSION) {
     errors.push(
       `Unsupported or missing schemaVersion (${String(parsed.schemaVersion)}); expected ${PROJECT_SCHEMA_VERSION}.`,
@@ -400,6 +633,13 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
 
   if (!isPlainObject(parsed.metadata) || typeof parsed.metadata.name !== 'string') {
     errors.push('Project metadata with string name is required.');
+  } else if (
+    parsed.metadata.temporalSemantics !== undefined &&
+    parsed.metadata.temporalSemantics !== 'legacy_jacobi_1sample'
+  ) {
+    errors.push(
+      `Unsupported temporalSemantics '${String(parsed.metadata.temporalSemantics)}'; only 'legacy_jacobi_1sample' is supported in M1.3.1.`,
+    );
   }
 
   if (!isPlainObject(parsed.graph)) {
@@ -409,8 +649,9 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
   const rootNodes = isPlainObject(parsed.graph)
     ? validateNodeList(parsed.graph.nodes, 'graph', errors, warnings)
     : [];
+  const rootNodeIds = new Set(rootNodes.map((n) => n.id));
   const rootEdges = isPlainObject(parsed.graph)
-    ? validateEdgeList(parsed.graph.edges, 'graph', errors)
+    ? validateEdgeList(parsed.graph.edges, 'graph', rootNodeIds, errors)
     : [];
 
   // Validate macros dictionary
@@ -424,29 +665,47 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
         errors.push(`Macro count ${macroEntries.length} exceeds maximum allowed (${MAX_PROJECT_MACROS}).`);
       }
       for (const [mId, mVal] of macroEntries) {
-        if (mId === '__proto__' || mId === 'constructor' || mId === 'prototype') continue;
+        if (RESERVED_KEYS.has(mId)) {
+          errors.push(`macros: disallowed reserved macro key '${mId}'.`);
+          continue;
+        }
         if (!isPlainObject(mVal) || typeof mVal.name !== 'string') {
           errors.push(`macros['${mId}']: invalid macro definition.`);
           continue;
         }
         const mNodes = validateNodeList(mVal.nodes, `macros['${mId}']`, errors, warnings);
-        const mEdges = validateEdgeList(mVal.edges, `macros['${mId}']`, errors);
-        const validatePorts = (rawPorts: unknown): MacroPort[] => {
-          if (!Array.isArray(rawPorts)) return [];
+        const mNodeIds = new Set(mNodes.map((n) => n.id));
+        const mEdges = validateEdgeList(mVal.edges, `macros['${mId}']`, mNodeIds, errors);
+        const validatePorts = (rawPorts: unknown, portKind: 'inPorts' | 'outPorts'): MacroPort[] => {
+          if (rawPorts === undefined) return [];
+          if (!Array.isArray(rawPorts)) {
+            errors.push(`macros['${mId}'].${portKind}: must be an array.`);
+            return [];
+          }
           const out: MacroPort[] = [];
-          for (const p of rawPorts) {
+          for (let pi = 0; pi < rawPorts.length; pi++) {
+            const p = rawPorts[pi];
             if (
-              isPlainObject(p) &&
-              typeof p.id === 'string' &&
-              typeof p.internalNodeId === 'string' &&
-              typeof p.internalHandle === 'string'
+              !isPlainObject(p) ||
+              typeof p.id !== 'string' ||
+              p.id.length === 0 ||
+              typeof p.internalNodeId !== 'string' ||
+              typeof p.internalHandle !== 'string'
             ) {
-              out.push({
-                id: p.id,
-                internalNodeId: p.internalNodeId,
-                internalHandle: p.internalHandle,
-              });
+              errors.push(`macros['${mId}'].${portKind}[${pi}]: invalid port entry.`);
+              continue;
             }
+            if (!mNodeIds.has(p.internalNodeId)) {
+              errors.push(
+                `macros['${mId}'].${portKind}[${pi}]: references missing internal node '${p.internalNodeId}'.`,
+              );
+              continue;
+            }
+            out.push({
+              id: p.id,
+              internalNodeId: p.internalNodeId,
+              internalHandle: p.internalHandle,
+            });
           }
           return out;
         };
@@ -455,15 +714,88 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
           name: mVal.name,
           nodes: mNodes,
           edges: mEdges,
-          inPorts: validatePorts(mVal.inPorts),
-          outPorts: validatePorts(mVal.outPorts),
+          inPorts: validatePorts(mVal.inPorts, 'inPorts'),
+          outPorts: validatePorts(mVal.outPorts, 'outPorts'),
         };
       }
     }
   }
 
+  // Validate analysisSettings through centralized validator (NO unsafe cast!)
+  let validatedAnalysisSettings: AnalysisConfig = JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG));
+  if (parsed.analysisSettings !== undefined) {
+    const cfgCheck = validateAnalysisConfig(parsed.analysisSettings, { allowPartial: true });
+    if (!cfgCheck.ok || !cfgCheck.config) {
+      for (const e of cfgCheck.errors) {
+        errors.push(`analysisSettings: ${e}`);
+      }
+    } else {
+      validatedAnalysisSettings = cfgCheck.config;
+      warnings.push(...cfgCheck.warnings);
+    }
+  }
+
+  // Validate snapshots deeply (v1 summary and v2 reproducible)
+  const validatedSnapshots: AnalysisSnapshot[] = [];
+  if (parsed.snapshots !== undefined) {
+    if (!Array.isArray(parsed.snapshots)) {
+      errors.push('snapshots must be an array.');
+    } else {
+      if (parsed.snapshots.length > MAX_PROJECT_SNAPSHOTS) {
+        errors.push(`snapshots count ${parsed.snapshots.length} exceeds maximum allowed (${MAX_PROJECT_SNAPSHOTS}).`);
+      } else {
+        for (let i = 0; i < parsed.snapshots.length; i++) {
+          const snapErrors: string[] = [];
+          const validated = validateImportedSnapshot(
+            parsed.snapshots[i],
+            `snapshots[${i}]`,
+            snapErrors,
+            warnings,
+          );
+          if (snapErrors.length > 0) {
+            errors.push(...snapErrors);
+          } else if (validated) {
+            validatedSnapshots.push(validated);
+          }
+        }
+      }
+    }
+  }
+
   if (errors.length === 0) {
+    // 1. Check macro cycles & depth
     validateMacroRecursionAndDepth(macros, rootNodes, errors);
+  }
+
+  if (errors.length === 0) {
+    // 2. Pre-expansion DAG explosion budget check (catches non-recursive exponential macro bombs BEFORE allocating!)
+    const projected = estimateMacroExpansionCost(
+      rootNodes as any,
+      rootEdges as any,
+      macros as any,
+      DEFAULT_MACRO_EXPANSION_BUDGET,
+    );
+    if (
+      projected.nodes > DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionNodes ||
+      projected.edges > DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionEdges ||
+      projected.instances > DEFAULT_MACRO_EXPANSION_BUDGET.maxMacroInstances ||
+      projected.maxDepth > DEFAULT_MACRO_EXPANSION_BUDGET.maxNestingDepth
+    ) {
+      errors.push(
+        `Macro expansion rejected before allocation: projected expanded graph exceeds safe budgets (nodes>=${projected.nodes}/${DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionNodes}, edges>=${projected.edges}/${DEFAULT_MACRO_EXPANSION_BUDGET.maxPostExpansionEdges}, macroInstances>=${projected.instances}/${DEFAULT_MACRO_EXPANSION_BUDGET.maxMacroInstances}).`,
+      );
+    }
+  }
+
+  if (errors.length === 0) {
+    // 3. Full atomic DSP graph normalization & structural validation before accepting import
+    const normalized = normalizeDspGraph(rootNodes as any, rootEdges as any, macros as any);
+    const normErrors = normalized.diagnostics.filter((d) => d.severity === 'ERROR');
+    if (normErrors.length > 0) {
+      for (const d of normErrors.slice(0, 8)) {
+        errors.push(`DSP normalization error [${d.code}]: ${d.message}`);
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -488,17 +820,15 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
       createdAtIso: typeof meta.createdAtIso === 'string' ? meta.createdAtIso : new Date().toISOString(),
       updatedAtIso: new Date().toISOString(),
       temporalSemantics: 'legacy_jacobi_1sample',
-      runtimeVersion: typeof meta.runtimeVersion === 'string' ? meta.runtimeVersion : 'candles-m1.3.0',
+      runtimeVersion: typeof meta.runtimeVersion === 'string' ? meta.runtimeVersion : ANALYSIS_RUNTIME_VERSION,
     },
     graph: {
       nodes: rootNodes,
       edges: rootEdges,
     },
     macros,
-    analysisSettings: isPlainObject(parsed.analysisSettings)
-      ? ({ ...DEFAULT_ANALYSIS_CONFIG, ...(parsed.analysisSettings as any) } as AnalysisConfig)
-      : JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG)),
-    snapshots: Array.isArray(parsed.snapshots) ? (parsed.snapshots as AnalysisSnapshot[]).slice(0, 32) : [],
+    analysisSettings: validatedAnalysisSettings,
+    snapshots: validatedSnapshots,
     assets,
   };
 
@@ -521,7 +851,6 @@ export function migrateLegacyPresetToProject(
     `Migrated legacy user preset "${legacy.name}" (no schemaVersion) into CandlesProject v${PROJECT_SCHEMA_VERSION}.`,
   ];
 
-  // Collect any macros referenced by this legacy preset
   const attachedMacros: Record<string, MacroDef> = {};
   const collect = (nodes: Node[], visited = new Set<string>()) => {
     for (const n of nodes) {
@@ -529,7 +858,7 @@ export function migrateLegacyPresetToProject(
         const mId = (n.data as any)?.macroId;
         if (typeof mId === 'string' && !visited.has(mId)) {
           visited.add(mId);
-          if (availableMacros[mId]) {
+          if (Object.prototype.hasOwnProperty.call(availableMacros, mId) && availableMacros[mId]) {
             attachedMacros[mId] = availableMacros[mId];
             collect(availableMacros[mId].nodes, visited);
           } else {
@@ -596,6 +925,10 @@ export function saveProjectToStorage(project: CandlesProject): { saved: boolean;
 
 export function deleteProjectFromStorage(projectId: string): void {
   if (typeof localStorage === 'undefined') return;
-  const remaining = loadSavedProjectsFromStorage().filter((p) => p.metadata.id !== projectId);
-  localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(remaining));
+  try {
+    const remaining = loadSavedProjectsFromStorage().filter((p) => p.metadata.id !== projectId);
+    localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(remaining));
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
 }

@@ -128,6 +128,7 @@ export interface ReverbDspKernelInstance {
   getTelemetrySnapshot(): Record<string, KernelNodeTelemetry>;
   getBufferLimitDiagnostics(): KernelBufferLimitEvent[];
   resetBufferLimitDiagnostics(): void;
+  getInternalBufferEnergy(): { totalEnergy: number; peakAbs: number; bufferNodesChecked: number };
   setAudioFile(id: string, bufferL: Float32Array, bufferR: Float32Array, playing: boolean): void;
   playAudioFile(id: string, playing: boolean, resetPtr?: boolean): void;
   triggerLatencyPing(id: string): void;

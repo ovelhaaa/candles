@@ -215,8 +215,8 @@ export const useStore = create<AppState>((set, get) => ({
   setCurrentPresetName: (name) => set({ currentPresetName: name }),
   analysisConfig: JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG)),
   setAnalysisConfig: (partial) =>
-    set((state) => ({
-      analysisConfig: {
+    set((state) => {
+      const candidate: AnalysisConfig = {
         ...state.analysisConfig,
         ...partial,
         excitation: partial.excitation
@@ -225,8 +225,9 @@ export const useStore = create<AppState>((set, get) => ({
         adaptiveCapture: partial.adaptiveCapture
           ? { ...state.analysisConfig.adaptiveCapture!, ...partial.adaptiveCapture }
           : state.analysisConfig.adaptiveCapture,
-      },
-    })),
+      };
+      return { analysisConfig: candidate };
+    }),
   analysisSnapshots: [],
   addAnalysisSnapshot: (snap) =>
     set((state) => ({

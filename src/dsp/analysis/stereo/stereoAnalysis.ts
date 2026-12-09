@@ -96,6 +96,10 @@ export function analyzeStereoTransferMatrix(tm: StereoTransferMatrix): StereoTra
     lrBalanceDb,
     isSymmetric,
     symmetryDiffDb,
+    interpretation: tm.interpretation ?? 'lti_transfer_matrix',
+    isLinearSuperpositionValid: tm.isLinearSuperpositionValid ?? true,
+    superpositionDifferencePeak: tm.superpositionDifferencePeak,
+    superpositionDifferenceRel: tm.superpositionDifferenceRel,
   };
 }
 
@@ -104,9 +108,16 @@ export function analyzeStereoResponse(
   channelR: Float32Array,
   sampleRate: number,
   transferMatrix?: StereoTransferMatrix,
+  context: {
+    primaryResponseMethod?: 'single_pass' | 'simultaneous_capture' | 'lti_superposition';
+    measurementValidity?: import('../types').MeasurementValidity;
+    validityReasons?: string[];
+  } = {},
 ): StereoMetrics {
   const n = Math.min(channelL.length, channelR.length);
   const warnings: string[] = [];
+  const validityReasons = [...(context.validityReasons ?? [])];
+  let measurementValidity = context.measurementValidity ?? 'valid';
 
   let channelEnergyL = 0;
   let channelEnergyR = 0;
@@ -128,7 +139,6 @@ export function analyzeStereoResponse(
     if (a > peak) peak = a;
   }
 
-  // Onset detection for early (0..80 ms) vs late (> 80 ms) split
   let onsetIdx = 0;
   const onsetThresh = peak * 0.1;
   if (peak > 1e-9) {
@@ -145,14 +155,12 @@ export function analyzeStereoResponse(
   const earlyCorrelation = computePearsonCorrelation(channelL, channelR, onsetIdx, split80);
   const lateCorrelation = split80 < n - 8 ? computePearsonCorrelation(channelL, channelR, split80, n) : null;
 
-  // Lagged cross-correlation over +/- 1 ms lag window (electrical interchannel cross-correlation, NOT binaural IACC)
   const maxLag = Math.min(Math.round(0.001 * sampleRate), Math.max(1, Math.floor(n / 4)));
   const normDenom = Math.sqrt(channelEnergyL * channelEnergyR);
   let maxAbsCrossCorrelation: number | null = null;
   let maxCrossCorrelationLagSamples = 0;
 
   if (normDenom > 1e-18 && n > 16) {
-    // Limit evaluation to first 4 seconds max for snappy runtime while remaining exact for reverberation
     const evalEnd = Math.min(n, onsetIdx + Math.round(4.0 * sampleRate));
     let subEL = 0;
     let subER = 0;
@@ -180,7 +188,6 @@ export function analyzeStereoResponse(
     }
   }
 
-  // Windowed interchannel correlation over time (50 ms windows, 25 ms hop, capped at 120 points)
   const winSamp = Math.max(32, Math.round(0.05 * sampleRate));
   const totalWinSpan = Math.max(1, n - onsetIdx);
   const numFrames = Math.min(120, Math.max(1, Math.floor(totalWinSpan / Math.max(1, Math.floor(winSamp / 2)))));
@@ -217,10 +224,25 @@ export function analyzeStereoResponse(
   if (globalCorrelation !== null && globalCorrelation < -0.5) {
     warnings.push('Strong out-of-phase energy detected (negative global L/R correlation); check mono compatibility.');
   }
+  if (transferMatrix && !transferMatrix.isLinearSuperpositionValid) {
+    const diffPeak = transferMatrix.superpositionDifferencePeak ?? 0;
+    const superpositionDetail =
+      diffPeak > 1e-6
+        ? `linear L+R superposition is violated (superposition discrepancy peak=${diffPeak.toExponential(2)})`
+        : `linear L+R superposition is not globally guaranteed for this system class (observed discrepancy on this capture: ${diffPeak.toExponential(2)})`;
+    const msg =
+      `Stereo 2x2 captures represent excitation-specific individual channel responses (${transferMatrix.interpretation}), NOT a universal linear transfer matrix; ${superpositionDetail}. Primary L/R response was measured via real simultaneous dual-channel capture.`;
+    warnings.push(msg);
+    if (measurementValidity === 'valid') measurementValidity = 'valid_with_caveats';
+    validityReasons.push(msg);
+  }
 
   return {
     disclaimer:
       'Electrical stereo interchannel cross-correlation (L vs R signals). This is NOT a physical binaural IACC measurement (which requires HRTF or dummy-head acoustic capture).',
+    measurementValidity,
+    validityReasons: Array.from(new Set(validityReasons)),
+    primaryResponseMethod: context.primaryResponseMethod ?? 'single_pass',
     globalCorrelation,
     earlyCorrelation,
     lateCorrelation,
