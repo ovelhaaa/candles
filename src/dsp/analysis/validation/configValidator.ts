@@ -15,6 +15,8 @@
  *     Float64 Schroeder EDC + Float64 global FFT + STFT spectrogram) BEFORE allocation.
  */
 
+import { DspGraph } from '../../contract/types';
+import { computeGraphMemorySummary, MemoryProfile } from '../../memory/bufferPolicy';
 import {
   AdaptiveCaptureConfig,
   AnalysisChannelMode,
@@ -52,7 +54,7 @@ export const ANALYSIS_CONFIG_LIMITS = {
   minAdaptiveWindowSec: 0.05,
   maxAdaptiveWindowSec: 10,
   maxMultitoneFrequencies: 64,
-  /** Conservative combined working-set cap in bytes (512 MB) to prevent browser/worker OOM */
+  /** Conservative browser/worker operational working-set policy cap in bytes (512 MB); NOT an MCU/hardware proof */
   maxEstimatedMemoryBytes: 512 * 1024 * 1024,
 } as const;
 
@@ -94,13 +96,33 @@ const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export interface AnalysisMemoryEstimate {
   effectiveDurationSec: number;
   totalSamples: number;
+  /** Operational breakdown: DSP graph memory (reusing canonical M1.2 bufferPolicy) */
+  graphIncluded: boolean;
+  graphNodeCount: number;
+  graphBufferCount: number;
+  memoryProfile: MemoryProfile;
+  dspBufferBytes: number;
+  dspStateBytes: number;
+  dspTotalBytes: number;
+  /** Operational breakdown: Analysis PCM / Schroeder / FFT / STFT memory */
   renderBufferBytes: number;
   schroederWorkBytes: number;
   fftWorkBytes: number;
   stftWorkBytes: number;
+  analysisWorkBytes: number;
+  /** Separated persistent result vs transient scratch vs worker structured-clone overhead */
+  resultBufferBytes: number;
+  temporaryWorkBytes: number;
+  threadTransferOverheadBytes: number;
+  /** Combined conservative peak working-set estimate (dspTotalBytes + analysisWorkBytes + threadTransferOverheadBytes) */
+  peakWorkingSetBytes: number;
+  /** Backward-compatible alias equal to peakWorkingSetBytes */
   totalEstimatedBytes: number;
+  /** Optional runtime measured heap bytes when available in current JS environment */
+  measuredHeapBytes: number | null;
   exceedsBudget: boolean;
   budgetBytes: number;
+  methodologyNote: string;
 }
 
 export interface AnalysisConfigValidationResult {
@@ -132,21 +154,85 @@ function nextPow2Capped(n: number, cap: number): number {
   return Math.min(cap, p);
 }
 
-export function estimateAnalysisMemoryBudget(config: AnalysisConfig): AnalysisMemoryEstimate {
+function readMeasuredHeapBytes(): number | null {
+  try {
+    if (typeof process !== 'undefined' && typeof process.memoryUsage === 'function') {
+      return process.memoryUsage().heapUsed;
+    }
+    const perfAny = typeof performance !== 'undefined' ? (performance as unknown as { memory?: { usedJSHeapSize?: number } }) : null;
+    if (perfAny?.memory && typeof perfAny.memory.usedJSHeapSize === 'number') {
+      return perfAny.memory.usedJSHeapSize;
+    }
+  } catch {
+    // Ignore restricted environments
+  }
+  return null;
+}
+
+/**
+ * Estimates non-delay scalar DSP state memory (filter delays, smoothers, FDN matrices,
+ * telemetry accumulators, and node stereo output buffers) per node.
+ * Distinct from circular delay buffers computed by `computeGraphMemorySummary()`.
+ */
+function estimateDspScalarStateBytes(graph: DspGraph): number {
+  let bytes = 0;
+  for (const node of graph.nodes) {
+    // Base node record + output stereo double-buffer + telemetry + parameter smoothers (~512 B conservative JS runtime estimate)
+    bytes += 512;
+    if (node.type === 'biquad' || node.type === 'lpf' || node.type === 'hpf' || node.type === 'damping') {
+      bytes += 128;
+    } else if (node.type === 'phaser') {
+      bytes += 256; // 4 stereo allpass stages
+    } else if (node.type === 'fdn4') {
+      bytes += 256;
+    } else if (node.type === 'fdn8') {
+      bytes += 512;
+    } else if (node.type === 'oscilloscope' || node.type === 'spectrum') {
+      bytes += 2048 * 4; // Analysis ring buffers when present
+    }
+  }
+  // Edge routing descriptors (~96 B each)
+  bytes += graph.edges.length * 96;
+  return bytes;
+}
+
+export function estimateAnalysisMemoryBudget(
+  config: AnalysisConfig,
+  graph?: DspGraph,
+): AnalysisMemoryEstimate {
   const effectiveDurationSec = config.adaptiveCapture?.enabled
     ? Math.max(config.durationSec, config.adaptiveCapture.maxDurationSec)
     : config.durationSec;
   const totalSamples = Math.max(256, Math.round(effectiveDurationSec * config.sampleRate));
+  const memoryProfile: MemoryProfile = config.memoryProfile ?? 'flexible';
 
-  // Render buffers: input L/R + output L/R (4 arrays * 4 bytes).
-  // stereo-matrix keeps hLL/hLR/hRL/hRR + simultaneous channelL/channelR + mono exc/zeros (~8 arrays).
+  // 1. DSP graph memory (reusing single canonical M1.2 bufferPolicy)
+  let dspBufferBytes = 0;
+  let dspStateBytes = 0;
+  let graphBufferCount = 0;
+  let graphNodeCount = 0;
+  const graphIncluded = Boolean(graph);
+  if (graph) {
+    const summary = computeGraphMemorySummary(graph, config.sampleRate, memoryProfile);
+    dspBufferBytes = summary.totalBytes;
+    dspStateBytes = estimateDspScalarStateBytes(graph);
+    graphBufferCount = summary.bufferCount;
+    graphNodeCount = graph.nodes.length;
+  }
+  const dspTotalBytes = dspBufferBytes + dspStateBytes;
+
+  // 2. Render PCM buffers:
+  // Standard mode: input L/R + output L/R (4 Float32Arrays).
+  // stereo-matrix keeps hLL/hLR/hRL/hRR + simultaneous channelL/channelR + mono exc/zeros (8 Float32Arrays).
   const pcmChannels = config.channelMode === 'stereo-matrix' ? 8 : 4;
   const renderBufferBytes = totalSamples * pcmChannels * 4;
+  const resultPcmChannels = config.channelMode === 'stereo-matrix' ? 6 : 2;
+  const resultBufferBytes = totalSamples * resultPcmChannels * 4;
 
-  // Schroeder reverse integration uses two Float64Arrays (revEnergy + edcDb) sequentially per channel
+  // 3. Schroeder reverse integration uses two Float64Arrays (revEnergy + edcDb) sequentially per channel
   const schroederWorkBytes = totalSamples * 2 * 8;
 
-  // Global FFT uses Float64 re + im + mag
+  // 4. Global FFT uses Float64 re + im + mag; STFT uses frame FFT + spectrogram grid
   let fftWorkBytes = 0;
   let stftWorkBytes = 0;
   if (config.computeSpectral !== false) {
@@ -168,19 +254,41 @@ export function estimateAnalysisMemoryBudget(config: AnalysisConfig): AnalysisMe
     stftWorkBytes = stftN * 32 + 180 * 128 * 4;
   }
 
-  const totalEstimatedBytes = renderBufferBytes + schroederWorkBytes + fftWorkBytes + stftWorkBytes;
+  const analysisWorkBytes = renderBufferBytes + schroederWorkBytes + fftWorkBytes + stftWorkBytes;
+  const temporaryWorkBytes =
+    Math.max(0, renderBufferBytes - resultBufferBytes) + schroederWorkBytes + fftWorkBytes + stftWorkBytes;
+  // Conservative estimate for Web Worker structured-clone / transferable handoff overhead (~10% of result buffers + 64 KB metadata)
+  const threadTransferOverheadBytes = Math.round(resultBufferBytes * 0.1) + 65536;
+
+  const peakWorkingSetBytes = dspTotalBytes + analysisWorkBytes + threadTransferOverheadBytes;
+  const totalEstimatedBytes = peakWorkingSetBytes;
   const budgetBytes = ANALYSIS_CONFIG_LIMITS.maxEstimatedMemoryBytes;
 
   return {
     effectiveDurationSec,
     totalSamples,
+    graphIncluded,
+    graphNodeCount,
+    graphBufferCount,
+    memoryProfile,
+    dspBufferBytes,
+    dspStateBytes,
+    dspTotalBytes,
     renderBufferBytes,
     schroederWorkBytes,
     fftWorkBytes,
     stftWorkBytes,
+    analysisWorkBytes,
+    resultBufferBytes,
+    temporaryWorkBytes,
+    threadTransferOverheadBytes,
+    peakWorkingSetBytes,
     totalEstimatedBytes,
-    exceedsBudget: totalEstimatedBytes > budgetBytes,
+    measuredHeapBytes: readMeasuredHeapBytes(),
+    exceedsBudget: peakWorkingSetBytes > budgetBytes,
     budgetBytes,
+    methodologyNote:
+      'Conservative operational browser/worker memory policy combining M1.2 DSP bufferPolicy typed-array allocations, estimated JS node/state overhead, analysis PCM/Schroeder/FFT/STFT buffers, and worker transfer headroom. Not a hardware/MCU memory proof.',
   };
 }
 
@@ -191,14 +299,25 @@ export function estimateAnalysisMemoryBudget(config: AnalysisConfig): AnalysisMe
  */
 export function validateAnalysisConfig(
   raw: unknown,
-  options: { allowPartial?: boolean } = { allowPartial: true },
+  options: { allowPartial?: boolean; graph?: DspGraph } = { allowPartial: true },
 ): AnalysisConfigValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
   if (raw === undefined && options.allowPartial !== false) {
     const cfg: AnalysisConfig = JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG));
-    return { ok: true, config: cfg, errors: [], warnings: [], memoryEstimate: estimateAnalysisMemoryBudget(cfg) };
+    const mem = estimateAnalysisMemoryBudget(cfg, options.graph);
+    if (mem.exceedsBudget) {
+      return {
+        ok: false,
+        errors: [
+          `Estimated peak working-set memory (${(mem.peakWorkingSetBytes / (1024 * 1024)).toFixed(1)} MB; DSP=${(mem.dspTotalBytes / (1024 * 1024)).toFixed(1)} MB, Analysis=${(mem.analysisWorkBytes / (1024 * 1024)).toFixed(1)} MB) exceeds operational budget (${(mem.budgetBytes / (1024 * 1024)).toFixed(0)} MB).`,
+        ],
+        warnings: [],
+        memoryEstimate: mem,
+      };
+    }
+    return { ok: true, config: cfg, errors: [], warnings: [], memoryEstimate: mem };
   }
 
   if (!isPlainObject(raw)) {
@@ -663,14 +782,17 @@ export function validateAnalysisConfig(
     stftHopSize,
   };
 
-  const memoryEstimate = estimateAnalysisMemoryBudget(config);
+  const memoryEstimate = estimateAnalysisMemoryBudget(config, options.graph);
   if (memoryEstimate.exceedsBudget) {
+    const dspPart = memoryEstimate.graphIncluded
+      ? ` (DSP=${(memoryEstimate.dspTotalBytes / (1024 * 1024)).toFixed(1)} MB, Analysis=${(memoryEstimate.analysisWorkBytes / (1024 * 1024)).toFixed(1)} MB, Transfer=${(memoryEstimate.threadTransferOverheadBytes / (1024 * 1024)).toFixed(1)} MB)`
+      : '';
     errors.push(
-      `Estimated working-set memory (${(memoryEstimate.totalEstimatedBytes / (1024 * 1024)).toFixed(1)} MB) exceeds safe budget (${(memoryEstimate.budgetBytes / (1024 * 1024)).toFixed(0)} MB) for sampleRate=${sampleRate} Hz, duration=${memoryEstimate.effectiveDurationSec}s, mode=${channelMode}. Reduce duration, sample rate, or use preview/region spectral mode.`,
+      `Estimated working-set memory (${(memoryEstimate.peakWorkingSetBytes / (1024 * 1024)).toFixed(1)} MB${dspPart}) exceeds operational budget (${(memoryEstimate.budgetBytes / (1024 * 1024)).toFixed(0)} MB) for sampleRate=${sampleRate} Hz, duration=${memoryEstimate.effectiveDurationSec}s, mode=${channelMode}, profile=${memoryEstimate.memoryProfile}. Reduce duration, sample rate, delay count/lengths, switch to compact profile, or use preview/region spectral mode.`,
     );
-  } else if (memoryEstimate.totalEstimatedBytes > memoryEstimate.budgetBytes * 0.65) {
+  } else if (memoryEstimate.peakWorkingSetBytes > memoryEstimate.budgetBytes * 0.65) {
     warnings.push(
-      `High estimated analysis memory usage (${(memoryEstimate.totalEstimatedBytes / (1024 * 1024)).toFixed(1)} MB).`,
+      `High estimated analysis memory usage (${(memoryEstimate.peakWorkingSetBytes / (1024 * 1024)).toFixed(1)} MB; DSP=${(memoryEstimate.dspTotalBytes / (1024 * 1024)).toFixed(1)} MB).`,
     );
   }
 
@@ -681,8 +803,11 @@ export function validateAnalysisConfig(
   return { ok: true, config, errors: [], warnings, memoryEstimate };
 }
 
-export function assertValidAnalysisConfig(raw: unknown): AnalysisConfig {
-  const res = validateAnalysisConfig(raw, { allowPartial: true });
+export function assertValidAnalysisConfig(
+  raw: unknown,
+  options: { graph?: DspGraph } = {},
+): AnalysisConfig {
+  const res = validateAnalysisConfig(raw, { allowPartial: true, graph: options.graph });
   if (!res.ok || !res.config) {
     throw new Error(`Invalid AnalysisConfig: ${res.errors.join(' ')}`);
   }

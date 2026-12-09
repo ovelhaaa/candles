@@ -1,0 +1,132 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_cycle_validation",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "overallStatus": "PASS",
+  "cases": [
+    {
+      "name": "self_loop_lpf",
+      "expectedAlgebraic": true,
+      "detectedAlgebraic": true,
+      "status": "PASS",
+      "cycleCount": 1,
+      "diagnosticCodes": [
+        "ALGEBRAIC_CYCLE",
+        "LEGACY_ONLY_GRAPH"
+      ],
+      "cyclePaths": [
+        [
+          "lp:COMPUTE",
+          "lp:ROUTE_SIGNAL",
+          "lp:COMPUTE"
+        ]
+      ]
+    },
+    {
+      "name": "delay_feedback_loop_valid",
+      "expectedAlgebraic": false,
+      "detectedAlgebraic": false,
+      "status": "PASS",
+      "cycleCount": 0,
+      "diagnosticCodes": [],
+      "cyclePaths": []
+    },
+    {
+      "name": "bypassed_delay_feedback_loop_invalid",
+      "expectedAlgebraic": true,
+      "detectedAlgebraic": true,
+      "status": "PASS",
+      "cycleCount": 1,
+      "diagnosticCodes": [
+        "ALGEBRAIC_CYCLE",
+        "BYPASS_INVALIDATES_CAUSALITY",
+        "LEGACY_ONLY_GRAPH"
+      ],
+      "cyclePaths": [
+        [
+          "d:COMPUTE",
+          "mix:ROUTE_SIGNAL",
+          "mix:COMPUTE",
+          "d:ROUTE_SIGNAL",
+          "d:COMPUTE"
+        ]
+      ]
+    },
+    {
+      "name": "allpass_g_nonzero_external_loop_invalid",
+      "expectedAlgebraic": true,
+      "detectedAlgebraic": true,
+      "status": "PASS",
+      "cycleCount": 1,
+      "diagnosticCodes": [
+        "ALGEBRAIC_CYCLE",
+        "LEGACY_ONLY_GRAPH"
+      ],
+      "cyclePaths": [
+        [
+          "ap:COMPUTE",
+          "mix:ROUTE_SIGNAL",
+          "mix:COMPUTE",
+          "ap:ROUTE_SIGNAL",
+          "ap:COMPUTE"
+        ]
+      ]
+    },
+    {
+      "name": "allpass_g_zero_external_loop_valid",
+      "expectedAlgebraic": false,
+      "detectedAlgebraic": false,
+      "status": "PASS",
+      "cycleCount": 0,
+      "diagnosticCodes": [],
+      "cyclePaths": []
+    },
+    {
+      "name": "delay_cv_delayMs_loop_invalid",
+      "expectedAlgebraic": true,
+      "detectedAlgebraic": true,
+      "status": "PASS",
+      "cycleCount": 1,
+      "diagnosticCodes": [
+        "ALGEBRAIC_CYCLE",
+        "LEGACY_ONLY_GRAPH"
+      ],
+      "cyclePaths": [
+        [
+          "d:READ_STATE",
+          "d:ROUTE_SIGNAL",
+          "d:READ_STATE"
+        ]
+      ]
+    },
+    {
+      "name": "pitchShift_dry_mix_loop_invalid",
+      "expectedAlgebraic": true,
+      "detectedAlgebraic": true,
+      "status": "PASS",
+      "cycleCount": 1,
+      "diagnosticCodes": [
+        "ALGEBRAIC_CYCLE",
+        "LEGACY_ONLY_GRAPH"
+      ],
+      "cyclePaths": [
+        [
+          "mix:COMPUTE",
+          "ps:ROUTE_SIGNAL",
+          "ps:COMPUTE",
+          "mix:ROUTE_SIGNAL",
+          "mix:COMPUTE"
+        ]
+      ]
+    },
+    {
+      "name": "pitchShift_100pct_wet_loop_valid",
+      "expectedAlgebraic": false,
+      "detectedAlgebraic": false,
+      "status": "PASS",
+      "cycleCount": 0,
+      "diagnosticCodes": [],
+      "cyclePaths": []
+    }
+  ]
+}

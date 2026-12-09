@@ -1,0 +1,88 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_dependency_analysis",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "presetSummaries": [
+    {
+      "presetId": "schroeder",
+      "name": "Schroeder Reverb",
+      "irOperations": 24,
+      "dependencies": 48,
+      "nonTrivialFeedbackSccs": 5,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "simple-delay",
+      "name": "Simple Echo",
+      "irOperations": 9,
+      "dependencies": 13,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "irOperations": 29,
+      "dependencies": 62,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "chorus",
+      "name": "Simple Chorus",
+      "irOperations": 11,
+      "dependencies": 15,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "irOperations": 19,
+      "dependencies": 33,
+      "nonTrivialFeedbackSccs": 3,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "irOperations": 15,
+      "dependencies": 24,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "tape-echo",
+      "name": "Tape Echo",
+      "irOperations": 18,
+      "dependencies": 23,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "irOperations": 30,
+      "dependencies": 64,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "irOperations": 54,
+      "dependencies": 152,
+      "nonTrivialFeedbackSccs": 1,
+      "algebraicCycles": 0,
+      "legacyOnly": false
+    }
+  ]
+}

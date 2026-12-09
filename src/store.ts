@@ -13,6 +13,8 @@ import { NODE_TYPES } from './config/nodeTypes';
 import { MacroDef, flattenGraph } from './utils/macroUtils';
 import { AnalysisConfig, AnalysisSnapshot, DEFAULT_ANALYSIS_CONFIG } from './dsp/analysis/types';
 import type { CandlesProject } from './project/projectFormat';
+import { compileVisualGraph, CompileResult } from './dsp/compiler';
+import type { MemoryProfile } from './dsp/memory/bufferPolicy';
 import * as d3 from 'd3-force';
 
 export type { MacroDef };
@@ -48,10 +50,22 @@ type AppState = {
   isPropertiesOpen: boolean;
   isPresetsOpen: boolean;
   isAnalysisOpen: boolean;
+  isCompilerOpen: boolean;
   setAddNodeOpen: (isOpen: boolean) => void;
   setPropertiesOpen: (isOpen: boolean) => void;
   setPresetsOpen: (isOpen: boolean) => void;
   setAnalysisOpen: (isOpen: boolean) => void;
+  setCompilerOpen: (isOpen: boolean) => void;
+
+  // M2.1 Compile-only Graph Compiler Inspector state (never mutates graph or interrupts legacy audio)
+  compilerSampleRate: number;
+  compilerMemoryProfile: MemoryProfile;
+  compilerResult: CompileResult | null;
+  compilerStale: boolean;
+  algebraicCycleNodeIds: string[];
+  algebraicCycleEdgeIds: string[];
+  setCompilerOptions: (opts: { sampleRate?: number; memoryProfile?: MemoryProfile }) => void;
+  compileActiveGraph: () => CompileResult;
 
   autoArrange: () => void;
 
@@ -133,7 +147,8 @@ export const useStore = create<AppState>((set, get) => ({
     
     set({
       nodes: [...currentNodes, ...newNodes],
-      edges: [...currentEdges, ...newEdges]
+      edges: [...currentEdges, ...newEdges],
+      compilerStale: true,
     });
   },
   hideWarnings: false,
@@ -165,7 +180,8 @@ export const useStore = create<AppState>((set, get) => ({
       macros: previous.macros || {},
       future: [{ nodes: state.nodes, edges: state.edges, macros: state.macros }, ...state.future],
       selectedNode: null,
-      selectedEdge: null
+      selectedEdge: null,
+      compilerStale: true,
     };
   }),
   redo: () => set((state) => {
@@ -179,38 +195,44 @@ export const useStore = create<AppState>((set, get) => ({
       macros: next.macros || {},
       future: newFuture,
       selectedNode: null,
-      selectedEdge: null
+      selectedEdge: null,
+      compilerStale: true,
     };
   }),
   clearHistory: () => set({ past: [], future: [] }),
   onNodesChange: (changes: NodeChange[]) => {
+    const isStructural = changes.some((c) => c.type === 'remove' || c.type === 'add' || c.type === 'replace');
     if (changes.some(c => c.type === 'remove')) {
       get().pushHistory();
     } else if (changes.some(c => c.type === 'position')) {
       get().pushSequenceHistory();
     }
-    set({
-      nodes: applyNodeChanges(changes, get().nodes),
-    });
+    set((state) => ({
+      nodes: applyNodeChanges(changes, state.nodes),
+      compilerStale: isStructural ? true : state.compilerStale,
+    }));
   },
   onEdgesChange: (changes: EdgeChange[]) => {
+    const isStructural = changes.some((c) => c.type === 'remove' || c.type === 'add' || c.type === 'replace');
     if (changes.some(c => c.type === 'remove')) {
       get().pushHistory();
     }
-    set({
-      edges: applyEdgeChanges(changes, get().edges),
-    });
+    set((state) => ({
+      edges: applyEdgeChanges(changes, state.edges),
+      compilerStale: isStructural ? true : state.compilerStale,
+    }));
   },
   onConnect: (connection: Connection) => {
     get().pushHistory();
     const newEdge = { ...connection, data: { sourceChannel: 'both', targetChannel: 'both' } };
     set({
       edges: addEdge(newEdge, get().edges),
+      compilerStale: true,
     });
   },
-  setNodes: (nodes) => set({ nodes }),
-  setEdges: (edges) => set({ edges }),
-  setMacros: (macros) => set({ macros }),
+  setNodes: (nodes) => set({ nodes, compilerStale: true }),
+  setEdges: (edges) => set({ edges, compilerStale: true }),
+  setMacros: (macros) => set({ macros, compilerStale: true }),
   currentPresetName: 'Custom Patch',
   setCurrentPresetName: (name) => set({ currentPresetName: name }),
   analysisConfig: JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG)),
@@ -253,6 +275,7 @@ export const useStore = create<AppState>((set, get) => ({
       selectedEdge: null,
       past: [],
       future: [],
+      compilerStale: true,
     })),
   addNode: (type, position) => {
     get().pushHistory();
@@ -265,7 +288,7 @@ export const useStore = create<AppState>((set, get) => ({
       position,
       data: { ...nodeDef },
     };
-    set({ nodes: [...get().nodes, newNode] });
+    set({ nodes: [...get().nodes, newNode], compilerStale: true });
   },
   updateNodeData: (nodeId, data) => {
     get().pushSequenceHistory();
@@ -280,6 +303,7 @@ export const useStore = create<AppState>((set, get) => ({
       return {
         nodes: updatedNodes,
         selectedNode: state.selectedNode?.id === nodeId ? updatedNode : state.selectedNode,
+        compilerStale: true,
       };
     });
   },
@@ -296,6 +320,7 @@ export const useStore = create<AppState>((set, get) => ({
       return {
         edges: updatedEdges,
         selectedEdge: state.selectedEdge?.id === edgeId ? updatedEdge : state.selectedEdge,
+        compilerStale: true,
       };
     });
   },
@@ -339,6 +364,7 @@ export const useStore = create<AppState>((set, get) => ({
         nodes: state.nodes.map(n => n.id === nodeId ? newNode : n),
         edges: newEdges,
         selectedNode: state.selectedNode?.id === nodeId ? newNode : state.selectedNode,
+        compilerStale: true,
       };
     });
   },
@@ -348,10 +374,71 @@ export const useStore = create<AppState>((set, get) => ({
   isPropertiesOpen: false,
   isPresetsOpen: false,
   isAnalysisOpen: false,
+  isCompilerOpen: false,
   setAddNodeOpen: (isOpen) => set({ isAddNodeOpen: isOpen }),
   setPropertiesOpen: (isOpen) => set({ isPropertiesOpen: isOpen }),
   setPresetsOpen: (isOpen) => set({ isPresetsOpen: isOpen }),
-  setAnalysisOpen: (isOpen) => set({ isAnalysisOpen: isOpen }),
+  setAnalysisOpen: (isOpen) => set((state) => ({
+    isAnalysisOpen: isOpen,
+    isCompilerOpen: isOpen ? false : state.isCompilerOpen,
+  })),
+  setCompilerOpen: (isOpen) => {
+    set((state) => ({
+      isCompilerOpen: isOpen,
+      isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
+    }));
+    if (isOpen) {
+      const st = get();
+      if (!st.compilerResult || st.compilerStale) {
+        st.compileActiveGraph();
+      }
+    }
+  },
+  compilerSampleRate: 48000,
+  compilerMemoryProfile: 'flexible',
+  compilerResult: null,
+  compilerStale: true,
+  algebraicCycleNodeIds: [],
+  algebraicCycleEdgeIds: [],
+  setCompilerOptions: (opts) =>
+    set((state) => ({
+      compilerSampleRate: opts.sampleRate ?? state.compilerSampleRate,
+      compilerMemoryProfile: opts.memoryProfile ?? state.compilerMemoryProfile,
+      compilerStale: true,
+    })),
+  compileActiveGraph: () => {
+    const state = get();
+    const res = compileVisualGraph(state.nodes as any, state.edges as any, state.macros as any, {
+      sampleRate: state.compilerSampleRate,
+      memoryProfile: state.compilerMemoryProfile,
+      temporalSemantics: 'causal_topological_v1',
+      presetName: state.currentPresetName,
+    });
+    const cycleNodeSet = new Set<string>();
+    const cycleEdgeSet = new Set<string>();
+    if (res.ir) {
+      const opById = new Map(res.ir.operations.map((o) => [o.id, o]));
+      for (const cyc of res.ir.dependencyAnalysis.algebraicCycles) {
+        for (const opId of cyc.operationIds) {
+          const op = opById.get(opId);
+          if (op) cycleNodeSet.add(op.traceability.visualNodeId);
+        }
+        for (const nid of cyc.nodeIds) {
+          cycleNodeSet.add(nid.includes('__') ? nid.split('__')[0] : nid);
+        }
+        for (const eid of cyc.edgeIds) {
+          cycleEdgeSet.add(eid.includes('__') ? eid.split('__')[0] : eid);
+        }
+      }
+    }
+    set({
+      compilerResult: res,
+      compilerStale: false,
+      algebraicCycleNodeIds: Array.from(cycleNodeSet),
+      algebraicCycleEdgeIds: Array.from(cycleEdgeSet),
+    });
+    return res;
+  },
   autoArrange: () => {
     get().pushSequenceHistory();
     const state = get();

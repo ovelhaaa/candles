@@ -1,13 +1,13 @@
-# M2 Graph Compiler Requirements — Qualified Handoff from M1.3.1
+# M2 Graph Compiler Requirements — Qualified Status (M2.1 Complete -> M2.2 Handoff)
 
-**Status:** Refined Requirements & Architecture Handoff Document (No M2 implementation is included in M1.3.1)  
-**Baseline Foundation:** M1.1 (DSP Contract) + M1.2 (Mathematical Stability & Memory Policy) + M1.3 (Acoustic Validation) + **M1.3.1 (Acoustic Integrity, Golden Baseline & Temporal Reference Fixtures)**
+**Status:** **M2.1 Graph IR, Dependency Analysis & Causality Compiler Implemented (Compile-Only)** — Causal Execution Engine deferred to M2.2; AudioWorklet & Acoustic Migration deferred to M2.3.  
+**Baseline Foundation:** M1.1 (DSP Contract) + M1.2 (Mathematical Stability & Memory Policy) + M1.3 (Acoustic Validation) + M1.3.1 (Acoustic Integrity & Golden Baseline) + **M2.1 (`candles-compiler-m2.1.0`, IR Schema v1)**
 
 ---
 
 ## 1. Verified Limitations of `legacy_jacobi_1sample`
 
-Candles M1.1–M1.3.1 intentionally preserved `legacy_jacobi_1sample` execution semantics so all presets, snapshots, and the M1.3.1 Golden Acoustic Baseline (`reports/baselines/m1_3_1/`) remain bit-deterministic. As quantified by the M1.3.1-N temporal reference fixtures (`reports/m1_3_1_m2_reference_manifest.json` and `tests/baseline/m2TemporalFixtures.test.ts`), Jacobi 1-sample hop execution exhibits three structural limitations that M2 must solve:
+Candles M1.1–M2.1 intentionally preserve `legacy_jacobi_1sample` for live AudioWorklet playback and offline acoustic analysis so all presets, snapshots, and the M1.3.1 Golden Acoustic Baseline (`reports/baselines/m1_3_1/`) remain **9/9 `bit_exact`** (`maxSampleAbsDiff = 0`, verified via `npm run baseline:verify`). As quantified by the M1.3.1-N temporal reference fixtures (`reports/m1_3_1_m2_reference_manifest.json` and `tests/baseline/m2TemporalFixtures.test.ts`), Jacobi 1-sample hop execution exhibits three structural limitations that M2 solves across M2.1–M2.3:
 
 1. **Path-Dependent Hop Misalignment:** Every directed edge adds 1 sample of latency, splitting parallel feedforward paths of unequal hop count (e.g., 1-hop vs 3-hop paths split a single impulse by 2 samples, causing unintended comb filtering when mixed).
 2. **Coupled Loop Latency:** Explicit feedback loops accumulate $H$ samples of implicit hop latency ($D_{\text{eff}} = D + H$), coupling pitch/resonance tuning to node count.
@@ -15,54 +15,41 @@ Candles M1.1–M1.3.1 intentionally preserved `legacy_jacobi_1sample` execution 
 
 ---
 
-## 2. Refined Direct Feedthrough Model (M1.3.1-O)
+## 2. Refined Direct Feedthrough Model — Implemented in M2.1
 
-M2 **MUST NOT** treat direct feedthrough as a static boolean per node type alone. Direct feedthrough in a causal scheduler depends on **port, parameter values, bypass state, mix/gain, modulation, and internal state separation**:
+As implemented in `src/dsp/compiler/contract/primitiveContracts.ts` (all 29 primitives audited in `docs/PRIMITIVE_TEMPORAL_CONTRACTS.md` and `docs/DIRECT_FEEDTHROUGH_ANALYSIS.md`), direct feedthrough is resolved dynamically per port, parameter value, bypass flag, mix/gain, CV modulation, and state split:
 
-| Condition | Direct Feedthrough? | Causal Scheduling Implication |
+| Condition | Direct Feedthrough? | M2.1 Implementation Status |
 |---|---|---|
-| **Any bypassed node** (`bypassed: true`) | **Yes (100% pass-through)** | A bypassed `delay`, `comb`, `modDelay`, or `fdn4` becomes a 0-sample wire and **MUST NOT** break a feedback cycle while bypassed. |
-| **Schroeder `allpass`** ($y[n] = -g x[n] + d[n]$) | **Parameter-dependent** | Has instantaneous feedthrough iff $g \neq 0$ (or $g$ is CV-modulated). Only when $g \equiv 0$ statically does it degenerate to a pure delay. |
-| **`delay` / `modDelay` / `multitap`** | **Port- & parameter-dependent** | Audio input `in-1` has zero direct feedthrough ONLY when effective delay $\ge 1$ sample (and non-bypassed). Control/modulation ports (`in-2`, `param-delayMs`) affect the current sample's read pointer instantaneously! |
-| **Dry/Wet mix primitives** (`chorus`, `phaser`, `pitchShift`) | **Mix-dependent** | Whenever dry gain $> 0$ (or `mix < 1`), the audio input has instantaneous direct feedthrough to the output. |
-| **State-based nodes** (`comb`, `fdn4`, `biquad`/`lpf`/`hpf`/`svf`) | **State read/write split** | Delay-line read (`readState`) produces outputs from past samples ($z^{-D}$, $D \ge 1$) BEFORE state write (`writeState`) consumes current inputs. Biquad/SVF filters ($y[n] = b_0 x[n] + s_1[n-1]$) have instantaneous feedthrough whenever $b_0 \neq 0$. |
-| **`math` / `gain` / `mixer` / `clamp` / `pan` / `envelope`** | **Port- & expression-dependent** | Instantaneous from any referenced input port (`a`, `b`, `c`, `in-*`, `param-*`) to output. |
+| **Any bypassed audio processor** (`bypassed: true`) | **Yes (100% pass-through)** | **Implemented & verified:** forces `supportsStateSplit = false`, emits `BYPASS_INVALIDATES_CAUSALITY` + `ALGEBRAIC_CYCLE` if closing a loop. |
+| **Schroeder `allpass`** ($y[n] = -g x[n] + d[n]$) | **Parameter-dependent** | **Implemented & verified:** instantaneous iff $g \neq 0$ or `param-gain` CV-modulated; pure $z^{-D}$ when statically $g = 0$. |
+| **`delay` / `comb` / `modDelay` / `multitap` / `earlyReflections`** | **Port- & parameter-dependent** | **Implemented & verified:** audio input is $z^{-D}$ ($D \ge 1$) via `READ_STATE`/`WRITE_STATE`; read-pointer CV ports (`in-2`, `param-delayMs`, etc.) are instantaneous on `READ_STATE`. |
+| **Dry/Wet mix primitive** (`pitchShift`) | **Mix-dependent** | **Implemented & verified:** instantaneous iff `mix < 1` or `param-mix` CV-modulated; pure $z^{-D}$ when statically `mix === 1`. |
+| **Filters & matrices** (`lpf`, `hpf`, `biquad`, `svf`, `dcBlocker`, `shelf`, `fdn4`, `fdn8`) | **Always instantaneous** | **Implemented & verified:** lowered as `ROUTE_SIGNAL` -> `COMPUTE` with per-port output slots for `fdn4`/`fdn8`. |
+| **`math` / `gain` / `mixer` / `pan` / `midSide` / `stereoWidth` / `envelope`** | **Port- & expression-dependent** | **Implemented & verified:** `math` parses AST variable references (`a`..`d`); conservative fallback if unparseable. |
 
 ---
 
-## 3. SCC vs. Instantaneous Dependency Graph (State Read/Write Separation)
+## 3. SCC vs. Instantaneous Dependency Graph — Implemented in M2.1
 
-A naive cycle validator that accepts any Strongly Connected Component (SCC) containing at least one delay node is **mathematically unsound**.
+Implemented in `src/dsp/compiler/analysis/dependencyGraph.ts`, `stronglyConnectedComponents.ts`, `algebraicCycles.ts`, and `scheduling/topologicalSort.ts` (documented in `docs/ALGEBRAIC_CYCLE_DETECTION.md` and `docs/CAUSAL_SCHEDULING_SPECIFICATION.md`):
 
-Consider Fixture 5 (`mixed_scc_delay_plus_instantaneous_subcycle` in `reports/m1_3_1_m2_reference_manifest.json`):
-- Nodes `{mix, delay, gain}` form a single SCC containing `delay`.
-- Yet removing delay-buffered state edges still leaves the instantaneous subcycle `mix -> gain -> mix`.
-
-### Mandatory M2 Scheduling Algorithm
-1. **Split stateful delay primitives** into two distinct IR nodes:
-   - `StateRead(node)` (depends only on delay-line state from $n - D$, $D \ge 1$, plus any instantaneous read-index CV ports)
-   - `StateWrite(node)` (consumes current-sample audio input to update delay buffer for future samples)
-2. **Construct the Instantaneous Dependency Graph ($G_{\text{inst}}$)** containing ONLY zero-delay port-to-port dependencies (respecting bypass, parameters, mix, and CV modulation rules above).
-3. **Require $G_{\text{inst}}$ to be a strict DAG (acyclic):**
-   - If $G_{\text{inst}}$ contains ANY cycle (even inside an SCC that also has delay edges!), compilation MUST fail with explicit `ERROR` diagnostics naming the exact instantaneous cycle edges.
-   - If $G_{\text{inst}}$ is acyclic, topologically sort $G_{\text{inst}}$ to obtain a deterministic causal execution order (`StateRead` -> combinational / filter / mixer ops -> `StateWrite`).
+1. **State Split:** All 7 delay-bearing primitives lower to explicit `READ_STATE` and `WRITE_STATE` operations linked by `state_read_before_write` (within-sample) and `previous_state` ($z^{-1}$, cross-sample).
+2. **Instantaneous Subgraph ($G_{\text{inst}}$):** Contains only `instantaneous_signal`, `instantaneous_param`, and `state_read_before_write`.
+3. **Iterative Tarjan SCC + Deterministic Kahn Sort + 6-Invariant Verifier:** Detects mixed-SCC instantaneous subcycles without false negatives (verified on 8 canonical cases + 50 seeded random graphs vs an independent 3-color DFS oracle) and produces permutation-invariant schedules verified on all 9 built-in presets (`9/9 PASS`).
 
 ---
 
 ## 4. Explicit, Non-Silent Temporal Semantics Migration
 
-- **Never silently convert legacy graphs:** Every saved `CandlesProject` and `AnalysisSnapshot` carries explicit `temporalSemantics` (`'legacy_jacobi_1sample'`), which is hashed into `computeDspGraphSignature(graph, temporalSemantics)`.
-- **Explicit user/API opt-in:** Switching a project from `'legacy_jacobi_1sample'` to `'causal_topological_v1'` must be an explicit action displaying A/B acoustic comparison diffs against the M1.3.1 Golden Acoustic Baseline (`reports/baselines/m1_3_1/`).
-- **Illegal legacy zero-delay cycles:** Legacy graphs containing zero-delay algebraic cycles (which only worked under Jacobi's implicit 1-sample edge delay) must either remain in explicit `'legacy_jacobi_1sample'` compatibility mode OR undergo explicit, user-confirmed insertion of unit-delay (`z^-1`) nodes — never hidden auto-rewriting.
+- **M2.1 Delivered:** `TEMPORAL_SEMANTICS_REGISTRY` (`legacy_jacobi_1sample` executable, `causal_topological_v1` compile-only), strict `validateSnapshotCompatibility()` guarding cross-semantics comparisons, non-mutating compiler diagnostics (`LEGACY_ONLY_GRAPH`), and compile-only Graph Compiler Inspector drawer (`CompilerInspectorPanel.tsx`).
+- **M2.3 Target:** Explicit user-confirmed migration workflow from `legacy_jacobi_1sample` to `causal_topological_v1` backed by side-by-side A/B acoustic diffs against `reports/baselines/m1_3_1/`.
 
 ---
 
-## 5. JS-First Validation Before C++ / WASM / MCU Backends
+## 5. Staged M2 Qualification Roadmap
 
-M2 must follow a strict staged qualification order:
-
-1. **Stage 1 (JS / AudioWorklet Graph IR Compiler first):** Implement Graph IR lowering, $G_{\text{inst}}$ cycle analysis, flat typed-array schedule generation, and JS/AudioWorklet execution.
-2. **Stage 2 (Golden Acoustic Regression Gate):** Qualify the JS compiled scheduler against:
-   - All 8 M1.3.1-N temporal reference fixtures (`reports/m1_3_1_m2_reference_manifest.json`), proving exact sample-0 feedforward alignment, exact nominal delay arrival, valid causal feedback periods, and rejection of zero-delay & mixed-SCC subcycles.
-   - All 9 presets in the M1.3.1 Golden Acoustic Baseline (`reports/baselines/m1_3_1/`) using Candles' M1.3.1 A/B comparison engine (`compareAnalysisSnapshots`), documenting exact RT60/spectral/stereo shifts caused by removing Jacobi hop latency.
-3. **Stage 3 (Native / WASM / MCU Backends):** ONLY after Stage 1 & Stage 2 pass with zero numerical faults, zero in-loop allocations, and verified parameter/buffer policy parity (`PARAMETER_POLICIES`, `bufferPolicy.ts`), lower the exact same validated Graph IR to C++, WASM, and MCU targets with automated parity tests (`< -100 dB` RMS error vs JS Graph IR reference).
+1. **M2.1 (COMPLETE — Graph IR & Causality Compiler):** Pure-TS Graph IR v1 lowering, 29 primitive contracts, $G_{\text{inst}}$ cycle analysis, deterministic Kahn scheduler + 6-invariant verifier, honest resource planner, SHA-256 canonical serialization, compile-only Inspector drawer, 131 passing tests, 9/9 `bit_exact` legacy verification, and Playwright qualification.
+2. **M2.2 (NEXT — JS Causal Execution Engine):** See `docs/M2_2_CAUSAL_EXECUTION_PLAN.md`. Flat typed-array zero-allocation executor of `CompiledGraphIR`, qualified against all 8 M1.3.1-N temporal fixtures and analytical reference DSP models (`< -100 dB` RMS error).
+3. **M2.3 (FOLLOWING — Integration & Acoustic Regression):** AudioWorklet + offline Analysis Lab integration, explicit project migration UI, Golden Acoustic Baseline A/B shift documentation, Chromium qualification, and real-time throughput benchmarks.
+4. **Post-M2.3 (Native / WASM / MCU Backends):** Lower the exact validated Graph IR v1 (see conceptual layout in `docs/GRAPH_IR_SERIALIZATION.md`) to C++20/WASM/MCU only after M2.2 and M2.3 pass.

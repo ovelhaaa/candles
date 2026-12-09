@@ -1,0 +1,90 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_schedule_validation",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "algorithm": "kahn_deterministic_lexicographic",
+  "presetSchedules": [
+    {
+      "presetId": "schroeder",
+      "name": "Schroeder Reverb",
+      "hasSchedule": true,
+      "criticalPathLength": 9,
+      "verificationValid": true,
+      "scheduleSignature": "e0cbb00a2a93cb32599443d2720278833bb55d5ba212c190d53bcf204181bb9a",
+      "status": "PASS"
+    },
+    {
+      "presetId": "simple-delay",
+      "name": "Simple Echo",
+      "hasSchedule": true,
+      "criticalPathLength": 5,
+      "verificationValid": true,
+      "scheduleSignature": "89e685c82410d439e570e9192b9b4dcf8100e276cfe29f53651d62960da8d49a",
+      "status": "PASS"
+    },
+    {
+      "presetId": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "hasSchedule": true,
+      "criticalPathLength": 7,
+      "verificationValid": true,
+      "scheduleSignature": "8b7f511c8e81dc2c3ce0d9288713f88a0a13bf274e06bd850cca3867dad6d9c2",
+      "status": "PASS"
+    },
+    {
+      "presetId": "chorus",
+      "name": "Simple Chorus",
+      "hasSchedule": true,
+      "criticalPathLength": 7,
+      "verificationValid": true,
+      "scheduleSignature": "886b7a9e9189b999936907c940bd4081a87e5c198f6beb1e883c47bb8f71ac78",
+      "status": "PASS"
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "hasSchedule": true,
+      "criticalPathLength": 11,
+      "verificationValid": true,
+      "scheduleSignature": "6c388a8c0367132fbc9ac3c6907e38a23abd17c00d6a331a98e6de00a5995795",
+      "status": "PASS"
+    },
+    {
+      "presetId": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "hasSchedule": true,
+      "criticalPathLength": 5,
+      "verificationValid": true,
+      "scheduleSignature": "6b400abc95c6e6e1a1b5f7e7eb7125a7bd33bb634d4427f04aafae9ac9de0a72",
+      "status": "PASS"
+    },
+    {
+      "presetId": "tape-echo",
+      "name": "Tape Echo",
+      "hasSchedule": true,
+      "criticalPathLength": 11,
+      "verificationValid": true,
+      "scheduleSignature": "12aeded654b71d6eece0fad7b122ff90ce35bfd60ac347189ab793bbb0442952",
+      "status": "PASS"
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "hasSchedule": true,
+      "criticalPathLength": 7,
+      "verificationValid": true,
+      "scheduleSignature": "4d186a4af06760fe4c91add2647a5c43e0c60895231bb4939b27620c76588efe",
+      "status": "PASS"
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "hasSchedule": true,
+      "criticalPathLength": 9,
+      "verificationValid": true,
+      "scheduleSignature": "181d52da70d2b09e0bf041037df4c11bd62d2d6806fee8f20f97b5756bb88b66",
+      "status": "PASS"
+    }
+  ],
+  "overallStatus": "PASS"
+}

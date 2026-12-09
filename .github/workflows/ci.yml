@@ -1,4 +1,4 @@
-name: CI — Candles M1.3.1 Verification & Qualification
+name: CI — Candles M2.1 Compiler & Qualification Pipeline
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install dependencies (deterministic lockfile)
         run: npm ci
 
       - name: TypeScript typecheck
@@ -27,11 +27,17 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Core & M1.3.1 Integrity Automated Test Suite
+      - name: Core, DSP, Analysis & Persistence Test Suite
         run: npm test
+
+      - name: M2.1 Graph Compiler Verification Suite (6 sub-suites)
+        run: npm run test:compiler
 
       - name: M1.3.1 Golden Baseline & M2 Temporal Reference Fixtures
         run: npm run test:baseline
+
+      - name: Read-Only Golden Baseline Verification
+        run: npm run baseline:verify
 
       - name: M1.3 Extended Acoustic & Controlled Experiments Suite
         run: npm run test:analysis:extended
@@ -39,21 +45,16 @@ jobs:
       - name: M1.3 Extended Dual-Channel 30s Stability & Dynamic Stress Suite
         run: npm run test:stability:extended
 
-      - name: Generate M1.3.1 Qualification Reports & Golden Baseline
-        run: npm run report:m1-3-1
+      - name: Generate M2.1 Compiler Qualification Reports & Benchmarks
+        run: npm run report:m2-1
 
-      - name: Upload M1.3.1 Reports Artifact
+      - name: Upload M2.1 Verification Reports Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: m1-3-1-verification-reports
+          name: m2-1-verification-reports
           path: |
-            reports/m1_3_1_validation_report.json
-            reports/m1_3_1_acoustic_integrity.json
-            reports/m1_3_1_spectral_validation.json
-            reports/m1_3_1_persistence_validation.json
-            reports/m1_3_1_baseline_comparison.json
-            reports/m1_3_1_m2_reference_manifest.json
-            reports/baselines/m1_3_1/
+            reports/m2_1_*.json
+            reports/ir_examples/*.ir.json
           if-no-files-found: error
 
   browser-verify:
@@ -72,20 +73,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium (versioned devDependency)
+      - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Production Vite build
         run: npm run build
 
-      - name: Run Headless Chromium Production Qualification (/ and /candles/)
+      - name: Run Headless Chromium Production Qualification (/ and /candles/ + Compiler Inspector)
         run: npm run test:browser
 
       - name: Upload Browser Qualification Report & Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m1-3-1-browser-qualification
+          name: m2-1-browser-qualification
           path: |
             reports/m1_3_1_browser_verification.json
             reports/screenshots/*.png

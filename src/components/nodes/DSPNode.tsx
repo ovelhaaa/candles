@@ -17,6 +17,7 @@ export function DSPNode({ id, data, isConnectable, selected }: any) {
   const isSpectrum = data.type === 'spectrum';
   const isAudioOut = data.type === 'audioOut';
   const isLatency = data.type === 'latency';
+  const isInAlgebraicCycle = useStore((s) => s.algebraicCycleNodeIds.includes(id));
   
   const [fileLoaded, setFileLoaded] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -167,8 +168,20 @@ export function DSPNode({ id, data, isConnectable, selected }: any) {
     <div className={`
       relative min-w-[180px] rounded-xl border bg-slate-800 overflow-visible
       transition-all duration-200 flex flex-col shadow-xl z-10
-      ${selected ? "border-blue-500 shadow-blue-500/30 ring-1 ring-blue-500 scale-[1.02] z-20" : "border-slate-700"}
+      ${isInAlgebraicCycle
+        ? "border-fuchsia-500 shadow-fuchsia-500/25 ring-1 ring-fuchsia-500/80 z-20"
+        : selected
+          ? "border-blue-500 shadow-blue-500/30 ring-1 ring-blue-500 scale-[1.02] z-20"
+          : "border-slate-700"}
     `}>
+      {isInAlgebraicCycle && (
+        <div
+          data-testid={`algebraic-cycle-node-tag-${id}`}
+          className="absolute -top-5 left-2 text-[9px] font-mono font-semibold tracking-wider text-fuchsia-300 bg-slate-950/90 border border-fuchsia-600/70 px-1.5 py-0.5 rounded pointer-events-none"
+        >
+          ALGEBRAIC CYCLE
+        </div>
+      )}
       {/* Node Header (Module Title) */}
       <div className="absolute top-0 left-0 right-0 h-10 bg-slate-900 border-b border-slate-700 rounded-t-xl flex justify-between items-center px-3 z-0 pointer-events-none"></div>
       

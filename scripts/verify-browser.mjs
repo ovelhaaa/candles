@@ -535,6 +535,75 @@ async function main() {
       );
     }
 
+    // 4f. M2.1 Graph Compiler Inspector slide-over drawer verification
+    // Close presets modal if open by pressing Escape or clicking topbar compiler button
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(150);
+    // Load 4x4 FDN Reverb cleanly via store so we have a rich valid graph for Compiler Inspector screenshot
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      st.setPresetsOpen(false);
+    });
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForTimeout(150);
+    // PresetsPanel remembers viewMode='projects' from section 4e; switch back to Presets tab
+    const presetsTabBtn = page.locator('button:has-text("Presets")').last();
+    await presetsTabBtn.click().catch(() => {});
+    await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
+    await page
+      .locator('button', { has: page.locator('div.font-semibold:text-is("4x4 FDN Reverb")') })
+      .first()
+      .evaluate((el) => {
+        el.scrollIntoView({ block: 'center' });
+        el.click();
+      });
+    await page.waitForTimeout(250);
+
+    await page.locator('[data-testid="topbar-compiler-button"]').click();
+    await page.waitForSelector('[data-testid="compiler-inspector-drawer"]', { timeout: 10000 });
+    const compileOnlyNoticeText = (await page.locator('[data-testid="compiler-compile-only-notice"]').textContent()) || '';
+    const compileOnlyNoticeVisible = compileOnlyNoticeText.includes('Compile-only — causal execution is not yet enabled');
+
+    const compilerTabsVisited = [];
+    for (const tab of ['overview', 'schedule', 'resources', 'diagnostics']) {
+      await page.locator(`[data-testid="compiler-tab-${tab}"]`).click();
+      await page.waitForTimeout(120);
+      compilerTabsVisited.push(tab);
+    }
+    await page.locator('[data-testid="compiler-tab-overview"]').click();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-1-compiler-inspector.png') });
+
+    // Trigger bypass-induced algebraic cycle on d1 inside 4x4 FDN Reverb -> Recompile -> verify Diagnostics + canvas highlight
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      const d1 = st.nodes.find((n) => n.id === 'd1');
+      if (d1) st.updateNodeData(d1.id, { bypassed: true });
+    });
+    await page.waitForTimeout(150);
+    await page.locator('[data-testid="compiler-run-button"]').click();
+    await page.waitForTimeout(150);
+    await page.locator('[data-testid="compiler-tab-diagnostics"]').click();
+    await page.waitForTimeout(150);
+    const cycleItemVisible = await page.locator('[data-testid="compiler-algebraic-cycle-item"]').first().isVisible().catch(() => false);
+    const canvasCycleTagCount = await page.locator('[data-testid^="algebraic-cycle-node-tag-"]').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-1-compiler-cycle.png') });
+
+    // Restore d1 active & close drawer
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      const d1 = st.nodes.find((n) => n.id === 'd1');
+      if (d1) st.updateNodeData(d1.id, { bypassed: false });
+      st.compileActiveGraph();
+      st.setCompilerOpen(false);
+    });
+    await page.waitForTimeout(120);
+    const compilerInspectorOk =
+      compileOnlyNoticeVisible &&
+      compilerTabsVisited.length === 4 &&
+      cycleItemVisible &&
+      canvasCycleTagCount > 0;
+
     await ctx.close();
 
     const allPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -569,11 +638,12 @@ async function main() {
       snapshotRerunOk &&
       savedProjectVisible &&
       invalidImportRejectedAtomically &&
-      validImportReloadOk;
+      validImportReloadOk &&
+      compilerInspectorOk;
 
     const report = {
       schemaVersion: 1,
-      milestone: 'M1.3.1',
+      milestone: 'M2.1',
       reportType: 'browser_verification',
       generatedAtIso: startedAt,
       elapsedMs: Date.now() - t0,
@@ -583,6 +653,14 @@ async function main() {
         executablePath: execInfo.executablePath || 'default',
       },
       ok,
+      overallStatus: ok ? 'PASS' : 'FAIL',
+      compilerInspector: {
+        status: compilerInspectorOk ? 'PASS' : 'FAIL',
+        compileOnlyNoticeVisible,
+        compilerTabsVisited,
+        cycleItemVisible,
+        canvasCycleTagCount,
+      },
       checks: {
         publicRoot: {
           url: publicUrl,
@@ -634,6 +712,8 @@ async function main() {
         'reports/screenshots/m1-3-1-frequency.png',
         'reports/screenshots/m1-3-1-compare.png',
         'reports/screenshots/m1-3-1-projects.png',
+        'reports/screenshots/m2-1-compiler-inspector.png',
+        'reports/screenshots/m2-1-compiler-cycle.png',
       ],
     };
 

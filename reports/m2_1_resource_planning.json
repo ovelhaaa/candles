@@ -1,0 +1,318 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_resource_planning",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "disclaimer": "Separates logical DSP memory, estimated JS runtime wrapper overhead, and conceptual flat-array backend footprint. Per-sample op counts are static inventories, NOT measured CPU % or MCPS.",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "name": "Schroeder Reverb",
+      "flexible48k": {
+        "dspDelayBufferBytes": 84216,
+        "logicalStateBytes": 84,
+        "logicalSignalSlotBytes": 144,
+        "totalLogicalDspBytes": 84444,
+        "estimatedTotalJsWorkingSetBytes": 96220,
+        "conceptualCompiledBackendBytes": 84356,
+        "signalSlots": 18,
+        "aliasedSignalSlots": 7
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 48176,
+        "totalLogicalDspBytes": 48404,
+        "conceptualCompiledBackendBytes": 48316
+      },
+      "compact96kDelayBufferBytes": 96032,
+      "compactBufferReductionPct": 42.79,
+      "computationalCost": {
+        "addSubOpsPerSample": 44,
+        "mulOpsPerSample": 48,
+        "bufferReadsPerSample": 10,
+        "bufferWritesPerSample": 10,
+        "interpolationsPerSample": 10,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 0,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "name": "Simple Echo",
+      "flexible48k": {
+        "dspDelayBufferBytes": 172864,
+        "logicalStateBytes": 12,
+        "logicalSignalSlotBytes": 56,
+        "totalLogicalDspBytes": 172932,
+        "estimatedTotalJsWorkingSetBytes": 177860,
+        "conceptualCompiledBackendBytes": 172900,
+        "signalSlots": 7,
+        "aliasedSignalSlots": 3
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 116032,
+        "totalLogicalDspBytes": 116100,
+        "conceptualCompiledBackendBytes": 116068
+      },
+      "compact96kDelayBufferBytes": 232000,
+      "compactBufferReductionPct": 32.88,
+      "computationalCost": {
+        "addSubOpsPerSample": 10,
+        "mulOpsPerSample": 16,
+        "bufferReadsPerSample": 2,
+        "bufferWritesPerSample": 2,
+        "interpolationsPerSample": 2,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 0,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "flexible48k": {
+        "dspDelayBufferBytes": 135280,
+        "logicalStateBytes": 48,
+        "logicalSignalSlotBytes": 192,
+        "totalLogicalDspBytes": 135520,
+        "estimatedTotalJsWorkingSetBytes": 149024,
+        "conceptualCompiledBackendBytes": 135416,
+        "signalSlots": 24,
+        "aliasedSignalSlots": 11
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 61552,
+        "totalLogicalDspBytes": 61792,
+        "conceptualCompiledBackendBytes": 61688
+      },
+      "compact96kDelayBufferBytes": 122848,
+      "compactBufferReductionPct": 54.5,
+      "computationalCost": {
+        "addSubOpsPerSample": 60,
+        "mulOpsPerSample": 46,
+        "bufferReadsPerSample": 8,
+        "bufferWritesPerSample": 8,
+        "interpolationsPerSample": 8,
+        "matrixMulOpsPerSample": 32,
+        "transcendentalOpsPerSample": 0,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "chorus",
+      "name": "Simple Chorus",
+      "flexible48k": {
+        "dspDelayBufferBytes": 26952,
+        "logicalStateBytes": 20,
+        "logicalSignalSlotBytes": 68,
+        "totalLogicalDspBytes": 27040,
+        "estimatedTotalJsWorkingSetBytes": 33216,
+        "conceptualCompiledBackendBytes": 27008,
+        "signalSlots": 9,
+        "aliasedSignalSlots": 5
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 13512,
+        "totalLogicalDspBytes": 13600,
+        "conceptualCompiledBackendBytes": 13568
+      },
+      "compact96kDelayBufferBytes": 26952,
+      "compactBufferReductionPct": 49.87,
+      "computationalCost": {
+        "addSubOpsPerSample": 11,
+        "mulOpsPerSample": 18,
+        "bufferReadsPerSample": 2,
+        "bufferWritesPerSample": 2,
+        "interpolationsPerSample": 2,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 1,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "flexible48k": {
+        "dspDelayBufferBytes": 60944,
+        "logicalStateBytes": 60,
+        "logicalSignalSlotBytes": 120,
+        "totalLogicalDspBytes": 61124,
+        "estimatedTotalJsWorkingSetBytes": 71268,
+        "conceptualCompiledBackendBytes": 61060,
+        "signalSlots": 15,
+        "aliasedSignalSlots": 7
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 31000,
+        "totalLogicalDspBytes": 31180,
+        "conceptualCompiledBackendBytes": 31116
+      },
+      "compact96kDelayBufferBytes": 61800,
+      "compactBufferReductionPct": 49.13,
+      "computationalCost": {
+        "addSubOpsPerSample": 32,
+        "mulOpsPerSample": 34,
+        "bufferReadsPerSample": 12,
+        "bufferWritesPerSample": 6,
+        "interpolationsPerSample": 12,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 0,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "flexible48k": {
+        "dspDelayBufferBytes": 261248,
+        "logicalStateBytes": 36,
+        "logicalSignalSlotBytes": 96,
+        "totalLogicalDspBytes": 261380,
+        "estimatedTotalJsWorkingSetBytes": 269540,
+        "conceptualCompiledBackendBytes": 261316,
+        "signalSlots": 12,
+        "aliasedSignalSlots": 4
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 175616,
+        "totalLogicalDspBytes": 175748,
+        "conceptualCompiledBackendBytes": 175684
+      },
+      "compact96kDelayBufferBytes": 351104,
+      "compactBufferReductionPct": 32.78,
+      "computationalCost": {
+        "addSubOpsPerSample": 30,
+        "mulOpsPerSample": 42,
+        "bufferReadsPerSample": 6,
+        "bufferWritesPerSample": 4,
+        "interpolationsPerSample": 6,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 2,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": true,
+        "dataDependentNodeIds": [
+          "pitch"
+        ],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "name": "Tape Echo",
+      "flexible48k": {
+        "dspDelayBufferBytes": 230464,
+        "logicalStateBytes": 44,
+        "logicalSignalSlotBytes": 124,
+        "totalLogicalDspBytes": 230632,
+        "estimatedTotalJsWorkingSetBytes": 240968,
+        "conceptualCompiledBackendBytes": 230552,
+        "signalSlots": 16,
+        "aliasedSignalSlots": 6
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 172864,
+        "totalLogicalDspBytes": 173032,
+        "conceptualCompiledBackendBytes": 172952
+      },
+      "compact96kDelayBufferBytes": 345664,
+      "compactBufferReductionPct": 24.99,
+      "computationalCost": {
+        "addSubOpsPerSample": 25,
+        "mulOpsPerSample": 36,
+        "bufferReadsPerSample": 2,
+        "bufferWritesPerSample": 2,
+        "interpolationsPerSample": 2,
+        "matrixMulOpsPerSample": 0,
+        "transcendentalOpsPerSample": 3,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "flexible48k": {
+        "dspDelayBufferBytes": 169600,
+        "logicalStateBytes": 60,
+        "logicalSignalSlotBytes": 200,
+        "totalLogicalDspBytes": 169860,
+        "estimatedTotalJsWorkingSetBytes": 183684,
+        "conceptualCompiledBackendBytes": 169756,
+        "signalSlots": 25,
+        "aliasedSignalSlots": 12
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 104712,
+        "totalLogicalDspBytes": 104972,
+        "conceptualCompiledBackendBytes": 104868
+      },
+      "compact96kDelayBufferBytes": 209160,
+      "compactBufferReductionPct": 38.26,
+      "computationalCost": {
+        "addSubOpsPerSample": 70,
+        "mulOpsPerSample": 58,
+        "bufferReadsPerSample": 10,
+        "bufferWritesPerSample": 8,
+        "interpolationsPerSample": 10,
+        "matrixMulOpsPerSample": 32,
+        "transcendentalOpsPerSample": 2,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": true,
+        "dataDependentNodeIds": [
+          "pitch"
+        ],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "flexible48k": {
+        "dspDelayBufferBytes": 554960,
+        "logicalStateBytes": 104,
+        "logicalSignalSlotBytes": 360,
+        "totalLogicalDspBytes": 555424,
+        "estimatedTotalJsWorkingSetBytes": 579616,
+        "conceptualCompiledBackendBytes": 555248,
+        "signalSlots": 45,
+        "aliasedSignalSlots": 23
+      },
+      "compact48k": {
+        "dspDelayBufferBytes": 371488,
+        "totalLogicalDspBytes": 371952,
+        "conceptualCompiledBackendBytes": 371776
+      },
+      "compact96kDelayBufferBytes": 742432,
+      "compactBufferReductionPct": 33.06,
+      "computationalCost": {
+        "addSubOpsPerSample": 182,
+        "mulOpsPerSample": 86,
+        "bufferReadsPerSample": 16,
+        "bufferWritesPerSample": 16,
+        "interpolationsPerSample": 16,
+        "matrixMulOpsPerSample": 128,
+        "transcendentalOpsPerSample": 2,
+        "dynamicCoeffUpdatesPerSample": 0,
+        "hasDataDependentOperations": false,
+        "dataDependentNodeIds": [],
+        "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+      }
+    }
+  ]
+}

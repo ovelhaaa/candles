@@ -298,8 +298,8 @@ export function runAcousticAnalysisOnNormalizedGraph(
       : DEFAULT_ANALYSIS_CONFIG.adaptiveCapture,
   };
 
-  // M1.3.1-G: Centralized schema & memory budget validation before any buffer allocation
-  const config = assertValidAnalysisConfig(mergedConfig);
+  // M1.3.1-G / M2.1.0-A: Centralized schema & combined DSP+analysis memory budget validation before allocation
+  const config = assertValidAnalysisConfig(mergedConfig, { graph });
 
   const render = renderNormalizedGraphOffline(graph, diagnostics, config, callbacks);
   return computeAcousticMetricsFromRender(render, config, { ...callbacks, tStart });

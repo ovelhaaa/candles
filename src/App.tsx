@@ -14,6 +14,7 @@ import { BottomActionBar } from './components/BottomActionBar';
 import { OnboardingOverlay } from './components/OnboardingOverlay';
 import { PresetsPanel } from './components/PresetsPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
+import { CompilerInspectorPanel } from './components/CompilerInspectorPanel';
 import { useEffect } from 'react';
 import { useStore } from './store';
 
@@ -63,6 +64,7 @@ export default function App() {
         <PropertiesPanel />
         <PresetsPanel />
         <AnalysisPanel />
+        <CompilerInspectorPanel />
         <OnboardingOverlay />
       </ReactFlowProvider>
     </div>

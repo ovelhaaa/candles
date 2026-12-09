@@ -1,0 +1,1294 @@
+/**
+ * Formal Primitive Temporal Contracts — Candles M2.1 (M2.1.1, M2.1.6 – M2.1.10)
+ *
+ * Audits and codifies EVERY ONE of the 29 actual DSP primitives in `src/dsp/contract/types.ts`
+ * directly against the implemented sample-by-sample mathematics in `src/dsp/runtime/reverbKernel.js`.
+ *
+ * STRICT PRINCIPLES:
+ * - NO simplistic `breaksFeedbackCycle: boolean` flag anywhere.
+ * - Direct feedthrough is resolved PER INPUT PORT (including CV `param-*` ports),
+ *   PER OUTPUT PORT, PER PARAMETER VALUE (e.g. allpass `gain`, pitchShift/chorus `mix`,
+ *   multitap `t1..t4`/`g1..g4`, mixer `gain1..4`/`masterGain`, fdn4/fdn8 `matrix`/`decay`,
+ *   math `expression`), AND PER BYPASS STATE.
+ * - State reads (`READ_STATE`) are separated from state writes (`WRITE_STATE`) ONLY
+ *   where the mathematical equation genuinely reads from `z^-1` or older history before
+ *   depending on `x[n]`.
+ * - CV dependencies on delay time / modulation ports (`in-2`, `param-delayMs`, `param-t1..t4`)
+ *   are modeled as INSTANTANEOUS inputs to `READ_STATE`, so CV feedback loops into delay time
+ *   are accurately caught as algebraic cycles!
+ *
+ * ZERO React/UI dependencies.
+ */
+
+import {
+  DspEdge,
+  DspNode,
+  DspNodeType,
+  DspParameterValue,
+} from '../../contract/types';
+import { PRIMITIVE_SPECS } from '../../contract/primitives';
+import {
+  ChannelCouplingMode,
+  DirectFeedthroughStatus,
+  NodeCategory,
+  NodeTemporalResolution,
+  ParameterMutabilitySpec,
+  ParameterUpdateAction,
+  ResolvedFeedthroughPair,
+} from './irTypes';
+
+export interface PrimitiveTemporalContract {
+  nodeType: DspNodeType;
+  category: NodeCategory;
+  loweringSupported: boolean;
+  signalInputPorts: string[];
+  signalOutputPorts: string[];
+  cvControllableParams: string[];
+  primaryFeedthroughClass: DirectFeedthroughStatus;
+  bypassBehavior: 'passthrough_in_to_out' | 'passthrough_multiport_diagonal' | 'sum_all_inputs' | 'zero_output' | 'ignored_io';
+  channelCoupling: ChannelCouplingMode;
+  isStateful: boolean;
+  supportsStateSplit: boolean;
+  usesCircularBuffer: boolean;
+  parameters: ParameterMutabilitySpec[];
+  mathematicalJustification: string;
+}
+
+function getScalar(params: Record<string, DspParameterValue>, name: string, fallback: number): number {
+  const entry = params[name];
+  if (entry && entry.kind === 'scalar' && Number.isFinite(entry.value)) {
+    return entry.value;
+  }
+  return fallback;
+}
+
+function getString(params: Record<string, DspParameterValue>, name: string, fallback: string): string {
+  const entry = params[name];
+  if (entry && entry.kind === 'expression' && typeof entry.value === 'string') {
+    return entry.value;
+  }
+  return fallback;
+}
+
+function getMatrix(params: Record<string, DspParameterValue>, size: number): number[][] | null {
+  const entry = params.matrix;
+  if (!entry || entry.kind !== 'matrix' || !Array.isArray(entry.value) || entry.value.length !== size) {
+    return null;
+  }
+  for (let r = 0; r < size; r++) {
+    if (!Array.isArray(entry.value[r]) || entry.value[r].length !== size) return null;
+  }
+  return entry.value;
+}
+
+function connectedCvParamsForNode(nodeId: string, edges: DspEdge[]): Set<string> {
+  const set = new Set<string>();
+  for (const e of edges) {
+    if (e.targetNodeId === nodeId && e.targetPortId.startsWith('param-')) {
+      set.add(e.targetPortId.slice('param-'.length));
+    }
+  }
+  return set;
+}
+
+function extractMathVariables(expr: string): { valid: boolean; vars: Set<string> } {
+  const vars = new Set<string>();
+  const trimmed = expr.trim();
+  if (!trimmed) return { valid: false, vars };
+  const fnNames = new Set([
+    'sin', 'cos', 'tan', 'abs', 'min', 'max', 'pow', 'sqrt', 'exp', 'log',
+    'tanh', 'floor', 'ceil', 'round', 'clamp', 'sign', 'pi', 'e',
+  ]);
+  const tokens = trimmed.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [];
+  for (const tok of tokens) {
+    const lower = tok.toLowerCase();
+    if (lower === 'a' || lower === 'b' || lower === 'c' || lower === 'd') {
+      vars.add(lower);
+    } else if (!fnNames.has(lower)) {
+      return { valid: false, vars: new Set(['a', 'b', 'c', 'd']) };
+    }
+  }
+  return { valid: true, vars };
+}
+
+export const PRIMITIVE_TEMPORAL_CONTRACTS: Record<DspNodeType, PrimitiveTemporalContract> = {
+  audioIn: {
+    nodeType: 'audioIn',
+    category: 'io_source',
+    loweringSupported: true,
+    signalInputPorts: [],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'never',
+    bypassBehavior: 'ignored_io',
+    channelCoupling: 'independent_lr',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [],
+    mathematicalJustification: 'Host input source y[n] = host_in[n]. No incoming graph edges.',
+  },
+  audioOut: {
+    nodeType: 'audioOut',
+    category: 'io_sink',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: [],
+    cvControllableParams: ['gain'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'ignored_io',
+    channelCoupling: 'independent_lr',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'gain', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'limiter', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Host output sink host_out[n] = limit(in[n] * gain). Consumes in and param-gain instantaneously.',
+  },
+  audioFile: {
+    nodeType: 'audioFile',
+    category: 'io_source',
+    loweringSupported: true,
+    signalInputPorts: [],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'never',
+    bypassBehavior: 'ignored_io',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'fileName', mutability: 'structural', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: true, conditionNote: 'External audio file reference.' },
+    ],
+    mathematicalJustification: 'Autonomous looping audio buffer source y[n] = file[ptr++]. Requires external binary payload.',
+  },
+  delay: {
+    nodeType: 'delay',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['delayMs', 'feedback'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'delayMs', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Always clamped >= 1 sample; increasing beyond allocated capacity requires buffer resize outside processBlock.' },
+      { name: 'feedback', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Active: y[n] = read(buf, ptr, max(1, d(n))) before buf[ptr] = x[n] + fb*y[n]. No direct feedthrough in-1->out when active; in-2 and param-delayMs feed READ_STATE instantaneously; bypassed creates direct feedthrough in-1->out.',
+  },
+  modDelay: {
+    nodeType: 'modDelay',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['delayMs', 'feedback'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'delayMs', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Clamped >= 1 sample; capacity expansion requires resize/recompile.' },
+      { name: 'feedback', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Identical read-before-write circular buffer semantics to delay with modulation input in-2. in-1->out has no direct feedthrough when active; in-2 and param-delayMs instantaneously affect y[n].',
+  },
+  allpass: {
+    nodeType: 'allpass',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['delayMs', 'gain'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'delayMs', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Clamped >= 1 sample; capacity expansion requires resize.' },
+      { name: 'gain', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'Zero-crossing g === 0 vs g !== 0 changes direct feedthrough in-1 -> out!' },
+    ],
+    mathematicalJustification: 'Canonical Schroeder allpass: v[n]=x[n]+g*d[n], y[n]=-g*v[n]+d[n] = -g*x[n]+(1-g^2)*d[n]. Direct feedthrough in-1->out exists whenever bypassed, g !== 0, or param-gain has CV. Only when active, g === 0, and no gain CV does it degenerate to a pure delay line.',
+  },
+  comb: {
+    nodeType: 'comb',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['delayMs', 'feedback', 'damping'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'delayMs', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Clamped >= 1 sample; capacity expansion requires resize.' },
+      { name: 'feedback', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'damping', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Active: y[n] = read(buf, ptr, max(1, d(n))); lastOut = (1-damp)*y[n] + damp*lastOut; buf[ptr] = x[n] + fb*lastOut. No direct feedthrough in-1->out when active; in-2 and param-delayMs instantaneously feed READ_STATE; damping/feedback only affect WRITE_STATE.',
+  },
+  multitap: {
+    nodeType: 'multitap',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['t1', 'g1', 't2', 'g2', 't3', 'g3', 't4', 'g4'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 't1', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Write-before-read kernel allows d < 1 sample to blend x[n] into out.' },
+      { name: 'g1', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Zero vs non-zero tap gain activates/deactivates tap t1.' },
+      { name: 't2', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Write-before-read kernel allows d < 1 sample to blend x[n] into out.' },
+      { name: 'g2', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Zero vs non-zero tap gain activates/deactivates tap t2.' },
+      { name: 't3', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Write-before-read kernel allows d < 1 sample to blend x[n] into out.' },
+      { name: 'g3', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Zero vs non-zero tap gain activates/deactivates tap t3.' },
+      { name: 't4', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Write-before-read kernel allows d < 1 sample to blend x[n] into out.' },
+      { name: 'g4', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Zero vs non-zero tap gain activates/deactivates tap t4.' },
+    ],
+    mathematicalJustification: 'Kernel writes buf[ptr]=x[n] then reads up to 4 taps with clamp(t_k*srMs, 0, maxD). Direct feedthrough in->out exists if bypassed OR any active tap (g_k != 0 or CV on g_k) has t_k*srMs < 1.0 or CV on t_k. Otherwise strictly delayed >= 1 sample.',
+  },
+  pitchShift: {
+    nodeType: 'pitchShift',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['semitones', 'windowMs', 'mix'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'semitones', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'windowMs', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Increasing windowMs beyond allocated buffer requires resize.' },
+      { name: 'mix', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'mix < 1.0 introduces instantaneous dry feedthrough x[n]*(1-mix); mix === 1.0 (no CV) is strictly >= 1 sample delayed.' },
+    ],
+    mathematicalJustification: 'Reads dual granular taps at d1,d2 >= 1.0 sample BEFORE buf[ptr]=x[n], then blends y[n] = (1-mix)*x[n] + mix*wet[n]. No direct feedthrough in->out iff active, mix >= 1.0, and no param-mix CV.',
+  },
+  chorus: {
+    nodeType: 'chorus',
+    category: 'modulation_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['rate', 'depth', 'mix'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      { name: 'rate', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'depth', mutability: 'conditional', canAffectDirectFeedthrough: false, canAffectBufferCapacity: true, canAffectRoutingOrTopology: false, conditionNote: 'Clamped <= 19.5ms around 20ms base delay (>= 0.5ms delay); increasing depth may resize buffer.' },
+      { name: 'mix', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'mix < 1.0 introduces instantaneous dry feedthrough x[n]*(1-mix); mix === 1.0 (no CV) reads strictly >= 0.5ms history.' },
+    ],
+    mathematicalJustification: 'Modulates around 20ms base delay with depth <= 19.5ms (>= 0.5ms >= 4 samples at sr>=8kHz), then blends y[n]=(1-mix)*x[n]+mix*wet[n]. Direct feedthrough in->out exists whenever bypassed, mix < 1.0, or param-mix CV is connected.',
+  },
+  lpf: {
+    nodeType: 'lpf',
+    category: 'filter_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['cutoff'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'cutoff', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: '1-pole LPF: y[n] = z1 + alpha*(x[n] - z1) with alpha > 0 (cutoff >= 10Hz). Instantaneous direct feedthrough on in-1, in-2, param-cutoff.',
+  },
+  hpf: {
+    nodeType: 'hpf',
+    category: 'filter_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['cutoff'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'cutoff', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: '1-pole HPF: y[n] = alpha*(z1 + x[n] - x[n-1]) with alpha > 0. Instantaneous direct feedthrough on in-1, in-2, param-cutoff.',
+  },
+  damping: {
+    nodeType: 'damping',
+    category: 'filter_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['cutoff'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'cutoff', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'filterType', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: '1-pole LP/HP loop absorber: both modes have non-zero instantaneous x[n] coefficient alpha > 0. Cannot break algebraic cycles.',
+  },
+  biquad: {
+    nodeType: 'biquad',
+    category: 'filter_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['freq', 'q', 'gain'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'filterType', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'freq', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'q', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'gain', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Direct Form I biquad: y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] - a1*y[n-1] - a2*y[n-2]. b0 != 0 across all 7 RBJ filter types -> always direct feedthrough.',
+  },
+  phaser: {
+    nodeType: 'phaser',
+    category: 'modulation_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['rate', 'depth', 'feedback', 'mix'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'rate', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'depth', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'feedback', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'mix', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: '4 cascaded 1st-order allpass stages (o = a1*(val - a1*z) + z) + dry/wet mix. Both wet (a1^4 * x[n]) and dry ((1-mix)*x[n]) carry instantaneous x[n] feedthrough.',
+  },
+  tremolo: {
+    nodeType: 'tremolo',
+    category: 'modulation_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['rate', 'depth', 'stereoPhase'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'rate', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'depth', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'stereoPhase', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Time-varying amplitude multiplier y[n] = x[n] * (1 - depth*(1 - lfo[n])). Always instantaneous direct feedthrough.',
+  },
+  fdn4: {
+    nodeType: 'fdn4',
+    category: 'matrix_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2', 'in-3', 'in-4'],
+    signalOutputPorts: ['out-1', 'out-2', 'out-3', 'out-4'],
+    cvControllableParams: ['decay'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_multiport_diagonal',
+    channelCoupling: 'independent_lr',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'decay', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'decay === 0 (without CV) zeroes matrix outputs; non-zero decay couples active matrix entries.' },
+      { name: 'matrix', mutability: 'structural', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: true, conditionNote: 'Sparsity pattern M[i][j] != 0 directly determines per-port feedthrough in-j -> out-i.' },
+    ],
+    mathematicalJustification: 'Memoryless 4x4 linear matrix y_i[n] = decay * sum_j M[i][j] * x_j[n]. Direct feedthrough in-j -> out-i iff (bypassed && i===j) OR (active && M[i][j] !== 0 && (decay !== 0 || cvDecay)).',
+  },
+  fdn8: {
+    nodeType: 'fdn8',
+    category: 'matrix_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2', 'in-3', 'in-4', 'in-5', 'in-6', 'in-7', 'in-8'],
+    signalOutputPorts: ['out-1', 'out-2', 'out-3', 'out-4', 'out-5', 'out-6', 'out-7', 'out-8'],
+    cvControllableParams: ['decay'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_multiport_diagonal',
+    channelCoupling: 'independent_lr',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'decay', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'decay === 0 (without CV) zeroes matrix outputs; non-zero decay couples active matrix entries.' },
+      { name: 'matrix', mutability: 'structural', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: true, conditionNote: 'Sparsity pattern M[i][j] != 0 directly determines per-port feedthrough in-j -> out-i.' },
+    ],
+    mathematicalJustification: 'Memoryless 8x8 linear matrix y_i[n] = decay * sum_j M[i][j] * x_j[n]. Direct feedthrough in-j -> out-i iff (bypassed && i===j) OR (active && M[i][j] !== 0 && (decay !== 0 || cvDecay)).',
+  },
+  mixer: {
+    nodeType: 'mixer',
+    category: 'mixing_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2', 'in-3', 'in-4'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['gain1', 'gain2', 'gain3', 'gain4', 'masterGain'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'sum_all_inputs',
+    channelCoupling: 'independent_lr',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'gain1', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'gain1 === 0 (without CV) disconnects in-1 feedthrough.' },
+      { name: 'gain2', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'gain2 === 0 (without CV) disconnects in-2 feedthrough.' },
+      { name: 'gain3', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'gain3 === 0 (without CV) disconnects in-3 feedthrough.' },
+      { name: 'gain4', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'gain4 === 0 (without CV) disconnects in-4 feedthrough.' },
+      { name: 'masterGain', mutability: 'conditional', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false, conditionNote: 'masterGain === 0 (without CV) zeroes all outputs.' },
+    ],
+    mathematicalJustification: 'Memoryless weighted sum y[n] = masterGain * sum(gain_k * in_k[n]). Direct feedthrough in-k->out iff bypassed OR ((gain_k !== 0 || cvGain_k) && (masterGain !== 0 || cvMasterGain)).',
+  },
+  clamp: {
+    nodeType: 'clamp',
+    category: 'nonlinear_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['threshold', 'drive'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'coupled_stereo',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'mode', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'threshold', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'drive', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Hard clip (mode 0), tanh saturator (mode 1), or stereo-linked 4:1 feed-forward compressor (mode 2). All modes compute y[n] directly from driven x[n] (mode 2 also updates stereo-linked env from max(|xL|,|xR|) before scaling).',
+  },
+  envelope: {
+    nodeType: 'envelope',
+    category: 'nonlinear_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['attack', 'release'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'zero_output',
+    channelCoupling: 'mono_broadcast',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'attack', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'release', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Active: env[n] = coeff*env[n-1] + (1-coeff)*|0.5*(xL+xR)|, y[n]=env[n] with 1-coeff > 0 -> instantaneous direct feedthrough in->out. Bypassed -> outputs 0 (no feedthrough).',
+  },
+  stereoWidth: {
+    nodeType: 'stereoWidth',
+    category: 'mixing_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['width'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'coupled_stereo',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'width', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Mid/Side memoryless transform yL = M + width*S, yR = M - width*S. Always couples L and R instantaneously.',
+  },
+  panner: {
+    nodeType: 'panner',
+    category: 'mixing_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['pan'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'coupled_stereo',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'pan', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Constant-power panner sums (xL+xR)*0.5*sqrt(2) and projects via cos/sin(angle(pan+in2)). Always instantaneous direct feedthrough on in-1, in-2, param-pan.',
+  },
+  lfo: {
+    nodeType: 'lfo',
+    category: 'control_source',
+    loweringSupported: true,
+    signalInputPorts: [],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['rate', 'depth'],
+    primaryFeedthroughClass: 'never',
+    bypassBehavior: 'zero_output',
+    channelCoupling: 'mono_broadcast',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'rate', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'depth', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Autonomous oscillator: phase += (rate+cvRate)/sr; y[n] = sin(2*pi*phase)*(depth+cvDepth). No audio input; param-rate and param-depth instantaneously affect y[n] when active.',
+  },
+  knob: {
+    nodeType: 'knob',
+    category: 'control_source',
+    loweringSupported: true,
+    signalInputPorts: [],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['value', 'minVal', 'maxVal'],
+    primaryFeedthroughClass: 'never',
+    bypassBehavior: 'zero_output',
+    channelCoupling: 'mono_broadcast',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'value', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'minVal', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+      { name: 'maxVal', mutability: 'runtime_mutable', canAffectDirectFeedthrough: false, canAffectBufferCapacity: false, canAffectRoutingOrTopology: false },
+    ],
+    mathematicalJustification: 'Memoryless CV source y[n] = min + val*(max - min). param-value/minVal/maxVal instantaneously affect y[n] when active; bypassed outputs 0.',
+  },
+  math: {
+    nodeType: 'math',
+    category: 'control_math',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2', 'in-3', 'in-4'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'zero_output',
+    channelCoupling: 'mono_broadcast',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      { name: 'expression', mutability: 'structural', canAffectDirectFeedthrough: true, canAffectBufferCapacity: false, canAffectRoutingOrTopology: true, conditionNote: 'AST variable references (a,b,c,d) determine which input ports have direct feedthrough.' },
+    ],
+    mathematicalJustification: 'Evaluates safe math AST over (a=in-1.L, b=in-2.L, c=in-3.L, d=in-4.L). Active: direct feedthrough on port k iff its variable is referenced in the expression (conservative all-4 if unparseable). Bypassed: outputs 0.',
+  },
+  oscilloscope: {
+    nodeType: 'oscilloscope',
+    category: 'diagnostic_probe',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [],
+    mathematicalJustification: 'Diagnostic pass-through probe y[n] = x[n] with ring-buffer side effect. Always instantaneous direct feedthrough.',
+  },
+  spectrum: {
+    nodeType: 'spectrum',
+    category: 'diagnostic_probe',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [],
+    mathematicalJustification: 'Diagnostic pass-through probe y[n] = x[n] with ring-buffer side effect. Always instantaneous direct feedthrough.',
+  },
+  latency: {
+    nodeType: 'latency',
+    category: 'diagnostic_probe',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: [],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [],
+    mathematicalJustification: 'Diagnostic ping/return probe y[n] = x[n] (except single-sample ping override). Always instantaneous direct feedthrough.',
+  },
+};
+
+export function getPrimitiveContract(nodeType: string): PrimitiveTemporalContract | null {
+  if (Object.prototype.hasOwnProperty.call(PRIMITIVE_TEMPORAL_CONTRACTS, nodeType)) {
+    return PRIMITIVE_TEMPORAL_CONTRACTS[nodeType as DspNodeType];
+  }
+  return null;
+}
+
+export function getAllPrimitiveContracts(): PrimitiveTemporalContract[] {
+  return (Object.keys(PRIMITIVE_SPECS) as DspNodeType[]).map((t) => PRIMITIVE_TEMPORAL_CONTRACTS[t]);
+}
+
+export function resolveNodeTemporalBehavior(
+  node: DspNode,
+  edges: DspEdge[],
+  sampleRate: number,
+): NodeTemporalResolution {
+  const contract = getPrimitiveContract(node.type);
+  if (!contract) {
+    throw new Error(`UNKNOWN_TEMPORAL_DEPENDENCY: No primitive contract for node type "${String(node.type)}".`);
+  }
+
+  const bypassed =
+    Boolean(node.bypassed) &&
+    node.type !== 'audioIn' &&
+    node.type !== 'audioOut' &&
+    node.type !== 'audioFile';
+  const cvSet = connectedCvParamsForNode(node.id, edges);
+  const feedthroughPairs: ResolvedFeedthroughPair[] = [];
+  const notes: string[] = [];
+
+  let supportsStateSplit = false;
+  let minIntrinsicDelaySamples = 0;
+  let bypassIntroducedDirectFeedthrough = false;
+  let readStateInputPorts: string[] = [];
+  let computeInputPorts: string[] = [];
+  let writeStateInputPorts: string[] = [];
+  const primaryOutputPorts = [...contract.signalOutputPorts];
+
+  const srMs = sampleRate * 0.001;
+
+  const addCvPairs = (paramNames: string[], hasFt: boolean, reason: string, isConditional = false) => {
+    for (const pName of paramNames) {
+      for (const outPort of contract.signalOutputPorts) {
+        feedthroughPairs.push({
+          inputPortId: `param-${pName}`,
+          outputPortId: outPort,
+          isControlParam: true,
+          hasDirectFeedthrough: hasFt,
+          channelCoupling: 'control_scalar',
+          reason,
+          isConditional,
+        });
+      }
+      if (contract.signalOutputPorts.length === 0) {
+        feedthroughPairs.push({
+          inputPortId: `param-${pName}`,
+          outputPortId: '__sink__',
+          isControlParam: true,
+          hasDirectFeedthrough: hasFt,
+          channelCoupling: 'control_scalar',
+          reason,
+          isConditional,
+        });
+      }
+    }
+  };
+
+  if (bypassed) {
+    if (contract.bypassBehavior === 'passthrough_in_to_out') {
+      const primaryIn = contract.signalInputPorts[0];
+      if (primaryIn) {
+        feedthroughPairs.push({
+          inputPortId: primaryIn,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: `Bypassed ${node.type} passes ${primaryIn} directly to out with 0-sample delay.`,
+          isConditional: true,
+        });
+      }
+      for (let i = 1; i < contract.signalInputPorts.length; i++) {
+        feedthroughPairs.push({
+          inputPortId: contract.signalInputPorts[i],
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: false,
+          channelCoupling: 'independent_lr',
+          reason: `Bypassed ${node.type} ignores auxiliary input ${contract.signalInputPorts[i]}.`,
+          isConditional: true,
+        });
+      }
+      addCvPairs(contract.cvControllableParams, false, `Bypassed ${node.type} ignores CV parameter ports.`, true);
+      computeInputPorts = primaryIn ? [primaryIn] : [];
+
+      if (
+        node.type === 'delay' ||
+        node.type === 'modDelay' ||
+        node.type === 'comb' ||
+        node.type === 'allpass' ||
+        node.type === 'multitap' ||
+        node.type === 'pitchShift' ||
+        node.type === 'chorus'
+      ) {
+        bypassIntroducedDirectFeedthrough = true;
+        notes.push(`Node ${node.id} (${node.type}) is bypassed: direct feedthrough is active (0-sample delay) and CANNOT break feedback loops.`);
+      }
+    } else if (contract.bypassBehavior === 'passthrough_multiport_diagonal') {
+      const sz = node.type === 'fdn8' ? 8 : 4;
+      for (let i = 1; i <= sz; i++) {
+        for (let j = 1; j <= sz; j++) {
+          feedthroughPairs.push({
+            inputPortId: `in-${j}`,
+            outputPortId: `out-${i}`,
+            isControlParam: false,
+            hasDirectFeedthrough: i === j,
+            channelCoupling: 'independent_lr',
+            reason: i === j ? `Bypassed ${node.type} passes in-${j} directly to out-${i}.` : `Bypassed ${node.type} decouples off-diagonal in-${j} -> out-${i}.`,
+            isConditional: true,
+          });
+        }
+      }
+      addCvPairs(contract.cvControllableParams, false, `Bypassed ${node.type} ignores param-decay.`, true);
+      computeInputPorts = [...contract.signalInputPorts];
+    } else if (contract.bypassBehavior === 'sum_all_inputs') {
+      for (const inP of contract.signalInputPorts) {
+        feedthroughPairs.push({
+          inputPortId: inP,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: `Bypassed mixer sums ${inP} directly to out at unity gain.`,
+          isConditional: true,
+        });
+      }
+      addCvPairs(contract.cvControllableParams, false, 'Bypassed mixer ignores gain CV ports.', true);
+      computeInputPorts = [...contract.signalInputPorts];
+    } else if (contract.bypassBehavior === 'zero_output') {
+      for (const inP of contract.signalInputPorts) {
+        feedthroughPairs.push({
+          inputPortId: inP,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: false,
+          channelCoupling: 'mono_broadcast',
+          reason: `Bypassed ${node.type} outputs 0 (no direct feedthrough).`,
+          isConditional: true,
+        });
+      }
+      addCvPairs(contract.cvControllableParams, false, `Bypassed ${node.type} outputs 0.`, true);
+      computeInputPorts = [];
+    }
+
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      bypassed: true,
+      isStateful: contract.isStateful,
+      supportsStateSplit: false,
+      minIntrinsicDelaySamples: 0,
+      feedthroughPairs,
+      bypassIntroducedDirectFeedthrough,
+      readStateInputPorts: [],
+      computeInputPorts,
+      writeStateInputPorts: [],
+      primaryOutputPorts,
+      notes,
+    };
+  }
+
+  switch (node.type) {
+    case 'audioIn':
+    case 'audioFile': {
+      break;
+    }
+    case 'audioOut': {
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: '__sink__',
+        isControlParam: false,
+        hasDirectFeedthrough: true,
+        channelCoupling: 'independent_lr',
+        reason: 'AudioOut consumes input signal instantaneously.',
+        isConditional: false,
+      });
+      addCvPairs(['gain'], true, 'AudioOut gain CV scales host output instantaneously.');
+      computeInputPorts = ['in', ...(cvSet.has('gain') ? ['param-gain'] : [])];
+      break;
+    }
+    case 'delay':
+    case 'modDelay': {
+      supportsStateSplit = true;
+      minIntrinsicDelaySamples = 1;
+      feedthroughPairs.push(
+        {
+          inputPortId: 'in-1',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: false,
+          channelCoupling: 'independent_lr',
+          reason: `Active ${node.type} reads circular buffer at delay >= 1 sample before writing in-1.`,
+          isConditional: true,
+        },
+        {
+          inputPortId: 'in-2',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: `${node.type} modulation port in-2 instantaneously shifts the read tap position before out is produced.`,
+          isConditional: false,
+        },
+      );
+      addCvPairs(['delayMs'], true, `${node.type} param-delayMs instantaneously shifts the read tap before out is produced.`);
+      addCvPairs(['feedback'], false, `${node.type} param-feedback is used only in WRITE_STATE for future samples.`);
+      readStateInputPorts = ['in-2', ...(cvSet.has('delayMs') ? ['param-delayMs'] : [])];
+      writeStateInputPorts = ['in-1', ...(cvSet.has('feedback') ? ['param-feedback'] : [])];
+      break;
+    }
+    case 'comb': {
+      supportsStateSplit = true;
+      minIntrinsicDelaySamples = 1;
+      feedthroughPairs.push(
+        {
+          inputPortId: 'in-1',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: false,
+          channelCoupling: 'independent_lr',
+          reason: 'Active comb outputs delayed buffer sample (>= 1 sample) before updating damping filter and writing in-1.',
+          isConditional: true,
+        },
+        {
+          inputPortId: 'in-2',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: 'Comb modulation port in-2 instantaneously shifts the read tap position before out is produced.',
+          isConditional: false,
+        },
+      );
+      addCvPairs(['delayMs'], true, 'Comb param-delayMs instantaneously shifts the read tap before out is produced.');
+      addCvPairs(['feedback', 'damping'], false, 'Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write).');
+      readStateInputPorts = ['in-2', ...(cvSet.has('delayMs') ? ['param-delayMs'] : [])];
+      writeStateInputPorts = [
+        'in-1',
+        ...(cvSet.has('feedback') ? ['param-feedback'] : []),
+        ...(cvSet.has('damping') ? ['param-damping'] : []),
+      ];
+      break;
+    }
+    case 'allpass': {
+      const gainVal = getScalar(node.parameters, 'gain', 0.7);
+      const hasGainCv = cvSet.has('gain');
+      const hasPrimaryFt = hasGainCv || gainVal !== 0;
+      supportsStateSplit = true;
+      minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 1;
+      feedthroughPairs.push(
+        {
+          inputPortId: 'in-1',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: hasPrimaryFt,
+          channelCoupling: 'independent_lr',
+          reason: hasPrimaryFt
+            ? `Canonical Schroeder allpass has direct feedthrough y[n] = -g*x[n] + (1-g^2)*d[n] (gain=${gainVal}, gainCV=${hasGainCv}).`
+            : 'Schroeder allpass with static gain === 0 and no gain CV degenerates to a pure delay line (no direct feedthrough).',
+          isConditional: true,
+        },
+        {
+          inputPortId: 'in-2',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: 'Allpass modulation port in-2 instantaneously shifts the read tap position.',
+          isConditional: false,
+        },
+      );
+      addCvPairs(['delayMs'], true, 'Allpass param-delayMs instantaneously shifts the read tap position.');
+      addCvPairs(['gain'], true, 'Allpass param-gain instantaneously enters y[n] = -g*v[n] + d[n].');
+      readStateInputPorts = ['in-2', ...(cvSet.has('delayMs') ? ['param-delayMs'] : [])];
+      if (hasPrimaryFt) {
+        computeInputPorts = ['in-1', ...(hasGainCv ? ['param-gain'] : [])];
+        writeStateInputPorts = ['in-1', ...(hasGainCv ? ['param-gain'] : [])];
+      } else {
+        computeInputPorts = [];
+        writeStateInputPorts = ['in-1'];
+      }
+      break;
+    }
+    case 'multitap': {
+      const taps: [string, string, number, number][] = [
+        ['t1', 'g1', 10, 0.5],
+        ['t2', 'g2', 25, 0.3],
+        ['t3', 'g3', 45, 0.15],
+        ['t4', 'g4', 70, 0.05],
+      ];
+      let hasZeroSampleTapRisk = false;
+      let minActiveTapSamples = Infinity;
+      for (const [tKey, gKey, defT, defG] of taps) {
+        const g = getScalar(node.parameters, gKey, defG);
+        const tMs = getScalar(node.parameters, tKey, defT);
+        const gActive = g !== 0 || cvSet.has(gKey);
+        if (gActive) {
+          const dSamples = tMs * srMs;
+          if (cvSet.has(tKey) || dSamples < 1.0) {
+            hasZeroSampleTapRisk = true;
+            minActiveTapSamples = 0;
+          } else {
+            minActiveTapSamples = Math.min(minActiveTapSamples, Math.floor(dSamples));
+          }
+        }
+      }
+      supportsStateSplit = !hasZeroSampleTapRisk;
+      minIntrinsicDelaySamples = hasZeroSampleTapRisk ? 0 : (Number.isFinite(minActiveTapSamples) ? Math.max(1, minActiveTapSamples) : 1);
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasZeroSampleTapRisk,
+        channelCoupling: 'independent_lr',
+        reason: hasZeroSampleTapRisk
+          ? 'Multitap writes buf[ptr]=x[n] before reading taps; an active tap has delay < 1 sample or CV-modulated tap time, creating potential direct feedthrough.'
+          : `All active multitap taps have static delay >= 1 sample (min=${minIntrinsicDelaySamples} samples) with no tap-time CV.`,
+        isConditional: true,
+      });
+      addCvPairs(
+        contract.cvControllableParams,
+        true,
+        'Multitap tap-time and tap-gain CV ports instantaneously affect output accumulation.',
+      );
+      if (supportsStateSplit) {
+        readStateInputPorts = contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+        writeStateInputPorts = ['in'];
+      } else {
+        computeInputPorts = ['in', ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`)];
+      }
+      break;
+    }
+    case 'pitchShift': {
+      const mix = getScalar(node.parameters, 'mix', 1.0);
+      const hasMixCv = cvSet.has('mix');
+      const hasDryPath = hasMixCv || mix < 1.0;
+      supportsStateSplit = true;
+      minIntrinsicDelaySamples = hasDryPath ? 0 : 1;
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasDryPath,
+        channelCoupling: 'independent_lr',
+        reason: hasDryPath
+          ? `PitchShift dry blend (1 - mix)*x[n] creates instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}).`
+          : 'PitchShift at static mix === 1.0 (no mix CV) reads dual granular taps at >= 1 sample before writing input.',
+        isConditional: true,
+      });
+      addCvPairs(['semitones', 'windowMs'], true, 'PitchShift semitones/windowMs CV shifts granular read taps instantaneously.');
+      addCvPairs(['mix'], true, 'PitchShift mix CV instantaneously blends dry/wet output.');
+      readStateInputPorts = ['semitones', 'windowMs'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+      if (hasDryPath) {
+        computeInputPorts = ['in', ...(hasMixCv ? ['param-mix'] : [])];
+      } else {
+        computeInputPorts = [];
+      }
+      writeStateInputPorts = ['in'];
+      break;
+    }
+    case 'chorus': {
+      const mix = getScalar(node.parameters, 'mix', 0.5);
+      const hasMixCv = cvSet.has('mix');
+      const minChorusDelaySamples = 0.5 * srMs;
+      const wetStrictlyDelayed = minChorusDelaySamples >= 2.0;
+      const hasDirectFt = hasMixCv || mix < 1.0 || !wetStrictlyDelayed;
+      supportsStateSplit = !hasDirectFt;
+      minIntrinsicDelaySamples = hasDirectFt ? 0 : Math.floor(minChorusDelaySamples);
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasDirectFt,
+        channelCoupling: 'independent_lr',
+        reason: hasDirectFt
+          ? `Chorus dry blend (1 - mix)*x[n] creates instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}).`
+          : `Chorus at static mix === 1.0 (no mix CV) reads strictly delayed taps (>= ${minChorusDelaySamples} samples).`,
+        isConditional: true,
+      });
+      addCvPairs(['rate', 'depth', 'mix'], true, 'Chorus rate/depth/mix CV instantaneously affect read taps or wet/dry blend.');
+      if (supportsStateSplit) {
+        readStateInputPorts = ['rate', 'depth', 'mix'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+        writeStateInputPorts = ['in'];
+      } else {
+        computeInputPorts = ['in', ...['rate', 'depth', 'mix'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`)];
+      }
+      break;
+    }
+    case 'fdn4':
+    case 'fdn8': {
+      const sz = node.type === 'fdn8' ? 8 : 4;
+      const decay = getScalar(node.parameters, 'decay', 0.8);
+      const hasDecayCv = cvSet.has('decay');
+      const decayNonZero = hasDecayCv || decay !== 0;
+      const mat = getMatrix(node.parameters, sz);
+
+      for (let i = 0; i < sz; i++) {
+        for (let j = 0; j < sz; j++) {
+          const coeff = mat ? mat[i][j] : (i === j ? 1 : 0);
+          const coupled = decayNonZero && coeff !== 0;
+          feedthroughPairs.push({
+            inputPortId: `in-${j + 1}`,
+            outputPortId: `out-${i + 1}`,
+            isControlParam: false,
+            hasDirectFeedthrough: coupled,
+            channelCoupling: 'independent_lr',
+            reason: coupled
+              ? `${node.type} matrix entry M[${i}][${j}]=${coeff} with decay=${decay} (cv=${hasDecayCv}) instantaneously couples in-${j + 1} -> out-${i + 1}.`
+              : `${node.type} entry M[${i}][${j}]=${coeff} / decay=${decay} produces no direct feedthrough in-${j + 1} -> out-${i + 1}.`,
+            isConditional: true,
+          });
+        }
+      }
+      addCvPairs(['decay'], true, `${node.type} param-decay instantaneously scales all matrix outputs.`);
+      computeInputPorts = [
+        ...contract.signalInputPorts.filter((p) =>
+          feedthroughPairs.some((fp) => fp.inputPortId === p && fp.hasDirectFeedthrough),
+        ),
+        ...(hasDecayCv ? ['param-decay'] : []),
+      ];
+      break;
+    }
+    case 'mixer': {
+      const masterGain = getScalar(node.parameters, 'masterGain', 1.0);
+      const hasMasterCv = cvSet.has('masterGain');
+      const masterActive = hasMasterCv || masterGain !== 0;
+      const activeInputs: string[] = [];
+      for (let k = 1; k <= 4; k++) {
+        const gKey = `gain${k}`;
+        const gVal = getScalar(node.parameters, gKey, 1.0);
+        const hasG = masterActive && (cvSet.has(gKey) || gVal !== 0);
+        const inPort = `in-${k}`;
+        if (hasG) activeInputs.push(inPort);
+        feedthroughPairs.push({
+          inputPortId: inPort,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: hasG,
+          channelCoupling: 'independent_lr',
+          reason: hasG
+            ? `Mixer channel ${k} (gain=${gVal}, masterGain=${masterGain}) instantaneously sums ${inPort} into out.`
+            : `Mixer channel ${k} is muted (gain=${gVal}, masterGain=${masterGain}, no CV) -> no direct feedthrough.`,
+          isConditional: true,
+        });
+      }
+      addCvPairs(contract.cvControllableParams, true, 'Mixer gain/masterGain CV instantaneously scales summed output.');
+      computeInputPorts = [
+        ...activeInputs,
+        ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`),
+      ];
+      break;
+    }
+    case 'math': {
+      const expr = getString(node.parameters, 'expression', 'a + b');
+      const { valid, vars } = extractMathVariables(expr);
+      const varMap: [string, string][] = [
+        ['in-1', 'a'],
+        ['in-2', 'b'],
+        ['in-3', 'c'],
+        ['in-4', 'd'],
+      ];
+      const activeInputs: string[] = [];
+      for (const [portId, vName] of varMap) {
+        const used = !valid || vars.has(vName);
+        if (used) activeInputs.push(portId);
+        feedthroughPairs.push({
+          inputPortId: portId,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: used,
+          channelCoupling: 'mono_broadcast',
+          reason: !valid
+            ? `Math expression "${expr}" could not be statically analyzed for variables; conservatively treating ${portId} as direct feedthrough.`
+            : used
+              ? `Math expression "${expr}" references variable '${vName}' (${portId}) instantaneously.`
+              : `Math expression "${expr}" does not reference variable '${vName}' (${portId}).`,
+          isConditional: true,
+        });
+      }
+      computeInputPorts = activeInputs;
+      break;
+    }
+    case 'lfo':
+    case 'knob': {
+      addCvPairs(contract.cvControllableParams, true, `${node.type} CV parameter instantaneously affects output at sample n.`);
+      computeInputPorts = contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+      break;
+    }
+    default: {
+      for (const inP of contract.signalInputPorts) {
+        feedthroughPairs.push({
+          inputPortId: inP,
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: contract.channelCoupling,
+          reason: `${node.type} computes y[n] instantaneously from ${inP}.`,
+          isConditional: false,
+        });
+      }
+      addCvPairs(contract.cvControllableParams, true, `${node.type} CV parameter instantaneously affects y[n].`);
+      computeInputPorts = [
+        ...contract.signalInputPorts,
+        ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`),
+      ];
+      break;
+    }
+  }
+
+  return {
+    nodeId: node.id,
+    nodeType: node.type,
+    bypassed: false,
+    isStateful: contract.isStateful,
+    supportsStateSplit,
+    minIntrinsicDelaySamples,
+    feedthroughPairs,
+    bypassIntroducedDirectFeedthrough,
+    readStateInputPorts,
+    computeInputPorts,
+    writeStateInputPorts,
+    primaryOutputPorts,
+    notes,
+  };
+}
+
+export function classifyParameterUpdateImpact(
+  nodeType: DspNodeType,
+  paramName: string,
+  prevValue: unknown,
+  nextValue: unknown,
+): { action: ParameterUpdateAction; reason: string } {
+  if (paramName === 'bypassed') {
+    const contract = getPrimitiveContract(nodeType);
+    if (contract && contract.supportsStateSplit) {
+      return {
+        action: 'recompile_required_causality_change',
+        reason: `Toggling bypass on stateful delay node "${nodeType}" alters direct feedthrough and requires recompilation.`,
+      };
+    }
+    return {
+      action: 'recompile_required_structural',
+      reason: `Toggling bypass on "${nodeType}" changes active dataflow and requires recompilation.`,
+    };
+  }
+
+  const contract = getPrimitiveContract(nodeType);
+  if (!contract) {
+    return { action: 'recompile_required_structural', reason: `Unknown node type "${nodeType}".` };
+  }
+
+  const spec = contract.parameters.find((p) => p.name === paramName);
+  if (!spec) {
+    return { action: 'hot_update_only', reason: `Unregistered parameter "${paramName}" treated as non-structural.` };
+  }
+
+  if (spec.mutability === 'structural') {
+    return {
+      action: 'recompile_required_structural',
+      reason: `Parameter "${nodeType}.${paramName}" is structural (${spec.conditionNote ?? 'affects topology/feedthrough'}).`,
+    };
+  }
+
+  if (spec.mutability === 'runtime_mutable') {
+    return {
+      action: 'hot_update_only',
+      reason: `Parameter "${nodeType}.${paramName}" is runtime-mutable without altering direct feedthrough or buffer capacity.`,
+    };
+  }
+
+  const prevNum = typeof prevValue === 'number' ? prevValue : Number.NaN;
+  const nextNum = typeof nextValue === 'number' ? nextValue : Number.NaN;
+
+  if (spec.canAffectDirectFeedthrough) {
+    if (nodeType === 'allpass' && paramName === 'gain') {
+      if ((prevNum === 0) !== (nextNum === 0)) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: 'Allpass gain crossed 0 <-> non-zero boundary, changing direct feedthrough.',
+        };
+      }
+    }
+    if ((nodeType === 'pitchShift' || nodeType === 'chorus') && paramName === 'mix') {
+      if ((prevNum >= 1) !== (nextNum >= 1)) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: `${nodeType} mix crossed 1.0 <-> <1.0 boundary, changing dry direct feedthrough.`,
+        };
+      }
+    }
+    if ((nodeType === 'mixer' || nodeType === 'fdn4' || nodeType === 'fdn8') && (prevNum === 0) !== (nextNum === 0)) {
+      return {
+        action: 'recompile_required_causality_change',
+        reason: `${nodeType}.${paramName} crossed 0 <-> non-zero boundary, changing per-port direct feedthrough.`,
+      };
+    }
+    if (nodeType === 'multitap') {
+      return {
+        action: 'recompile_required_causality_change',
+        reason: `Multitap.${paramName} can alter active tap set, <1-sample direct feedthrough, or buffer sizing.`,
+      };
+    }
+  }
+
+  if (spec.canAffectBufferCapacity && Number.isFinite(prevNum) && Number.isFinite(nextNum) && nextNum > prevNum) {
+    return {
+      action: 'buffer_resize_required',
+      reason: `Increasing ${nodeType}.${paramName} (${prevNum} -> ${nextNum}) may exceed allocated circular buffer capacity and requires buffer resize outside processBlock.`,
+    };
+  }
+
+  return {
+    action: 'hot_update_only',
+    reason: `Conditional parameter ${nodeType}.${paramName} stayed within the same causality & capacity regime.`,
+  };
+}

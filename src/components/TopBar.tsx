@@ -1,4 +1,4 @@
-import { Download, Code, List, Settings, Undo, Redo, AlertOctagon, RefreshCw, Wand2, EyeOff, Eye, Circle, Activity } from 'lucide-react';
+import { Download, Code, List, Settings, Undo, Redo, AlertOctagon, RefreshCw, Wand2, EyeOff, Eye, Circle, Activity, Cpu } from 'lucide-react';
 import { useStore } from '../store';
 import { audioEngine } from '../audio/AudioEngine';
 import { exportToCpp } from '../utils/exportCpp';
@@ -7,7 +7,7 @@ import { NODE_TYPES } from '../config/nodeTypes';
 import { flattenGraph } from '../utils/macroUtils';
 
 export function TopBar() {
-  const { nodes, edges, macros, setPresetsOpen, setAnalysisOpen, undo, redo, past, future, autoArrange, hideWarnings, setHideWarnings } = useStore();
+  const { nodes, edges, macros, setPresetsOpen, setAnalysisOpen, isCompilerOpen, setCompilerOpen, algebraicCycleNodeIds, undo, redo, past, future, autoArrange, hideWarnings, setHideWarnings } = useStore();
   const [isRecording, setIsRecording] = useState(false);
 
   useEffect(() => {
@@ -123,6 +123,22 @@ export function TopBar() {
             <Redo size={18} />
           </button>
         </div>
+
+        <button
+          data-testid="topbar-compiler-button"
+          onClick={() => setCompilerOpen(!isCompilerOpen)}
+          className={`flex items-center space-x-1.5 border px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+            isCompilerOpen
+              ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200'
+              : algebraicCycleNodeIds.length > 0
+                ? 'bg-fuchsia-950/40 hover:bg-fuchsia-950/60 border-fuchsia-600/60 text-fuchsia-200'
+                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+          }`}
+          title="Graph Compiler Inspector (Compile-Only M2.1)"
+        >
+          <Cpu size={16} className={algebraicCycleNodeIds.length > 0 ? 'text-fuchsia-400' : 'text-cyan-400'} />
+          <span className="hidden sm:inline">Compiler</span>
+        </button>
 
         <button
           onClick={() => setAnalysisOpen(true)}

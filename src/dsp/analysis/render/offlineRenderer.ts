@@ -524,7 +524,7 @@ export function renderNormalizedGraphOffline(
   rawConfig: AnalysisConfig,
   callbacks: OfflineRenderCallbacks = {},
 ): OfflineRenderResult {
-  const config = assertValidAnalysisConfig(rawConfig);
+  const config = assertValidAnalysisConfig(rawConfig, { graph: normalizedGraph });
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const sr = config.sampleRate;
   const blockSize = config.blockSize ?? 256;

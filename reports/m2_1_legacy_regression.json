@@ -1,0 +1,114 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_legacy_regression",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "git": {
+    "gitMetadataAvailable": false,
+    "currentHeadCommit": null,
+    "referenceBaselineCommit": "68881027fb92218738a96383a347abc030dca75b",
+    "note": "No .git directory present in workspace container; referencing M1.3.1 baseline commit from project specification."
+  },
+  "frozenBaselineDir": "reports/baselines/m1_3_1",
+  "frozenBaselineMutated": false,
+  "baselineVerification": {
+    "status": "PASS",
+    "evidenceSource": "npx tsx scripts/baseline-verify.ts --json",
+    "evidence": {
+      "overallStatus": "PASS",
+      "verifiedPresetCount": 9,
+      "bitExactCount": 9,
+      "numericalEquivalentCount": 0,
+      "approximateCount": 0,
+      "regressionCount": 0,
+      "allFrozenFilesIntact": true,
+      "allGraphSignaturesMatch": true,
+      "allZeroFaults": true,
+      "worstMaxSampleAbsDiff": 0,
+      "worstRmsError": 0,
+      "presets": [
+        {
+          "presetId": "schroeder",
+          "presetName": "Schroeder Reverb",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "simple-delay",
+          "presetName": "Simple Echo",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "fdn-reverb",
+          "presetName": "4x4 FDN Reverb",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "chorus",
+          "presetName": "Simple Chorus",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "early-reflections-diffusion",
+          "presetName": "Early Reflections & Diffusion",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "shimmer-echo",
+          "presetName": "Shimmer Echo",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "tape-echo",
+          "presetName": "Tape Echo",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "shimmer-reverb",
+          "presetName": "Shimmer Reverb",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        },
+        {
+          "presetId": "giant-space-fdn8",
+          "presetName": "Giant Space (FDN-8)",
+          "classification": "bit_exact",
+          "wavBitExactMatch": true,
+          "maxSampleAbsDiff": 0,
+          "rmsErrorCombined": 0,
+          "faultCount": 0
+        }
+      ]
+    }
+  },
+  "legacyPlaybackSemanticsPreserved": "legacy_jacobi_1sample"
+}

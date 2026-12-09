@@ -60,6 +60,7 @@ export function Graph() {
   const onConnect = useStore((state) => state.onConnect);
   const addNode = useStore((state) => state.addNode);
   const setSelectedNode = useStore((state) => state.setSelectedNode);
+  const algebraicCycleEdgeIds = useStore((state) => state.algebraicCycleEdgeIds);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -107,11 +108,19 @@ export function Graph() {
     const { zeroDelayEdges, validFeedbackEdges } = analyzeCycles(nodes, edges, macros as any);
     const zeroDelaySet = new Set(zeroDelayEdges);
     const validFeedbackSet = new Set(validFeedbackEdges);
+    const algebraicSet = new Set(algebraicCycleEdgeIds);
     return edges.map(edge => {
+      if (algebraicSet.has(edge.id)) {
+        return {
+          ...edge,
+          style: { stroke: '#d946ef', strokeWidth: 3.5, strokeDasharray: '6 3' }, // Fuchsia dashed for M2.1 causal algebraic cycle
+          animated: true,
+        };
+      }
       if (zeroDelaySet.has(edge.id)) {
         return {
           ...edge,
-          style: { stroke: '#ef4444', strokeWidth: 3, strokeDasharray: '4 4' }, // Red dashed for problematic
+          style: { stroke: '#ef4444', strokeWidth: 3, strokeDasharray: '4 4' }, // Red dashed for legacy warning
           animated: true,
         };
       }
@@ -128,7 +137,7 @@ export function Graph() {
         animated: false,
       }
     });
-  }, [nodes, edges, macros]);
+  }, [nodes, edges, macros, algebraicCycleEdgeIds]);
 
   return (
     <div className="w-full h-full bg-slate-950" ref={reactFlowWrapper}>

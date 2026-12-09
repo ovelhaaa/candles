@@ -1,0 +1,3615 @@
+{
+  "bufferSlots": [
+    {
+      "allocatedBytes": 9664,
+      "capacitySamples": 1208,
+      "channels": 2,
+      "id": "buf:ap1",
+      "interpolationGuardSamples": 8,
+      "kind": "buffer",
+      "modulationMarginMs": 20,
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "profile": "flexible",
+      "readerOpIds": [
+        "op:ap1:read_state"
+      ],
+      "reason": "Flexible allpass: baseDelay(5.0ms) + headroom(20.0ms, capped <=115ms)",
+      "requestedDelayMs": 5,
+      "requiredSamples": 1200,
+      "sampleFormat": "float32",
+      "writerOpIds": [
+        "op:ap1:write_state"
+      ]
+    },
+    {
+      "allocatedBytes": 9664,
+      "capacitySamples": 1208,
+      "channels": 2,
+      "id": "buf:ap2",
+      "interpolationGuardSamples": 8,
+      "kind": "buffer",
+      "modulationMarginMs": 23.3,
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "profile": "flexible",
+      "readerOpIds": [
+        "op:ap2:read_state"
+      ],
+      "reason": "Flexible allpass: baseDelay(1.7ms) + headroom(23.3ms, capped <=115ms)",
+      "requestedDelayMs": 1.7,
+      "requiredSamples": 1200,
+      "sampleFormat": "float32",
+      "writerOpIds": [
+        "op:ap2:write_state"
+      ]
+    },
+    {
+      "allocatedBytes": 19152,
+      "capacitySamples": 2394,
+      "channels": 2,
+      "id": "buf:c1",
+      "interpolationGuardSamples": 8,
+      "kind": "buffer",
+      "modulationMarginMs": 20,
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "profile": "flexible",
+      "readerOpIds": [
+        "op:c1:read_state"
+      ],
+      "reason": "Flexible comb: baseDelay(29.7ms) + headroom(20.0ms, capped <=220ms)",
+      "requestedDelayMs": 29.7,
+      "requiredSamples": 2386,
+      "sampleFormat": "float32",
+      "writerOpIds": [
+        "op:c1:write_state"
+      ]
+    },
+    {
+      "allocatedBytes": 21992,
+      "capacitySamples": 2749,
+      "channels": 2,
+      "id": "buf:c2",
+      "interpolationGuardSamples": 8,
+      "kind": "buffer",
+      "modulationMarginMs": 20,
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "profile": "flexible",
+      "readerOpIds": [
+        "op:c2:read_state"
+      ],
+      "reason": "Flexible comb: baseDelay(37.1ms) + headroom(20.0ms, capped <=220ms)",
+      "requestedDelayMs": 37.1,
+      "requiredSamples": 2741,
+      "sampleFormat": "float32",
+      "writerOpIds": [
+        "op:c2:write_state"
+      ]
+    },
+    {
+      "allocatedBytes": 23744,
+      "capacitySamples": 2968,
+      "channels": 2,
+      "id": "buf:c3",
+      "interpolationGuardSamples": 8,
+      "kind": "buffer",
+      "modulationMarginMs": 20.55,
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "profile": "flexible",
+      "readerOpIds": [
+        "op:c3:read_state"
+      ],
+      "reason": "Flexible comb: baseDelay(41.1ms) + headroom(20.6ms, capped <=220ms)",
+      "requestedDelayMs": 41.1,
+      "requiredSamples": 2960,
+      "sampleFormat": "float32",
+      "writerOpIds": [
+        "op:c3:write_state"
+      ]
+    }
+  ],
+  "compilerVersion": "candles-compiler-m2.1.0",
+  "dependencies": [
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:compute",
+      "id": "dep:00001",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-ap1-ap2\" (ap1.out -> ap2.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:ap1:out",
+      "sourceEdgeId": "e-ap1-ap2",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "out",
+      "targetNodeId": "ap2",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap2:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:read_state",
+      "id": "dep:00002",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:ap1:delayed\" produced by \"op:ap1:read_state\" is read instantaneously by \"op:ap1:compute\".",
+      "signalSlotId": "sig:ap1:delayed",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "delayed",
+      "targetNodeId": "ap1",
+      "targetPortId": "delayed",
+      "toOpId": "op:ap1:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:read_state",
+      "id": "dep:00003",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:ap1:delayed\" produced by \"op:ap1:read_state\" is read instantaneously by \"op:ap1:write_state\".",
+      "signalSlotId": "sig:ap1:delayed",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "delayed",
+      "targetNodeId": "ap1",
+      "targetPortId": "delayed",
+      "toOpId": "op:ap1:write_state"
+    },
+    {
+      "bufferSlotId": "buf:ap1",
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:read_state",
+      "id": "dep:00004",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:ap1:read_state must read sample n-k history from buf:ap1 before op:ap1:write_state overwrites it at sample n.",
+      "sourceNodeId": "ap1",
+      "targetNodeId": "ap1",
+      "toOpId": "op:ap1:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:read_state",
+      "id": "dep:00005",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:ap1:read_state must read sample n-k history from state:ap1 before op:ap1:write_state overwrites it at sample n.",
+      "sourceNodeId": "ap1",
+      "stateSlotId": "state:ap1",
+      "targetNodeId": "ap1",
+      "toOpId": "op:ap1:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:route:in-1",
+      "id": "dep:00006",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:ap1:in-1\" produced by \"op:ap1:route:in-1\" is read instantaneously by \"op:ap1:compute\".",
+      "signalSlotId": "sig:route:ap1:in-1",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "in-1",
+      "targetNodeId": "ap1",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap1:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap1:route:in-1",
+      "id": "dep:00007",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:ap1:in-1\" produced by \"op:ap1:route:in-1\" is read instantaneously by \"op:ap1:write_state\".",
+      "signalSlotId": "sig:route:ap1:in-1",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "in-1",
+      "targetNodeId": "ap1",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap1:write_state"
+    },
+    {
+      "bufferSlotId": "buf:ap1",
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:ap1:write_state",
+      "id": "dep:00008",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:ap1:write_state commits state/buffer history at sample n consumed by op:ap1:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "ap1",
+      "targetNodeId": "ap1",
+      "toOpId": "op:ap1:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:ap1:write_state",
+      "id": "dep:00009",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:ap1:write_state commits state/buffer history at sample n consumed by op:ap1:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "ap1",
+      "stateSlotId": "state:ap1",
+      "targetNodeId": "ap1",
+      "toOpId": "op:ap1:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:compute",
+      "id": "dep:00010",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-ap2-out\" (ap2.out -> out.in) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:ap2:out",
+      "sourceEdgeId": "e-ap2-out",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "out",
+      "targetNodeId": "out",
+      "targetPortId": "in",
+      "toOpId": "op:out:route:in"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:read_state",
+      "id": "dep:00011",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:ap2:delayed\" produced by \"op:ap2:read_state\" is read instantaneously by \"op:ap2:compute\".",
+      "signalSlotId": "sig:ap2:delayed",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "delayed",
+      "targetNodeId": "ap2",
+      "targetPortId": "delayed",
+      "toOpId": "op:ap2:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:read_state",
+      "id": "dep:00012",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:ap2:delayed\" produced by \"op:ap2:read_state\" is read instantaneously by \"op:ap2:write_state\".",
+      "signalSlotId": "sig:ap2:delayed",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "delayed",
+      "targetNodeId": "ap2",
+      "targetPortId": "delayed",
+      "toOpId": "op:ap2:write_state"
+    },
+    {
+      "bufferSlotId": "buf:ap2",
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:read_state",
+      "id": "dep:00013",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:ap2:read_state must read sample n-k history from buf:ap2 before op:ap2:write_state overwrites it at sample n.",
+      "sourceNodeId": "ap2",
+      "targetNodeId": "ap2",
+      "toOpId": "op:ap2:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:read_state",
+      "id": "dep:00014",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:ap2:read_state must read sample n-k history from state:ap2 before op:ap2:write_state overwrites it at sample n.",
+      "sourceNodeId": "ap2",
+      "stateSlotId": "state:ap2",
+      "targetNodeId": "ap2",
+      "toOpId": "op:ap2:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:route:in-1",
+      "id": "dep:00015",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:ap2:in-1\" produced by \"op:ap2:route:in-1\" is read instantaneously by \"op:ap2:compute\".",
+      "signalSlotId": "sig:route:ap2:in-1",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "in-1",
+      "targetNodeId": "ap2",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap2:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:ap2:route:in-1",
+      "id": "dep:00016",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:ap2:in-1\" produced by \"op:ap2:route:in-1\" is read instantaneously by \"op:ap2:write_state\".",
+      "signalSlotId": "sig:route:ap2:in-1",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "in-1",
+      "targetNodeId": "ap2",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap2:write_state"
+    },
+    {
+      "bufferSlotId": "buf:ap2",
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:ap2:write_state",
+      "id": "dep:00017",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:ap2:write_state commits state/buffer history at sample n consumed by op:ap2:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "ap2",
+      "targetNodeId": "ap2",
+      "toOpId": "op:ap2:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:ap2:write_state",
+      "id": "dep:00018",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:ap2:write_state commits state/buffer history at sample n consumed by op:ap2:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "ap2",
+      "stateSlotId": "state:ap2",
+      "targetNodeId": "ap2",
+      "toOpId": "op:ap2:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c1:read_state",
+      "id": "dep:00019",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:c1:out\" produced by \"op:c1:read_state\" is read instantaneously by \"op:c1:write_state\".",
+      "signalSlotId": "sig:c1:out",
+      "sourceNodeId": "c1",
+      "sourcePortId": "out",
+      "targetNodeId": "c1",
+      "targetPortId": "out",
+      "toOpId": "op:c1:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c1",
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c1:read_state",
+      "id": "dep:00020",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c1:read_state must read sample n-k history from buf:c1 before op:c1:write_state overwrites it at sample n.",
+      "sourceNodeId": "c1",
+      "targetNodeId": "c1",
+      "toOpId": "op:c1:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c1:read_state",
+      "id": "dep:00021",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c1:read_state must read sample n-k history from state:c1 before op:c1:write_state overwrites it at sample n.",
+      "sourceNodeId": "c1",
+      "stateSlotId": "state:c1",
+      "targetNodeId": "c1",
+      "toOpId": "op:c1:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c1:read_state",
+      "id": "dep:00022",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-c1-mix\" (c1.out -> mix.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:c1:out",
+      "sourceEdgeId": "e-c1-mix",
+      "sourceNodeId": "c1",
+      "sourcePortId": "out",
+      "targetNodeId": "mix",
+      "targetPortId": "in-1",
+      "toOpId": "op:mix:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c1:route:in-1",
+      "id": "dep:00023",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:c1:in-1\" produced by \"op:c1:route:in-1\" is read instantaneously by \"op:c1:write_state\".",
+      "signalSlotId": "sig:route:c1:in-1",
+      "sourceNodeId": "c1",
+      "sourcePortId": "in-1",
+      "targetNodeId": "c1",
+      "targetPortId": "in-1",
+      "toOpId": "op:c1:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c1",
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c1:write_state",
+      "id": "dep:00024",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c1:write_state commits state/buffer history at sample n consumed by op:c1:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c1",
+      "targetNodeId": "c1",
+      "toOpId": "op:c1:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c1:write_state",
+      "id": "dep:00025",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c1:write_state commits state/buffer history at sample n consumed by op:c1:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c1",
+      "stateSlotId": "state:c1",
+      "targetNodeId": "c1",
+      "toOpId": "op:c1:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c2:read_state",
+      "id": "dep:00026",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:c2:out\" produced by \"op:c2:read_state\" is read instantaneously by \"op:c2:write_state\".",
+      "signalSlotId": "sig:c2:out",
+      "sourceNodeId": "c2",
+      "sourcePortId": "out",
+      "targetNodeId": "c2",
+      "targetPortId": "out",
+      "toOpId": "op:c2:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c2",
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c2:read_state",
+      "id": "dep:00027",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c2:read_state must read sample n-k history from buf:c2 before op:c2:write_state overwrites it at sample n.",
+      "sourceNodeId": "c2",
+      "targetNodeId": "c2",
+      "toOpId": "op:c2:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c2:read_state",
+      "id": "dep:00028",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c2:read_state must read sample n-k history from state:c2 before op:c2:write_state overwrites it at sample n.",
+      "sourceNodeId": "c2",
+      "stateSlotId": "state:c2",
+      "targetNodeId": "c2",
+      "toOpId": "op:c2:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c2:read_state",
+      "id": "dep:00029",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-c2-mix\" (c2.out -> mix.in-2) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:c2:out",
+      "sourceEdgeId": "e-c2-mix",
+      "sourceNodeId": "c2",
+      "sourcePortId": "out",
+      "targetNodeId": "mix",
+      "targetPortId": "in-2",
+      "toOpId": "op:mix:route:in-2"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c2:route:in-1",
+      "id": "dep:00030",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:c2:in-1\" produced by \"op:c2:route:in-1\" is read instantaneously by \"op:c2:write_state\".",
+      "signalSlotId": "sig:route:c2:in-1",
+      "sourceNodeId": "c2",
+      "sourcePortId": "in-1",
+      "targetNodeId": "c2",
+      "targetPortId": "in-1",
+      "toOpId": "op:c2:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c2",
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c2:write_state",
+      "id": "dep:00031",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c2:write_state commits state/buffer history at sample n consumed by op:c2:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c2",
+      "targetNodeId": "c2",
+      "toOpId": "op:c2:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c2:write_state",
+      "id": "dep:00032",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c2:write_state commits state/buffer history at sample n consumed by op:c2:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c2",
+      "stateSlotId": "state:c2",
+      "targetNodeId": "c2",
+      "toOpId": "op:c2:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c3:read_state",
+      "id": "dep:00033",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:c3:out\" produced by \"op:c3:read_state\" is read instantaneously by \"op:c3:write_state\".",
+      "signalSlotId": "sig:c3:out",
+      "sourceNodeId": "c3",
+      "sourcePortId": "out",
+      "targetNodeId": "c3",
+      "targetPortId": "out",
+      "toOpId": "op:c3:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c3",
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c3:read_state",
+      "id": "dep:00034",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c3:read_state must read sample n-k history from buf:c3 before op:c3:write_state overwrites it at sample n.",
+      "sourceNodeId": "c3",
+      "targetNodeId": "c3",
+      "toOpId": "op:c3:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c3:read_state",
+      "id": "dep:00035",
+      "isInstantaneousDataflow": false,
+      "kind": "state_read_before_write",
+      "reason": "op:c3:read_state must read sample n-k history from state:c3 before op:c3:write_state overwrites it at sample n.",
+      "sourceNodeId": "c3",
+      "stateSlotId": "state:c3",
+      "targetNodeId": "c3",
+      "toOpId": "op:c3:write_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c3:read_state",
+      "id": "dep:00036",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-c3-mix\" (c3.out -> mix.in-3) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:c3:out",
+      "sourceEdgeId": "e-c3-mix",
+      "sourceNodeId": "c3",
+      "sourcePortId": "out",
+      "targetNodeId": "mix",
+      "targetPortId": "in-3",
+      "toOpId": "op:mix:route:in-3"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:c3:route:in-1",
+      "id": "dep:00037",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:c3:in-1\" produced by \"op:c3:route:in-1\" is read instantaneously by \"op:c3:write_state\".",
+      "signalSlotId": "sig:route:c3:in-1",
+      "sourceNodeId": "c3",
+      "sourcePortId": "in-1",
+      "targetNodeId": "c3",
+      "targetPortId": "in-1",
+      "toOpId": "op:c3:write_state"
+    },
+    {
+      "bufferSlotId": "buf:c3",
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c3:write_state",
+      "id": "dep:00038",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c3:write_state commits state/buffer history at sample n consumed by op:c3:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c3",
+      "targetNodeId": "c3",
+      "toOpId": "op:c3:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": false,
+      "fromOpId": "op:c3:write_state",
+      "id": "dep:00039",
+      "isInstantaneousDataflow": false,
+      "kind": "previous_state",
+      "reason": "op:c3:write_state commits state/buffer history at sample n consumed by op:c3:read_state at sample n+1 (z^-1 boundary).",
+      "sourceNodeId": "c3",
+      "stateSlotId": "state:c3",
+      "targetNodeId": "c3",
+      "toOpId": "op:c3:read_state"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:in:io_input",
+      "id": "dep:00040",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-in-c1\" (in.out -> c1.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:in:out",
+      "sourceEdgeId": "e-in-c1",
+      "sourceNodeId": "in",
+      "sourcePortId": "out",
+      "targetNodeId": "c1",
+      "targetPortId": "in-1",
+      "toOpId": "op:c1:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:in:io_input",
+      "id": "dep:00041",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-in-c2\" (in.out -> c2.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:in:out",
+      "sourceEdgeId": "e-in-c2",
+      "sourceNodeId": "in",
+      "sourcePortId": "out",
+      "targetNodeId": "c2",
+      "targetPortId": "in-1",
+      "toOpId": "op:c2:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:in:io_input",
+      "id": "dep:00042",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-in-c3\" (in.out -> c3.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:in:out",
+      "sourceEdgeId": "e-in-c3",
+      "sourceNodeId": "in",
+      "sourcePortId": "out",
+      "targetNodeId": "c3",
+      "targetPortId": "in-1",
+      "toOpId": "op:c3:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:in:io_input",
+      "id": "dep:00043",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-in-out\" (in.out -> out.in) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:in:out",
+      "sourceEdgeId": "e-in-out",
+      "sourceNodeId": "in",
+      "sourcePortId": "out",
+      "targetNodeId": "out",
+      "targetPortId": "in",
+      "toOpId": "op:out:route:in"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:mix:compute",
+      "id": "dep:00044",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal edge \"e-mix-ap1\" (mix.out -> ap1.in-1) feeds signal routing instantaneously.",
+      "signalSlotId": "sig:mix:out",
+      "sourceEdgeId": "e-mix-ap1",
+      "sourceNodeId": "mix",
+      "sourcePortId": "out",
+      "targetNodeId": "ap1",
+      "targetPortId": "in-1",
+      "toOpId": "op:ap1:route:in-1"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:mix:route:in-1",
+      "id": "dep:00045",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:mix:in-1\" produced by \"op:mix:route:in-1\" is read instantaneously by \"op:mix:compute\".",
+      "signalSlotId": "sig:route:mix:in-1",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-1",
+      "targetNodeId": "mix",
+      "targetPortId": "in-1",
+      "toOpId": "op:mix:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:mix:route:in-2",
+      "id": "dep:00046",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:mix:in-2\" produced by \"op:mix:route:in-2\" is read instantaneously by \"op:mix:compute\".",
+      "signalSlotId": "sig:route:mix:in-2",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-2",
+      "targetNodeId": "mix",
+      "targetPortId": "in-2",
+      "toOpId": "op:mix:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:mix:route:in-3",
+      "id": "dep:00047",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:mix:in-3\" produced by \"op:mix:route:in-3\" is read instantaneously by \"op:mix:compute\".",
+      "signalSlotId": "sig:route:mix:in-3",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-3",
+      "targetNodeId": "mix",
+      "targetPortId": "in-3",
+      "toOpId": "op:mix:compute"
+    },
+    {
+      "enforcesWithinSampleOrder": true,
+      "fromOpId": "op:out:route:in",
+      "id": "dep:00048",
+      "isInstantaneousDataflow": true,
+      "kind": "instantaneous_signal",
+      "reason": "Signal slot \"sig:route:out:in\" produced by \"op:out:route:in\" is read instantaneously by \"op:out:io_output\".",
+      "signalSlotId": "sig:route:out:in",
+      "sourceNodeId": "out",
+      "sourcePortId": "in",
+      "targetNodeId": "out",
+      "targetPortId": "in",
+      "toOpId": "op:out:io_output"
+    }
+  ],
+  "dependencyAnalysis": {
+    "algebraicCycles": [],
+    "fullGraphSccs": [
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0001",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0002",
+        "isTrivial": false,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:read_state",
+          "op:ap1:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0003",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0004",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0005",
+        "isTrivial": false,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:read_state",
+          "op:ap2:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0006",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0007",
+        "isTrivial": false,
+        "nodeIds": [
+          "c1"
+        ],
+        "operationIds": [
+          "op:c1:read_state",
+          "op:c1:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0008",
+        "isTrivial": true,
+        "nodeIds": [
+          "c1"
+        ],
+        "operationIds": [
+          "op:c1:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0009",
+        "isTrivial": false,
+        "nodeIds": [
+          "c2"
+        ],
+        "operationIds": [
+          "op:c2:read_state",
+          "op:c2:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0010",
+        "isTrivial": true,
+        "nodeIds": [
+          "c2"
+        ],
+        "operationIds": [
+          "op:c2:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0011",
+        "isTrivial": false,
+        "nodeIds": [
+          "c3"
+        ],
+        "operationIds": [
+          "op:c3:read_state",
+          "op:c3:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0012",
+        "isTrivial": true,
+        "nodeIds": [
+          "c3"
+        ],
+        "operationIds": [
+          "op:c3:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0013",
+        "isTrivial": true,
+        "nodeIds": [
+          "in"
+        ],
+        "operationIds": [
+          "op:in:io_input"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0014",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0015",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0016",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-2"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0017",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-3"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0018",
+        "isTrivial": true,
+        "nodeIds": [
+          "out"
+        ],
+        "operationIds": [
+          "op:out:io_output"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_full:0019",
+        "isTrivial": true,
+        "nodeIds": [
+          "out"
+        ],
+        "operationIds": [
+          "op:out:route:in"
+        ]
+      }
+    ],
+    "hasAlgebraicCycles": false,
+    "instantaneousParamCount": 0,
+    "instantaneousSccs": [
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0001",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0002",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:read_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0003",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0004",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap1"
+        ],
+        "operationIds": [
+          "op:ap1:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0005",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0006",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:read_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0007",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0008",
+        "isTrivial": true,
+        "nodeIds": [
+          "ap2"
+        ],
+        "operationIds": [
+          "op:ap2:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0009",
+        "isTrivial": true,
+        "nodeIds": [
+          "c1"
+        ],
+        "operationIds": [
+          "op:c1:read_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0010",
+        "isTrivial": true,
+        "nodeIds": [
+          "c1"
+        ],
+        "operationIds": [
+          "op:c1:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0011",
+        "isTrivial": true,
+        "nodeIds": [
+          "c1"
+        ],
+        "operationIds": [
+          "op:c1:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0012",
+        "isTrivial": true,
+        "nodeIds": [
+          "c2"
+        ],
+        "operationIds": [
+          "op:c2:read_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0013",
+        "isTrivial": true,
+        "nodeIds": [
+          "c2"
+        ],
+        "operationIds": [
+          "op:c2:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0014",
+        "isTrivial": true,
+        "nodeIds": [
+          "c2"
+        ],
+        "operationIds": [
+          "op:c2:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0015",
+        "isTrivial": true,
+        "nodeIds": [
+          "c3"
+        ],
+        "operationIds": [
+          "op:c3:read_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0016",
+        "isTrivial": true,
+        "nodeIds": [
+          "c3"
+        ],
+        "operationIds": [
+          "op:c3:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0017",
+        "isTrivial": true,
+        "nodeIds": [
+          "c3"
+        ],
+        "operationIds": [
+          "op:c3:write_state"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0018",
+        "isTrivial": true,
+        "nodeIds": [
+          "in"
+        ],
+        "operationIds": [
+          "op:in:io_input"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0019",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:compute"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0020",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-1"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0021",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-2"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0022",
+        "isTrivial": true,
+        "nodeIds": [
+          "mix"
+        ],
+        "operationIds": [
+          "op:mix:route:in-3"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0023",
+        "isTrivial": true,
+        "nodeIds": [
+          "out"
+        ],
+        "operationIds": [
+          "op:out:io_output"
+        ]
+      },
+      {
+        "containsAlgebraicCycle": false,
+        "hasSelfLoop": false,
+        "id": "scc_inst:0024",
+        "isTrivial": true,
+        "nodeIds": [
+          "out"
+        ],
+        "operationIds": [
+          "op:out:route:in"
+        ]
+      }
+    ],
+    "instantaneousSignalCount": 28,
+    "previousStateCount": 10,
+    "stateReadBeforeWriteCount": 10,
+    "structuralCount": 0,
+    "totalDependencies": 48,
+    "totalOperations": 24
+  },
+  "diagnostics": [],
+  "dspContractVersion": 1,
+  "executionNotice": "compile_only_causal_execution_deferred_to_m2_2",
+  "irSchemaVersion": 1,
+  "memoryProfile": "flexible",
+  "nodeTemporalResolutions": [
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [
+        "in-1"
+      ],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Canonical Schroeder allpass has direct feedthrough y[n] = -g*x[n] + (1-g^2)*d[n] (gain=0.7, gainCV=false)."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Allpass modulation port in-2 instantaneously shifts the read tap position."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-delayMs",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Allpass param-delayMs instantaneously shifts the read tap position."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Allpass param-gain instantaneously enters y[n] = -g*v[n] + d[n]."
+        }
+      ],
+      "isStateful": true,
+      "minIntrinsicDelaySamples": 0,
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [
+        "in-2"
+      ],
+      "supportsStateSplit": true,
+      "writeStateInputPorts": [
+        "in-1"
+      ]
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [
+        "in-1"
+      ],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Canonical Schroeder allpass has direct feedthrough y[n] = -g*x[n] + (1-g^2)*d[n] (gain=0.7, gainCV=false)."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Allpass modulation port in-2 instantaneously shifts the read tap position."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-delayMs",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Allpass param-delayMs instantaneously shifts the read tap position."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Allpass param-gain instantaneously enters y[n] = -g*v[n] + d[n]."
+        }
+      ],
+      "isStateful": true,
+      "minIntrinsicDelaySamples": 0,
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [
+        "in-2"
+      ],
+      "supportsStateSplit": true,
+      "writeStateInputPorts": [
+        "in-1"
+      ]
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Active comb outputs delayed buffer sample (>= 1 sample) before updating damping filter and writing in-1."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Comb modulation port in-2 instantaneously shifts the read tap position before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-delayMs",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb param-delayMs instantaneously shifts the read tap before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-feedback",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-damping",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        }
+      ],
+      "isStateful": true,
+      "minIntrinsicDelaySamples": 1,
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [
+        "in-2"
+      ],
+      "supportsStateSplit": true,
+      "writeStateInputPorts": [
+        "in-1"
+      ]
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Active comb outputs delayed buffer sample (>= 1 sample) before updating damping filter and writing in-1."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Comb modulation port in-2 instantaneously shifts the read tap position before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-delayMs",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb param-delayMs instantaneously shifts the read tap before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-feedback",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-damping",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        }
+      ],
+      "isStateful": true,
+      "minIntrinsicDelaySamples": 1,
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [
+        "in-2"
+      ],
+      "supportsStateSplit": true,
+      "writeStateInputPorts": [
+        "in-1"
+      ]
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Active comb outputs delayed buffer sample (>= 1 sample) before updating damping filter and writing in-1."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Comb modulation port in-2 instantaneously shifts the read tap position before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-delayMs",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb param-delayMs instantaneously shifts the read tap before out is produced."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-feedback",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "param-damping",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Comb feedback and damping apply only to WRITE_STATE (damping state + buffer write)."
+        }
+      ],
+      "isStateful": true,
+      "minIntrinsicDelaySamples": 1,
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [
+        "in-2"
+      ],
+      "supportsStateSplit": true,
+      "writeStateInputPorts": [
+        "in-1"
+      ]
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [],
+      "feedthroughPairs": [],
+      "isStateful": false,
+      "minIntrinsicDelaySamples": 0,
+      "nodeId": "in",
+      "nodeType": "audioIn",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [],
+      "supportsStateSplit": false,
+      "writeStateInputPorts": []
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [
+        "in-1",
+        "in-2",
+        "in-3"
+      ],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-1",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Mixer channel 1 (gain=0.3, masterGain=1) instantaneously sums in-1 into out."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-2",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Mixer channel 2 (gain=0.3, masterGain=1) instantaneously sums in-2 into out."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in-3",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Mixer channel 3 (gain=0.3, masterGain=1) instantaneously sums in-3 into out."
+        },
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": false,
+          "inputPortId": "in-4",
+          "isConditional": true,
+          "isControlParam": false,
+          "outputPortId": "out",
+          "reason": "Mixer channel 4 is muted (gain=0, masterGain=1, no CV) -> no direct feedthrough."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain1",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Mixer gain/masterGain CV instantaneously scales summed output."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain2",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Mixer gain/masterGain CV instantaneously scales summed output."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain3",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Mixer gain/masterGain CV instantaneously scales summed output."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain4",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Mixer gain/masterGain CV instantaneously scales summed output."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-masterGain",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "out",
+          "reason": "Mixer gain/masterGain CV instantaneously scales summed output."
+        }
+      ],
+      "isStateful": false,
+      "minIntrinsicDelaySamples": 0,
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "notes": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "readStateInputPorts": [],
+      "supportsStateSplit": false,
+      "writeStateInputPorts": []
+    },
+    {
+      "bypassIntroducedDirectFeedthrough": false,
+      "bypassed": false,
+      "computeInputPorts": [
+        "in"
+      ],
+      "feedthroughPairs": [
+        {
+          "channelCoupling": "independent_lr",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "in",
+          "isConditional": false,
+          "isControlParam": false,
+          "outputPortId": "__sink__",
+          "reason": "AudioOut consumes input signal instantaneously."
+        },
+        {
+          "channelCoupling": "control_scalar",
+          "hasDirectFeedthrough": true,
+          "inputPortId": "param-gain",
+          "isConditional": false,
+          "isControlParam": true,
+          "outputPortId": "__sink__",
+          "reason": "AudioOut gain CV scales host output instantaneously."
+        }
+      ],
+      "isStateful": false,
+      "minIntrinsicDelaySamples": 0,
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "notes": [],
+      "primaryOutputPorts": [],
+      "readStateInputPorts": [],
+      "supportsStateSplit": false,
+      "writeStateInputPorts": []
+    }
+  ],
+  "operations": [
+    {
+      "bypassed": false,
+      "id": "op:ap1:compute",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:ap1:delayed",
+        "sig:route:ap1:in-1"
+      ],
+      "kind": "COMPUTE",
+      "label": "allpass.compute (ap1)",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:ap1:out"
+      ],
+      "parameterSlotIds": [
+        "param:ap1:delayMs",
+        "param:ap1:gain"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "traceability": {
+        "dspNodeId": "ap1",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap1"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap1:read_state",
+      "inputPortIds": [
+        "in-2"
+      ],
+      "inputSignalSlotIds": [],
+      "kind": "READ_STATE",
+      "label": "allpass.read_state (ap1)",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "delayed"
+      ],
+      "outputSignalSlotIds": [
+        "sig:ap1:delayed"
+      ],
+      "parameterSlotIds": [
+        "param:ap1:delayMs",
+        "param:ap1:gain"
+      ],
+      "readBufferSlotIds": [
+        "buf:ap1"
+      ],
+      "readStateSlotIds": [
+        "state:ap1"
+      ],
+      "traceability": {
+        "dspNodeId": "ap1",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap1"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap1:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:mix:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> ap1.in-1 (1x)",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:ap1:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:ap1:in-1",
+      "traceability": {
+        "dspNodeId": "ap1",
+        "dspNodeType": "allpass",
+        "sourceEdgeIds": [
+          "e-mix-ap1"
+        ],
+        "visualNodeId": "ap1"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap1:write_state",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:ap1:delayed",
+        "sig:route:ap1:in-1"
+      ],
+      "kind": "WRITE_STATE",
+      "label": "allpass.write_state (ap1)",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:ap1:delayMs",
+        "param:ap1:gain"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [
+        "state:ap1"
+      ],
+      "traceability": {
+        "dspNodeId": "ap1",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap1"
+      },
+      "writeBufferSlotIds": [
+        "buf:ap1"
+      ],
+      "writeStateSlotIds": [
+        "state:ap1"
+      ]
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap2:compute",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:ap2:delayed",
+        "sig:route:ap2:in-1"
+      ],
+      "kind": "COMPUTE",
+      "label": "allpass.compute (ap2)",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:ap2:out"
+      ],
+      "parameterSlotIds": [
+        "param:ap2:delayMs",
+        "param:ap2:gain"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "traceability": {
+        "dspNodeId": "ap2",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap2"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap2:read_state",
+      "inputPortIds": [
+        "in-2"
+      ],
+      "inputSignalSlotIds": [],
+      "kind": "READ_STATE",
+      "label": "allpass.read_state (ap2)",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "delayed"
+      ],
+      "outputSignalSlotIds": [
+        "sig:ap2:delayed"
+      ],
+      "parameterSlotIds": [
+        "param:ap2:delayMs",
+        "param:ap2:gain"
+      ],
+      "readBufferSlotIds": [
+        "buf:ap2"
+      ],
+      "readStateSlotIds": [
+        "state:ap2"
+      ],
+      "traceability": {
+        "dspNodeId": "ap2",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap2"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap2:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:ap1:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> ap2.in-1 (1x)",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:ap2:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:ap2:in-1",
+      "traceability": {
+        "dspNodeId": "ap2",
+        "dspNodeType": "allpass",
+        "sourceEdgeIds": [
+          "e-ap1-ap2"
+        ],
+        "visualNodeId": "ap2"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:ap2:write_state",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:ap2:delayed",
+        "sig:route:ap2:in-1"
+      ],
+      "kind": "WRITE_STATE",
+      "label": "allpass.write_state (ap2)",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:ap2:delayMs",
+        "param:ap2:gain"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [
+        "state:ap2"
+      ],
+      "traceability": {
+        "dspNodeId": "ap2",
+        "dspNodeType": "allpass",
+        "visualNodeId": "ap2"
+      },
+      "writeBufferSlotIds": [
+        "buf:ap2"
+      ],
+      "writeStateSlotIds": [
+        "state:ap2"
+      ]
+    },
+    {
+      "bypassed": false,
+      "id": "op:c1:read_state",
+      "inputPortIds": [
+        "in-2"
+      ],
+      "inputSignalSlotIds": [],
+      "kind": "READ_STATE",
+      "label": "comb.read_state (c1)",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:c1:out"
+      ],
+      "parameterSlotIds": [
+        "param:c1:damping",
+        "param:c1:delayMs",
+        "param:c1:feedback"
+      ],
+      "readBufferSlotIds": [
+        "buf:c1"
+      ],
+      "readStateSlotIds": [
+        "state:c1"
+      ],
+      "traceability": {
+        "dspNodeId": "c1",
+        "dspNodeType": "comb",
+        "visualNodeId": "c1"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c1:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> c1.in-1 (1x)",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:c1:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:c1:in-1",
+      "traceability": {
+        "dspNodeId": "c1",
+        "dspNodeType": "comb",
+        "sourceEdgeIds": [
+          "e-in-c1"
+        ],
+        "visualNodeId": "c1"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c1:write_state",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:c1:out",
+        "sig:route:c1:in-1"
+      ],
+      "kind": "WRITE_STATE",
+      "label": "comb.write_state (c1)",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:c1:damping",
+        "param:c1:delayMs",
+        "param:c1:feedback"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [
+        "state:c1"
+      ],
+      "traceability": {
+        "dspNodeId": "c1",
+        "dspNodeType": "comb",
+        "visualNodeId": "c1"
+      },
+      "writeBufferSlotIds": [
+        "buf:c1"
+      ],
+      "writeStateSlotIds": [
+        "state:c1"
+      ]
+    },
+    {
+      "bypassed": false,
+      "id": "op:c2:read_state",
+      "inputPortIds": [
+        "in-2"
+      ],
+      "inputSignalSlotIds": [],
+      "kind": "READ_STATE",
+      "label": "comb.read_state (c2)",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:c2:out"
+      ],
+      "parameterSlotIds": [
+        "param:c2:damping",
+        "param:c2:delayMs",
+        "param:c2:feedback"
+      ],
+      "readBufferSlotIds": [
+        "buf:c2"
+      ],
+      "readStateSlotIds": [
+        "state:c2"
+      ],
+      "traceability": {
+        "dspNodeId": "c2",
+        "dspNodeType": "comb",
+        "visualNodeId": "c2"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c2:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> c2.in-1 (1x)",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:c2:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:c2:in-1",
+      "traceability": {
+        "dspNodeId": "c2",
+        "dspNodeType": "comb",
+        "sourceEdgeIds": [
+          "e-in-c2"
+        ],
+        "visualNodeId": "c2"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c2:write_state",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:c2:out",
+        "sig:route:c2:in-1"
+      ],
+      "kind": "WRITE_STATE",
+      "label": "comb.write_state (c2)",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:c2:damping",
+        "param:c2:delayMs",
+        "param:c2:feedback"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [
+        "state:c2"
+      ],
+      "traceability": {
+        "dspNodeId": "c2",
+        "dspNodeType": "comb",
+        "visualNodeId": "c2"
+      },
+      "writeBufferSlotIds": [
+        "buf:c2"
+      ],
+      "writeStateSlotIds": [
+        "state:c2"
+      ]
+    },
+    {
+      "bypassed": false,
+      "id": "op:c3:read_state",
+      "inputPortIds": [
+        "in-2"
+      ],
+      "inputSignalSlotIds": [],
+      "kind": "READ_STATE",
+      "label": "comb.read_state (c3)",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:c3:out"
+      ],
+      "parameterSlotIds": [
+        "param:c3:damping",
+        "param:c3:delayMs",
+        "param:c3:feedback"
+      ],
+      "readBufferSlotIds": [
+        "buf:c3"
+      ],
+      "readStateSlotIds": [
+        "state:c3"
+      ],
+      "traceability": {
+        "dspNodeId": "c3",
+        "dspNodeType": "comb",
+        "visualNodeId": "c3"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c3:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> c3.in-1 (1x)",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:c3:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:c3:in-1",
+      "traceability": {
+        "dspNodeId": "c3",
+        "dspNodeType": "comb",
+        "sourceEdgeIds": [
+          "e-in-c3"
+        ],
+        "visualNodeId": "c3"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:c3:write_state",
+      "inputPortIds": [
+        "in-1"
+      ],
+      "inputSignalSlotIds": [
+        "sig:c3:out",
+        "sig:route:c3:in-1"
+      ],
+      "kind": "WRITE_STATE",
+      "label": "comb.write_state (c3)",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:c3:damping",
+        "param:c3:delayMs",
+        "param:c3:feedback"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [
+        "state:c3"
+      ],
+      "traceability": {
+        "dspNodeId": "c3",
+        "dspNodeType": "comb",
+        "visualNodeId": "c3"
+      },
+      "writeBufferSlotIds": [
+        "buf:c3"
+      ],
+      "writeStateSlotIds": [
+        "state:c3"
+      ]
+    },
+    {
+      "bypassed": false,
+      "id": "op:in:io_input",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [],
+      "kind": "IO_INPUT",
+      "label": "audioIn (in)",
+      "nodeId": "in",
+      "nodeType": "audioIn",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "traceability": {
+        "dspNodeId": "in",
+        "dspNodeType": "audioIn",
+        "visualNodeId": "in"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:mix:compute",
+      "inputPortIds": [
+        "in-1",
+        "in-2",
+        "in-3"
+      ],
+      "inputSignalSlotIds": [
+        "sig:route:mix:in-1",
+        "sig:route:mix:in-2",
+        "sig:route:mix:in-3"
+      ],
+      "kind": "COMPUTE",
+      "label": "mixer (mix)",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "outputPortIds": [
+        "out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:mix:out"
+      ],
+      "parameterSlotIds": [
+        "param:mix:gain1",
+        "param:mix:gain2",
+        "param:mix:gain3",
+        "param:mix:gain4",
+        "param:mix:masterGain"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "traceability": {
+        "dspNodeId": "mix",
+        "dspNodeType": "mixer",
+        "visualNodeId": "mix"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:mix:route:in-1",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:c1:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> mix.in-1 (1x)",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "outputPortIds": [
+        "in-1"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:mix:in-1"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:mix:in-1",
+      "traceability": {
+        "dspNodeId": "mix",
+        "dspNodeType": "mixer",
+        "sourceEdgeIds": [
+          "e-c1-mix"
+        ],
+        "visualNodeId": "mix"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:mix:route:in-2",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:c2:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> mix.in-2 (1x)",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "outputPortIds": [
+        "in-2"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:mix:in-2"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:mix:in-2",
+      "traceability": {
+        "dspNodeId": "mix",
+        "dspNodeType": "mixer",
+        "sourceEdgeIds": [
+          "e-c2-mix"
+        ],
+        "visualNodeId": "mix"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:mix:route:in-3",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:c3:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> mix.in-3 (1x)",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "outputPortIds": [
+        "in-3"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:mix:in-3"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:mix:in-3",
+      "traceability": {
+        "dspNodeId": "mix",
+        "dspNodeType": "mixer",
+        "sourceEdgeIds": [
+          "e-c3-mix"
+        ],
+        "visualNodeId": "mix"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:out:io_output",
+      "inputPortIds": [
+        "in"
+      ],
+      "inputSignalSlotIds": [
+        "sig:route:out:in"
+      ],
+      "kind": "IO_OUTPUT",
+      "label": "audioOut (out)",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "outputPortIds": [],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:out:gain",
+        "param:out:limiter"
+      ],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "traceability": {
+        "dspNodeId": "out",
+        "dspNodeType": "audioOut",
+        "visualNodeId": "out"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    },
+    {
+      "bypassed": false,
+      "id": "op:out:route:in",
+      "inputPortIds": [],
+      "inputSignalSlotIds": [
+        "sig:ap2:out",
+        "sig:in:out"
+      ],
+      "kind": "ROUTE_SIGNAL",
+      "label": "route -> out.in (2x)",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "outputPortIds": [
+        "in"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:out:in"
+      ],
+      "parameterSlotIds": [],
+      "readBufferSlotIds": [],
+      "readStateSlotIds": [],
+      "routingDescriptorId": "route:out:in",
+      "traceability": {
+        "dspNodeId": "out",
+        "dspNodeType": "audioOut",
+        "sourceEdgeIds": [
+          "e-ap2-out",
+          "e-in-out"
+        ],
+        "visualNodeId": "out"
+      },
+      "writeBufferSlotIds": [],
+      "writeStateSlotIds": []
+    }
+  ],
+  "parameterSlots": [
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:ap1:delayMs",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "paramName": "delayMs",
+      "valueKind": "scalar",
+      "valueSummary": 5
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:ap1:gain",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "valueSummary": 0.7
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:ap2:delayMs",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "paramName": "delayMs",
+      "valueKind": "scalar",
+      "valueSummary": 1.7
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:ap2:gain",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "valueSummary": 0.7
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c1:damping",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "paramName": "damping",
+      "valueKind": "scalar",
+      "valueSummary": 0.2
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c1:delayMs",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "paramName": "delayMs",
+      "valueKind": "scalar",
+      "valueSummary": 29.7
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c1:feedback",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "paramName": "feedback",
+      "valueKind": "scalar",
+      "valueSummary": 0.75
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c2:damping",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "paramName": "damping",
+      "valueKind": "scalar",
+      "valueSummary": 0.2
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c2:delayMs",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "paramName": "delayMs",
+      "valueKind": "scalar",
+      "valueSummary": 37.1
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c2:feedback",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "paramName": "feedback",
+      "valueKind": "scalar",
+      "valueSummary": 0.75
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c3:damping",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "paramName": "damping",
+      "valueKind": "scalar",
+      "valueSummary": 0.2
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c3:delayMs",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "paramName": "delayMs",
+      "valueKind": "scalar",
+      "valueSummary": 41.1
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:c3:feedback",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "paramName": "feedback",
+      "valueKind": "scalar",
+      "valueSummary": 0.75
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:mix:gain1",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "paramName": "gain1",
+      "valueKind": "scalar",
+      "valueSummary": 0.3
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:mix:gain2",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "paramName": "gain2",
+      "valueKind": "scalar",
+      "valueSummary": 0.3
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:mix:gain3",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "paramName": "gain3",
+      "valueKind": "scalar",
+      "valueSummary": 0.3
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:mix:gain4",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "paramName": "gain4",
+      "valueKind": "scalar",
+      "valueSummary": 0
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:mix:masterGain",
+      "kind": "parameter",
+      "mutability": "conditional",
+      "nodeId": "mix",
+      "nodeType": "mixer",
+      "paramName": "masterGain",
+      "valueKind": "scalar",
+      "valueSummary": 1
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:out:gain",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "valueSummary": 1
+    },
+    {
+      "cvSignalSlotId": null,
+      "hasCvModulation": false,
+      "id": "param:out:limiter",
+      "kind": "parameter",
+      "mutability": "runtime_mutable",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "paramName": "limiter",
+      "valueKind": "scalar",
+      "valueSummary": 1
+    }
+  ],
+  "resourcePlan": {
+    "budgetBytes": 67108864,
+    "bufferSlotCount": 5,
+    "computationalCost": {
+      "addSubOpsPerSample": 44,
+      "bufferReadsPerSample": 10,
+      "bufferWritesPerSample": 10,
+      "dataDependentNodeIds": [],
+      "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee.",
+      "dynamicCoeffUpdatesPerSample": 0,
+      "hasDataDependentOperations": false,
+      "interpolationsPerSample": 10,
+      "matrixMulOpsPerSample": 0,
+      "mulOpsPerSample": 48,
+      "transcendentalOpsPerSample": 0
+    },
+    "conceptualAliasedSignalSlotCount": 7,
+    "conceptualCompiledBackendBytes": 84356,
+    "conceptualSignalSlotSavingsBytes": 88,
+    "disclaimer": "Separates logical DSP memory (signal slots, scalar states, delay buffers), estimated JS runtime wrapper overhead, and conceptual flat-array backend footprint (non-mutating register aliasing estimate). Does not represent measured V8 heap or compiled C++/MCU binary SRAM.",
+    "dspDelayBufferBytes": 84216,
+    "estimatedJsRuntimeOverheadBytes": 11776,
+    "estimatedTotalJsWorkingSetBytes": 96220,
+    "exceedsBudget": false,
+    "logicalSignalSlotBytes": 144,
+    "logicalStateBytes": 84,
+    "memoryProfile": "flexible",
+    "parameterSlotCount": 20,
+    "sampleRate": 48000,
+    "signalSlotCount": 18,
+    "slotLifetimes": [
+      {
+        "birthStep": 0,
+        "conceptualAliasGroup": 0,
+        "frameBytes": 8,
+        "lastUseStep": 18,
+        "layout": "stereo",
+        "slotId": "sig:ap1:delayed",
+        "spanSteps": 18
+      },
+      {
+        "birthStep": 1,
+        "conceptualAliasGroup": 1,
+        "frameBytes": 8,
+        "lastUseStep": 21,
+        "layout": "stereo",
+        "slotId": "sig:ap2:delayed",
+        "spanSteps": 20
+      },
+      {
+        "birthStep": 2,
+        "conceptualAliasGroup": 2,
+        "frameBytes": 8,
+        "lastUseStep": 12,
+        "layout": "stereo",
+        "slotId": "sig:c1:out",
+        "spanSteps": 10
+      },
+      {
+        "birthStep": 3,
+        "conceptualAliasGroup": 3,
+        "frameBytes": 8,
+        "lastUseStep": 13,
+        "layout": "stereo",
+        "slotId": "sig:c2:out",
+        "spanSteps": 10
+      },
+      {
+        "birthStep": 4,
+        "conceptualAliasGroup": 4,
+        "frameBytes": 8,
+        "lastUseStep": 14,
+        "layout": "stereo",
+        "slotId": "sig:c3:out",
+        "spanSteps": 10
+      },
+      {
+        "birthStep": 5,
+        "conceptualAliasGroup": 5,
+        "frameBytes": 8,
+        "lastUseStep": 22,
+        "layout": "stereo",
+        "slotId": "sig:in:out",
+        "spanSteps": 17
+      },
+      {
+        "birthStep": 6,
+        "conceptualAliasGroup": 6,
+        "frameBytes": 8,
+        "lastUseStep": 7,
+        "layout": "stereo",
+        "slotId": "sig:route:c1:in-1",
+        "spanSteps": 1
+      },
+      {
+        "birthStep": 8,
+        "conceptualAliasGroup": 6,
+        "frameBytes": 8,
+        "lastUseStep": 9,
+        "layout": "stereo",
+        "slotId": "sig:route:c2:in-1",
+        "spanSteps": 1
+      },
+      {
+        "birthStep": 10,
+        "conceptualAliasGroup": 6,
+        "frameBytes": 8,
+        "lastUseStep": 11,
+        "layout": "stereo",
+        "slotId": "sig:route:c3:in-1",
+        "spanSteps": 1
+      },
+      {
+        "birthStep": 12,
+        "conceptualAliasGroup": 2,
+        "frameBytes": 8,
+        "lastUseStep": 15,
+        "layout": "stereo",
+        "slotId": "sig:route:mix:in-1",
+        "spanSteps": 3
+      },
+      {
+        "birthStep": 13,
+        "conceptualAliasGroup": 3,
+        "frameBytes": 8,
+        "lastUseStep": 15,
+        "layout": "stereo",
+        "slotId": "sig:route:mix:in-2",
+        "spanSteps": 2
+      },
+      {
+        "birthStep": 14,
+        "conceptualAliasGroup": 4,
+        "frameBytes": 8,
+        "lastUseStep": 15,
+        "layout": "stereo",
+        "slotId": "sig:route:mix:in-3",
+        "spanSteps": 1
+      },
+      {
+        "birthStep": 15,
+        "conceptualAliasGroup": 2,
+        "frameBytes": 8,
+        "lastUseStep": 16,
+        "layout": "stereo",
+        "slotId": "sig:mix:out",
+        "spanSteps": 1
+      },
+      {
+        "birthStep": 16,
+        "conceptualAliasGroup": 2,
+        "frameBytes": 8,
+        "lastUseStep": 18,
+        "layout": "stereo",
+        "slotId": "sig:route:ap1:in-1",
+        "spanSteps": 2
+      },
+      {
+        "birthStep": 17,
+        "conceptualAliasGroup": 3,
+        "frameBytes": 8,
+        "lastUseStep": 19,
+        "layout": "stereo",
+        "slotId": "sig:ap1:out",
+        "spanSteps": 2
+      },
+      {
+        "birthStep": 19,
+        "conceptualAliasGroup": 0,
+        "frameBytes": 8,
+        "lastUseStep": 21,
+        "layout": "stereo",
+        "slotId": "sig:route:ap2:in-1",
+        "spanSteps": 2
+      },
+      {
+        "birthStep": 20,
+        "conceptualAliasGroup": 2,
+        "frameBytes": 8,
+        "lastUseStep": 22,
+        "layout": "stereo",
+        "slotId": "sig:ap2:out",
+        "spanSteps": 2
+      },
+      {
+        "birthStep": 22,
+        "conceptualAliasGroup": 0,
+        "frameBytes": 8,
+        "lastUseStep": 23,
+        "layout": "stereo",
+        "slotId": "sig:route:out:in",
+        "spanSteps": 1
+      }
+    ],
+    "stateSlotCount": 5,
+    "totalLogicalDspBytes": 84444
+  },
+  "routingDescriptors": [
+    {
+      "fanInCount": 1,
+      "id": "route:ap1:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:ap1:in-1",
+      "targetNodeId": "ap1",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-mix-ap1",
+          "sourceChannel": "both",
+          "sourceNodeId": "mix",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:mix:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:ap2:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:ap2:in-1",
+      "targetNodeId": "ap2",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-ap1-ap2",
+          "sourceChannel": "both",
+          "sourceNodeId": "ap1",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:ap1:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:c1:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:c1:in-1",
+      "targetNodeId": "c1",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-in-c1",
+          "sourceChannel": "both",
+          "sourceNodeId": "in",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:c2:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:c2:in-1",
+      "targetNodeId": "c2",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-in-c2",
+          "sourceChannel": "both",
+          "sourceNodeId": "in",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:c3:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:c3:in-1",
+      "targetNodeId": "c3",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-in-c3",
+          "sourceChannel": "both",
+          "sourceNodeId": "in",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:mix:in-1",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:mix:in-1",
+      "targetNodeId": "mix",
+      "targetPortId": "in-1",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-c1-mix",
+          "sourceChannel": "both",
+          "sourceNodeId": "c1",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:c1:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:mix:in-2",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:mix:in-2",
+      "targetNodeId": "mix",
+      "targetPortId": "in-2",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-c2-mix",
+          "sourceChannel": "both",
+          "sourceNodeId": "c2",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:c2:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 1,
+      "id": "route:mix:in-3",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:mix:in-3",
+      "targetNodeId": "mix",
+      "targetPortId": "in-3",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-c3-mix",
+          "sourceChannel": "both",
+          "sourceNodeId": "c3",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:c3:out",
+          "targetChannel": "both"
+        }
+      ]
+    },
+    {
+      "fanInCount": 2,
+      "id": "route:out:in",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:out:in",
+      "targetNodeId": "out",
+      "targetPortId": "in",
+      "transfers": [
+        {
+          "accumulationOrder": 0,
+          "edgeId": "e-ap2-out",
+          "sourceChannel": "both",
+          "sourceNodeId": "ap2",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:ap2:out",
+          "targetChannel": "both"
+        },
+        {
+          "accumulationOrder": 1,
+          "edgeId": "e-in-out",
+          "sourceChannel": "both",
+          "sourceNodeId": "in",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in:out",
+          "targetChannel": "both"
+        }
+      ]
+    }
+  ],
+  "sampleRate": 48000,
+  "schedule": {
+    "algorithm": "kahn_deterministic_lexicographic",
+    "criticalPathLength": 9,
+    "operationDepths": {
+      "op:ap1:compute": 4,
+      "op:ap1:read_state": 0,
+      "op:ap1:route:in-1": 3,
+      "op:ap1:write_state": 4,
+      "op:ap2:compute": 6,
+      "op:ap2:read_state": 0,
+      "op:ap2:route:in-1": 5,
+      "op:ap2:write_state": 6,
+      "op:c1:read_state": 0,
+      "op:c1:route:in-1": 1,
+      "op:c1:write_state": 2,
+      "op:c2:read_state": 0,
+      "op:c2:route:in-1": 1,
+      "op:c2:write_state": 2,
+      "op:c3:read_state": 0,
+      "op:c3:route:in-1": 1,
+      "op:c3:write_state": 2,
+      "op:in:io_input": 0,
+      "op:mix:compute": 2,
+      "op:mix:route:in-1": 1,
+      "op:mix:route:in-2": 1,
+      "op:mix:route:in-3": 1,
+      "op:out:io_output": 8,
+      "op:out:route:in": 7
+    },
+    "orderedOperationIds": [
+      "op:ap1:read_state",
+      "op:ap2:read_state",
+      "op:c1:read_state",
+      "op:c2:read_state",
+      "op:c3:read_state",
+      "op:in:io_input",
+      "op:c1:route:in-1",
+      "op:c1:write_state",
+      "op:c2:route:in-1",
+      "op:c2:write_state",
+      "op:c3:route:in-1",
+      "op:c3:write_state",
+      "op:mix:route:in-1",
+      "op:mix:route:in-2",
+      "op:mix:route:in-3",
+      "op:mix:compute",
+      "op:ap1:route:in-1",
+      "op:ap1:compute",
+      "op:ap1:write_state",
+      "op:ap2:route:in-1",
+      "op:ap2:compute",
+      "op:ap2:write_state",
+      "op:out:route:in",
+      "op:out:io_output"
+    ],
+    "scheduleSignature": "e0cbb00a2a93cb32599443d2720278833bb55d5ba212c190d53bcf204181bb9a",
+    "verification": {
+      "allInstantaneousDepsSatisfied": true,
+      "allOperationsPresentOnce": true,
+      "allParameterSlotsResolved": true,
+      "allSignalSlotsDefinedBeforeUse": true,
+      "allStateAndBufferSlotsResolved": true,
+      "allStateReadBeforeWriteSatisfied": true,
+      "checkedDependencyCount": 48,
+      "checkedOperationCount": 24,
+      "errors": [],
+      "valid": true
+    }
+  },
+  "signalSlots": [
+    {
+      "consumerOpIds": [
+        "op:ap1:compute",
+        "op:ap1:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:ap1:delayed",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap1:read_state",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "delayed"
+    },
+    {
+      "consumerOpIds": [
+        "op:ap2:route:in-1"
+      ],
+      "frameBytes": 8,
+      "id": "sig:ap1:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap1:compute",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:ap2:compute",
+        "op:ap2:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:ap2:delayed",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap2:read_state",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "delayed"
+    },
+    {
+      "consumerOpIds": [
+        "op:out:route:in"
+      ],
+      "frameBytes": 8,
+      "id": "sig:ap2:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap2:compute",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:c1:write_state",
+        "op:mix:route:in-1"
+      ],
+      "frameBytes": 8,
+      "id": "sig:c1:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c1:read_state",
+      "sourceNodeId": "c1",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:c2:write_state",
+        "op:mix:route:in-2"
+      ],
+      "frameBytes": 8,
+      "id": "sig:c2:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c2:read_state",
+      "sourceNodeId": "c2",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:c3:write_state",
+        "op:mix:route:in-3"
+      ],
+      "frameBytes": 8,
+      "id": "sig:c3:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c3:read_state",
+      "sourceNodeId": "c3",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:c1:route:in-1",
+        "op:c2:route:in-1",
+        "op:c3:route:in-1",
+        "op:out:route:in"
+      ],
+      "frameBytes": 8,
+      "id": "sig:in:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:in:io_input",
+      "sourceNodeId": "in",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:ap1:route:in-1"
+      ],
+      "frameBytes": 8,
+      "id": "sig:mix:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:mix:compute",
+      "sourceNodeId": "mix",
+      "sourcePortId": "out"
+    },
+    {
+      "consumerOpIds": [
+        "op:ap1:compute",
+        "op:ap1:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:ap1:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap1:route:in-1",
+      "sourceNodeId": "ap1",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:ap2:compute",
+        "op:ap2:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:ap2:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:ap2:route:in-1",
+      "sourceNodeId": "ap2",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:c1:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:c1:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c1:route:in-1",
+      "sourceNodeId": "c1",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:c2:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:c2:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c2:route:in-1",
+      "sourceNodeId": "c2",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:c3:write_state"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:c3:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:c3:route:in-1",
+      "sourceNodeId": "c3",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:mix:compute"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:mix:in-1",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:mix:route:in-1",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-1"
+    },
+    {
+      "consumerOpIds": [
+        "op:mix:compute"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:mix:in-2",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:mix:route:in-2",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-2"
+    },
+    {
+      "consumerOpIds": [
+        "op:mix:compute"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:mix:in-3",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:mix:route:in-3",
+      "sourceNodeId": "mix",
+      "sourcePortId": "in-3"
+    },
+    {
+      "consumerOpIds": [
+        "op:out:io_output"
+      ],
+      "frameBytes": 8,
+      "id": "sig:route:out:in",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:out:route:in",
+      "sourceNodeId": "out",
+      "sourcePortId": "in"
+    }
+  ],
+  "signatures": {
+    "compilationSignature": "60cd388b2275dd53db135689a46943687c33682c3498b2f321e668c8d1a59151",
+    "integrityHashSha256": "427561ce717f94816e944827e8e3b1a633a1abda150e378bbd845eeb98d45824",
+    "scheduleSignature": "e0cbb00a2a93cb32599443d2720278833bb55d5ba212c190d53bcf204181bb9a",
+    "sourceGraphSignature": "e3ff1bd0895e3092f81c58511d1c1b9dd1c894a5d5cccc77e852fc8f1941ec84"
+  },
+  "sourceSummary": {
+    "dspEdgeCount": 10,
+    "expandedDspNodeCount": 8,
+    "macroExpandedNodeCount": 0,
+    "originalVisualNodeCount": 8,
+    "presetName": "Schroeder Reverb"
+  },
+  "stateSlots": [
+    {
+      "id": "state:ap1",
+      "initialValuePolicy": "zeroed_deterministic",
+      "kind": "state",
+      "logicalBytes": 12,
+      "nodeId": "ap1",
+      "nodeType": "allpass",
+      "readerOpIds": [
+        "op:ap1:read_state",
+        "op:ap1:write_state"
+      ],
+      "scalarFieldCount": 3,
+      "stateKind": "circular_delay_cursor",
+      "writerOpIds": [
+        "op:ap1:write_state"
+      ]
+    },
+    {
+      "id": "state:ap2",
+      "initialValuePolicy": "zeroed_deterministic",
+      "kind": "state",
+      "logicalBytes": 12,
+      "nodeId": "ap2",
+      "nodeType": "allpass",
+      "readerOpIds": [
+        "op:ap2:read_state",
+        "op:ap2:write_state"
+      ],
+      "scalarFieldCount": 3,
+      "stateKind": "circular_delay_cursor",
+      "writerOpIds": [
+        "op:ap2:write_state"
+      ]
+    },
+    {
+      "id": "state:c1",
+      "initialValuePolicy": "zeroed_deterministic",
+      "kind": "state",
+      "logicalBytes": 20,
+      "nodeId": "c1",
+      "nodeType": "comb",
+      "readerOpIds": [
+        "op:c1:read_state",
+        "op:c1:write_state"
+      ],
+      "scalarFieldCount": 5,
+      "stateKind": "circular_delay_cursor",
+      "writerOpIds": [
+        "op:c1:write_state"
+      ]
+    },
+    {
+      "id": "state:c2",
+      "initialValuePolicy": "zeroed_deterministic",
+      "kind": "state",
+      "logicalBytes": 20,
+      "nodeId": "c2",
+      "nodeType": "comb",
+      "readerOpIds": [
+        "op:c2:read_state",
+        "op:c2:write_state"
+      ],
+      "scalarFieldCount": 5,
+      "stateKind": "circular_delay_cursor",
+      "writerOpIds": [
+        "op:c2:write_state"
+      ]
+    },
+    {
+      "id": "state:c3",
+      "initialValuePolicy": "zeroed_deterministic",
+      "kind": "state",
+      "logicalBytes": 20,
+      "nodeId": "c3",
+      "nodeType": "comb",
+      "readerOpIds": [
+        "op:c3:read_state",
+        "op:c3:write_state"
+      ],
+      "scalarFieldCount": 5,
+      "stateKind": "circular_delay_cursor",
+      "writerOpIds": [
+        "op:c3:write_state"
+      ]
+    }
+  ],
+  "temporalSemantics": "causal_topological_v1"
+}

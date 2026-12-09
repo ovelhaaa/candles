@@ -1,0 +1,204 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_compiler_benchmarks",
+  "generatedAt": "2026-12-09T17:38:55.015Z",
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "methodology": "Headless Node.js timing via performance.now() with explicit JIT warm-up iterations separated from measured runs. Measures compile-only Graph IR construction (lowering, dependency graph, Tarjan SCC, Kahn schedule + verifier, resource planning, SHA-256 signatures). Does NOT measure real-time audio execution.",
+  "macroVisualCompileCheck": {
+    "ok": true,
+    "expandedNodes": 18,
+    "macroExpandedNodes": 16
+  },
+  "benchmarks": [
+    {
+      "name": "small_schroeder_preset",
+      "dspNodeCount": 8,
+      "dspEdgeCount": 10,
+      "irOperationCount": 24,
+      "dependencyCount": 48,
+      "compiledOk": true,
+      "warmupRuns": 10,
+      "measuredRuns": 50,
+      "meanMs": 4.214,
+      "medianMs": 3.805,
+      "p95Ms": 6.573,
+      "minMs": 3.37,
+      "maxMs": 8.563,
+      "phaseBreakdownMs": {
+        "lowering": 0.331,
+        "dependencyGraph": 0.239,
+        "tarjanAndCycles": 0.113,
+        "kahnScheduleAndVerify": 0.251,
+        "resourcePlanning": 0.043,
+        "canonicalSerialization": 0.653
+      }
+    },
+    {
+      "name": "medium_fdn4_preset",
+      "dspNodeCount": 9,
+      "dspEdgeCount": 17,
+      "irOperationCount": 29,
+      "dependencyCount": 62,
+      "compiledOk": true,
+      "warmupRuns": 10,
+      "measuredRuns": 50,
+      "meanMs": 5.518,
+      "medianMs": 5.155,
+      "p95Ms": 8.232,
+      "minMs": 4.201,
+      "maxMs": 8.555,
+      "phaseBreakdownMs": {
+        "lowering": 0.334,
+        "dependencyGraph": 0.244,
+        "tarjanAndCycles": 0.116,
+        "kahnScheduleAndVerify": 0.233,
+        "resourcePlanning": 0.029,
+        "canonicalSerialization": 0.859
+      }
+    },
+    {
+      "name": "fdn8_reverb_network",
+      "dspNodeCount": 20,
+      "dspEdgeCount": 37,
+      "irOperationCount": 64,
+      "dependencyCount": 162,
+      "compiledOk": true,
+      "warmupRuns": 10,
+      "measuredRuns": 40,
+      "meanMs": 12.477,
+      "medianMs": 12.058,
+      "p95Ms": 15.384,
+      "minMs": 10.596,
+      "maxMs": 18.381,
+      "phaseBreakdownMs": {
+        "lowering": 0.428,
+        "dependencyGraph": 0.666,
+        "tarjanAndCycles": 0.271,
+        "kahnScheduleAndVerify": 0.535,
+        "resourcePlanning": 0.074,
+        "canonicalSerialization": 1.88
+      }
+    },
+    {
+      "name": "cv_modulated_12_stages",
+      "dspNodeCount": 26,
+      "dspEdgeCount": 37,
+      "irOperationCount": 75,
+      "dependencyCount": 134,
+      "compiledOk": true,
+      "warmupRuns": 10,
+      "measuredRuns": 40,
+      "meanMs": 12.856,
+      "medianMs": 12.348,
+      "p95Ms": 16.039,
+      "minMs": 10.424,
+      "maxMs": 18.461,
+      "phaseBreakdownMs": {
+        "lowering": 0.404,
+        "dependencyGraph": 0.641,
+        "tarjanAndCycles": 0.277,
+        "kahnScheduleAndVerify": 0.488,
+        "resourcePlanning": 0.082,
+        "canonicalSerialization": 2.482
+      }
+    },
+    {
+      "name": "macro_expanded_8x_diffuser",
+      "dspNodeCount": 18,
+      "dspEdgeCount": 17,
+      "irOperationCount": 59,
+      "dependencyCount": 130,
+      "compiledOk": true,
+      "warmupRuns": 10,
+      "measuredRuns": 40,
+      "meanMs": 10.073,
+      "medianMs": 9.802,
+      "p95Ms": 11.859,
+      "minMs": 9.008,
+      "maxMs": 11.871,
+      "phaseBreakdownMs": {
+        "lowering": 0.701,
+        "dependencyGraph": 0.736,
+        "tarjanAndCycles": 0.294,
+        "kahnScheduleAndVerify": 0.587,
+        "resourcePlanning": 0.061,
+        "canonicalSerialization": 1.706
+      }
+    },
+    {
+      "name": "algebraic_cyclic_20_nodes",
+      "dspNodeCount": 22,
+      "dspEdgeCount": 23,
+      "irOperationCount": 44,
+      "dependencyCount": 45,
+      "compiledOk": false,
+      "warmupRuns": 10,
+      "measuredRuns": 40,
+      "meanMs": 6.111,
+      "medianMs": 5.95,
+      "p95Ms": 7.297,
+      "minMs": 5.485,
+      "maxMs": 8.721,
+      "phaseBreakdownMs": {
+        "lowering": 0.429,
+        "dependencyGraph": 0.174,
+        "tarjanAndCycles": 0.322,
+        "kahnScheduleAndVerify": 0,
+        "resourcePlanning": 0.076,
+        "canonicalSerialization": 1.055
+      }
+    },
+    {
+      "name": "large_deep_chain_150_nodes",
+      "dspNodeCount": 152,
+      "dspEdgeCount": 151,
+      "irOperationCount": 415,
+      "dependencyCount": 751,
+      "compiledOk": true,
+      "warmupRuns": 5,
+      "measuredRuns": 25,
+      "meanMs": 64.625,
+      "medianMs": 64.068,
+      "p95Ms": 75.684,
+      "minMs": 55.87,
+      "maxMs": 77.383,
+      "phaseBreakdownMs": {
+        "lowering": 4.823,
+        "dependencyGraph": 2.925,
+        "tarjanAndCycles": 1.482,
+        "kahnScheduleAndVerify": 2.523,
+        "resourcePlanning": 0.687,
+        "canonicalSerialization": 12.984
+      }
+    },
+    {
+      "name": "large_deep_chain_400_nodes",
+      "dspNodeCount": 402,
+      "dspEdgeCount": 401,
+      "irOperationCount": 1103,
+      "dependencyCount": 2002,
+      "compiledOk": true,
+      "warmupRuns": 3,
+      "measuredRuns": 15,
+      "meanMs": 168.091,
+      "medianMs": 163.417,
+      "p95Ms": 193.935,
+      "minMs": 154.893,
+      "maxMs": 193.935,
+      "phaseBreakdownMs": {
+        "lowering": 9.904,
+        "dependencyGraph": 16.291,
+        "tarjanAndCycles": 4.902,
+        "kahnScheduleAndVerify": 11.808,
+        "resourcePlanning": 7.259,
+        "canonicalSerialization": 31.472
+      }
+    }
+  ]
+}

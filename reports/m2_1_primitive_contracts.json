@@ -1,0 +1,1206 @@
+{
+  "milestone": "M2.1",
+  "reportName": "m2_1_primitive_contracts",
+  "generatedAt": "2026-12-09T17:38:46.905Z",
+  "compilerVersion": "candles-compiler-m2.1.0",
+  "irSchemaVersion": 1,
+  "temporalSemanticsRegistry": {
+    "legacy_jacobi_1sample": {
+      "id": "legacy_jacobi_1sample",
+      "label": "Legacy Jacobi (1-sample per edge)",
+      "executableInCurrentMilestone": true,
+      "compilableInCurrentMilestone": false,
+      "description": "Active M1.1–M2.1 runtime semantics: every graph edge reads the previous sample output of its source node."
+    },
+    "causal_topological_v1": {
+      "id": "causal_topological_v1",
+      "label": "Causal Topological v1 (Compile-Only in M2.1)",
+      "executableInCurrentMilestone": false,
+      "compilableInCurrentMilestone": true,
+      "description": "M2 causal execution semantics: instantaneous dependencies are ordered topologically within sample n; feedback cycles are valid only when broken by explicit state reads (z^-1 or greater). Execution is deferred to M2.2."
+    }
+  },
+  "totalPrimitiveCount": 29,
+  "loweringSupportedCount": 29,
+  "stateSplitSupportedCount": 7,
+  "contracts": [
+    {
+      "nodeType": "audioIn",
+      "category": "io_source",
+      "loweringSupported": true,
+      "signalInputPorts": [],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "never",
+      "bypassBehavior": "ignored_io",
+      "channelCoupling": "independent_lr",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [],
+      "mathematicalJustification": "Host input source y[n] = host_in[n]. No incoming graph edges."
+    },
+    {
+      "nodeType": "audioOut",
+      "category": "io_sink",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [],
+      "cvControllableParams": [
+        "gain"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "ignored_io",
+      "channelCoupling": "independent_lr",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "gain",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "limiter",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Host output sink host_out[n] = limit(in[n] * gain). Consumes in and param-gain instantaneously."
+    },
+    {
+      "nodeType": "audioFile",
+      "category": "io_source",
+      "loweringSupported": true,
+      "signalInputPorts": [],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "never",
+      "bypassBehavior": "ignored_io",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "fileName",
+          "mutability": "structural",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": true,
+          "conditionNote": "External audio file reference."
+        }
+      ],
+      "mathematicalJustification": "Autonomous looping audio buffer source y[n] = file[ptr++]. Requires external binary payload."
+    },
+    {
+      "nodeType": "knob",
+      "category": "control_source",
+      "loweringSupported": true,
+      "signalInputPorts": [],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "value",
+        "minVal",
+        "maxVal"
+      ],
+      "primaryFeedthroughClass": "never",
+      "bypassBehavior": "zero_output",
+      "channelCoupling": "mono_broadcast",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "value",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "minVal",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "maxVal",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Memoryless CV source y[n] = min + val*(max - min). param-value/minVal/maxVal instantaneously affect y[n] when active; bypassed outputs 0."
+    },
+    {
+      "nodeType": "math",
+      "category": "control_math",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2",
+        "in-3",
+        "in-4"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "zero_output",
+      "channelCoupling": "mono_broadcast",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "expression",
+          "mutability": "structural",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": true,
+          "conditionNote": "AST variable references (a,b,c,d) determine which input ports have direct feedthrough."
+        }
+      ],
+      "mathematicalJustification": "Evaluates safe math AST over (a=in-1.L, b=in-2.L, c=in-3.L, d=in-4.L). Active: direct feedthrough on port k iff its variable is referenced in the expression (conservative all-4 if unparseable). Bypassed: outputs 0."
+    },
+    {
+      "nodeType": "lfo",
+      "category": "control_source",
+      "loweringSupported": true,
+      "signalInputPorts": [],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "rate",
+        "depth"
+      ],
+      "primaryFeedthroughClass": "never",
+      "bypassBehavior": "zero_output",
+      "channelCoupling": "mono_broadcast",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "rate",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "depth",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Autonomous oscillator: phase += (rate+cvRate)/sr; y[n] = sin(2*pi*phase)*(depth+cvDepth). No audio input; param-rate and param-depth instantaneously affect y[n] when active."
+    },
+    {
+      "nodeType": "delay",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "delayMs",
+        "feedback"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "delayMs",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Always clamped >= 1 sample; increasing beyond allocated capacity requires buffer resize outside processBlock."
+        },
+        {
+          "name": "feedback",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Active: y[n] = read(buf, ptr, max(1, d(n))) before buf[ptr] = x[n] + fb*y[n]. No direct feedthrough in-1->out when active; in-2 and param-delayMs feed READ_STATE instantaneously; bypassed creates direct feedthrough in-1->out."
+    },
+    {
+      "nodeType": "modDelay",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "delayMs",
+        "feedback"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "delayMs",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Clamped >= 1 sample; capacity expansion requires resize/recompile."
+        },
+        {
+          "name": "feedback",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Identical read-before-write circular buffer semantics to delay with modulation input in-2. in-1->out has no direct feedthrough when active; in-2 and param-delayMs instantaneously affect y[n]."
+    },
+    {
+      "nodeType": "allpass",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "delayMs",
+        "gain"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "delayMs",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Clamped >= 1 sample; capacity expansion requires resize."
+        },
+        {
+          "name": "gain",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Zero-crossing g === 0 vs g !== 0 changes direct feedthrough in-1 -> out!"
+        }
+      ],
+      "mathematicalJustification": "Canonical Schroeder allpass: v[n]=x[n]+g*d[n], y[n]=-g*v[n]+d[n] = -g*x[n]+(1-g^2)*d[n]. Direct feedthrough in-1->out exists whenever bypassed, g !== 0, or param-gain has CV. Only when active, g === 0, and no gain CV does it degenerate to a pure delay line."
+    },
+    {
+      "nodeType": "comb",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "delayMs",
+        "feedback",
+        "damping"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "delayMs",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Clamped >= 1 sample; capacity expansion requires resize."
+        },
+        {
+          "name": "feedback",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "damping",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Active: y[n] = read(buf, ptr, max(1, d(n))); lastOut = (1-damp)*y[n] + damp*lastOut; buf[ptr] = x[n] + fb*lastOut. No direct feedthrough in-1->out when active; in-2 and param-delayMs instantaneously feed READ_STATE; damping/feedback only affect WRITE_STATE."
+    },
+    {
+      "nodeType": "multitap",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "t1",
+        "g1",
+        "t2",
+        "g2",
+        "t3",
+        "g3",
+        "t4",
+        "g4"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "t1",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Write-before-read kernel allows d < 1 sample to blend x[n] into out."
+        },
+        {
+          "name": "g1",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Zero vs non-zero tap gain activates/deactivates tap t1."
+        },
+        {
+          "name": "t2",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Write-before-read kernel allows d < 1 sample to blend x[n] into out."
+        },
+        {
+          "name": "g2",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Zero vs non-zero tap gain activates/deactivates tap t2."
+        },
+        {
+          "name": "t3",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Write-before-read kernel allows d < 1 sample to blend x[n] into out."
+        },
+        {
+          "name": "g3",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Zero vs non-zero tap gain activates/deactivates tap t3."
+        },
+        {
+          "name": "t4",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Write-before-read kernel allows d < 1 sample to blend x[n] into out."
+        },
+        {
+          "name": "g4",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Zero vs non-zero tap gain activates/deactivates tap t4."
+        }
+      ],
+      "mathematicalJustification": "Kernel writes buf[ptr]=x[n] then reads up to 4 taps with clamp(t_k*srMs, 0, maxD). Direct feedthrough in->out exists if bypassed OR any active tap (g_k != 0 or CV on g_k) has t_k*srMs < 1.0 or CV on t_k. Otherwise strictly delayed >= 1 sample."
+    },
+    {
+      "nodeType": "pitchShift",
+      "category": "delay_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "semitones",
+        "windowMs",
+        "mix"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "semitones",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "windowMs",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Increasing windowMs beyond allocated buffer requires resize."
+        },
+        {
+          "name": "mix",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "mix < 1.0 introduces instantaneous dry feedthrough x[n]*(1-mix); mix === 1.0 (no CV) is strictly >= 1 sample delayed."
+        }
+      ],
+      "mathematicalJustification": "Reads dual granular taps at d1,d2 >= 1.0 sample BEFORE buf[ptr]=x[n], then blends y[n] = (1-mix)*x[n] + mix*wet[n]. No direct feedthrough in->out iff active, mix >= 1.0, and no param-mix CV."
+    },
+    {
+      "nodeType": "lpf",
+      "category": "filter_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "cutoff"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "cutoff",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "1-pole LPF: y[n] = z1 + alpha*(x[n] - z1) with alpha > 0 (cutoff >= 10Hz). Instantaneous direct feedthrough on in-1, in-2, param-cutoff."
+    },
+    {
+      "nodeType": "hpf",
+      "category": "filter_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "cutoff"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "cutoff",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "1-pole HPF: y[n] = alpha*(z1 + x[n] - x[n-1]) with alpha > 0. Instantaneous direct feedthrough on in-1, in-2, param-cutoff."
+    },
+    {
+      "nodeType": "damping",
+      "category": "filter_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "cutoff"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "cutoff",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "filterType",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "1-pole LP/HP loop absorber: both modes have non-zero instantaneous x[n] coefficient alpha > 0. Cannot break algebraic cycles."
+    },
+    {
+      "nodeType": "biquad",
+      "category": "filter_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "freq",
+        "q",
+        "gain"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "filterType",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "freq",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "q",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "gain",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Direct Form I biquad: y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] - a1*y[n-1] - a2*y[n-2]. b0 != 0 across all 7 RBJ filter types -> always direct feedthrough."
+    },
+    {
+      "nodeType": "fdn4",
+      "category": "matrix_memoryless",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2",
+        "in-3",
+        "in-4"
+      ],
+      "signalOutputPorts": [
+        "out-1",
+        "out-2",
+        "out-3",
+        "out-4"
+      ],
+      "cvControllableParams": [
+        "decay"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_multiport_diagonal",
+      "channelCoupling": "independent_lr",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "decay",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "decay === 0 (without CV) zeroes matrix outputs; non-zero decay couples active matrix entries."
+        },
+        {
+          "name": "matrix",
+          "mutability": "structural",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": true,
+          "conditionNote": "Sparsity pattern M[i][j] != 0 directly determines per-port feedthrough in-j -> out-i."
+        }
+      ],
+      "mathematicalJustification": "Memoryless 4x4 linear matrix y_i[n] = decay * sum_j M[i][j] * x_j[n]. Direct feedthrough in-j -> out-i iff (bypassed && i===j) OR (active && M[i][j] !== 0 && (decay !== 0 || cvDecay))."
+    },
+    {
+      "nodeType": "fdn8",
+      "category": "matrix_memoryless",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2",
+        "in-3",
+        "in-4",
+        "in-5",
+        "in-6",
+        "in-7",
+        "in-8"
+      ],
+      "signalOutputPorts": [
+        "out-1",
+        "out-2",
+        "out-3",
+        "out-4",
+        "out-5",
+        "out-6",
+        "out-7",
+        "out-8"
+      ],
+      "cvControllableParams": [
+        "decay"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_multiport_diagonal",
+      "channelCoupling": "independent_lr",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "decay",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "decay === 0 (without CV) zeroes matrix outputs; non-zero decay couples active matrix entries."
+        },
+        {
+          "name": "matrix",
+          "mutability": "structural",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": true,
+          "conditionNote": "Sparsity pattern M[i][j] != 0 directly determines per-port feedthrough in-j -> out-i."
+        }
+      ],
+      "mathematicalJustification": "Memoryless 8x8 linear matrix y_i[n] = decay * sum_j M[i][j] * x_j[n]. Direct feedthrough in-j -> out-i iff (bypassed && i===j) OR (active && M[i][j] !== 0 && (decay !== 0 || cvDecay))."
+    },
+    {
+      "nodeType": "mixer",
+      "category": "mixing_memoryless",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2",
+        "in-3",
+        "in-4"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "gain1",
+        "gain2",
+        "gain3",
+        "gain4",
+        "masterGain"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "sum_all_inputs",
+      "channelCoupling": "independent_lr",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "gain1",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "gain1 === 0 (without CV) disconnects in-1 feedthrough."
+        },
+        {
+          "name": "gain2",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "gain2 === 0 (without CV) disconnects in-2 feedthrough."
+        },
+        {
+          "name": "gain3",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "gain3 === 0 (without CV) disconnects in-3 feedthrough."
+        },
+        {
+          "name": "gain4",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "gain4 === 0 (without CV) disconnects in-4 feedthrough."
+        },
+        {
+          "name": "masterGain",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "masterGain === 0 (without CV) zeroes all outputs."
+        }
+      ],
+      "mathematicalJustification": "Memoryless weighted sum y[n] = masterGain * sum(gain_k * in_k[n]). Direct feedthrough in-k->out iff bypassed OR ((gain_k !== 0 || cvGain_k) && (masterGain !== 0 || cvMasterGain))."
+    },
+    {
+      "nodeType": "clamp",
+      "category": "nonlinear_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "threshold",
+        "drive"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "coupled_stereo",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "mode",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "threshold",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "drive",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Hard clip (mode 0), tanh saturator (mode 1), or stereo-linked 4:1 feed-forward compressor (mode 2). All modes compute y[n] directly from driven x[n] (mode 2 also updates stereo-linked env from max(|xL|,|xR|) before scaling)."
+    },
+    {
+      "nodeType": "envelope",
+      "category": "nonlinear_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "attack",
+        "release"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "zero_output",
+      "channelCoupling": "mono_broadcast",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "attack",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "release",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Active: env[n] = coeff*env[n-1] + (1-coeff)*|0.5*(xL+xR)|, y[n]=env[n] with 1-coeff > 0 -> instantaneous direct feedthrough in->out. Bypassed -> outputs 0 (no feedthrough)."
+    },
+    {
+      "nodeType": "stereoWidth",
+      "category": "mixing_memoryless",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "width"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "coupled_stereo",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "width",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Mid/Side memoryless transform yL = M + width*S, yR = M - width*S. Always couples L and R instantaneously."
+    },
+    {
+      "nodeType": "panner",
+      "category": "mixing_memoryless",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in-1",
+        "in-2"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "pan"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "coupled_stereo",
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "pan",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Constant-power panner sums (xL+xR)*0.5*sqrt(2) and projects via cos/sin(angle(pan+in2)). Always instantaneous direct feedthrough on in-1, in-2, param-pan."
+    },
+    {
+      "nodeType": "chorus",
+      "category": "modulation_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "rate",
+        "depth",
+        "mix"
+      ],
+      "primaryFeedthroughClass": "conditional",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "usesCircularBuffer": true,
+      "parameters": [
+        {
+          "name": "rate",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "depth",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": true,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "Clamped <= 19.5ms around 20ms base delay (>= 0.5ms delay); increasing depth may resize buffer."
+        },
+        {
+          "name": "mix",
+          "mutability": "conditional",
+          "canAffectDirectFeedthrough": true,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false,
+          "conditionNote": "mix < 1.0 introduces instantaneous dry feedthrough x[n]*(1-mix); mix === 1.0 (no CV) reads strictly >= 0.5ms history."
+        }
+      ],
+      "mathematicalJustification": "Modulates around 20ms base delay with depth <= 19.5ms (>= 0.5ms >= 4 samples at sr>=8kHz), then blends y[n]=(1-mix)*x[n]+mix*wet[n]. Direct feedthrough in->out exists whenever bypassed, mix < 1.0, or param-mix CV is connected."
+    },
+    {
+      "nodeType": "tremolo",
+      "category": "modulation_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "rate",
+        "depth",
+        "stereoPhase"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "rate",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "depth",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "stereoPhase",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "Time-varying amplitude multiplier y[n] = x[n] * (1 - depth*(1 - lfo[n])). Always instantaneous direct feedthrough."
+    },
+    {
+      "nodeType": "phaser",
+      "category": "modulation_stateful",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [
+        "rate",
+        "depth",
+        "feedback",
+        "mix"
+      ],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [
+        {
+          "name": "rate",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "depth",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "feedback",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        },
+        {
+          "name": "mix",
+          "mutability": "runtime_mutable",
+          "canAffectDirectFeedthrough": false,
+          "canAffectBufferCapacity": false,
+          "canAffectRoutingOrTopology": false
+        }
+      ],
+      "mathematicalJustification": "4 cascaded 1st-order allpass stages (o = a1*(val - a1*z) + z) + dry/wet mix. Both wet (a1^4 * x[n]) and dry ((1-mix)*x[n]) carry instantaneous x[n] feedthrough."
+    },
+    {
+      "nodeType": "oscilloscope",
+      "category": "diagnostic_probe",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [],
+      "mathematicalJustification": "Diagnostic pass-through probe y[n] = x[n] with ring-buffer side effect. Always instantaneous direct feedthrough."
+    },
+    {
+      "nodeType": "spectrum",
+      "category": "diagnostic_probe",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [],
+      "mathematicalJustification": "Diagnostic pass-through probe y[n] = x[n] with ring-buffer side effect. Always instantaneous direct feedthrough."
+    },
+    {
+      "nodeType": "latency",
+      "category": "diagnostic_probe",
+      "loweringSupported": true,
+      "signalInputPorts": [
+        "in"
+      ],
+      "signalOutputPorts": [
+        "out"
+      ],
+      "cvControllableParams": [],
+      "primaryFeedthroughClass": "always",
+      "bypassBehavior": "passthrough_in_to_out",
+      "channelCoupling": "independent_lr",
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "usesCircularBuffer": false,
+      "parameters": [],
+      "mathematicalJustification": "Diagnostic ping/return probe y[n] = x[n] (except single-sample ping override). Always instantaneous direct feedthrough."
+    }
+  ]
+}

@@ -111,7 +111,15 @@ async function main() {
   const reportsDir = path.resolve(cwd, 'reports');
   const baselineDir = path.join(reportsDir, 'baselines/m1_3_1');
   const presetsDir = path.join(baselineDir, 'presets');
-  fs.mkdirSync(presetsDir, { recursive: true });
+  const allowRewriteFrozen = process.argv.includes('--unsafe-overwrite-frozen-baseline');
+  const frozenManifestPath = path.join(baselineDir, 'manifest.json');
+  const frozenExists = fs.existsSync(frozenManifestPath);
+
+  if (frozenExists && !allowRewriteFrozen) {
+    console.log('[report:m1-3-1] Frozen baseline reports/baselines/m1_3_1/ detected; running READ-ONLY (will NOT overwrite frozen files).');
+  } else {
+    fs.mkdirSync(presetsDir, { recursive: true });
+  }
 
   const generatedAtIso = new Date().toISOString();
   const gitInfo = getGitProvenance(cwd);
@@ -146,7 +154,9 @@ async function main() {
     const wavBuf = Buffer.from(wav.buffer);
     const wavRel = `presets/${preset.id}_48k_float32.wav`;
     const wavFull = path.join(baselineDir, wavRel);
-    fs.writeFileSync(wavFull, wavBuf);
+    if (!frozenExists || allowRewriteFrozen) {
+      fs.writeFileSync(wavFull, wavBuf);
+    }
     const wavSha256 = sha256Hex(wavBuf);
 
     const presetRecord = {
@@ -222,10 +232,12 @@ async function main() {
       },
     };
 
-    writeJson(path.join(presetsDir, `${preset.id}_48k.json`), {
-      ...presetRecord,
-      reproducibleSnapshot: snap,
-    });
+    if (!frozenExists || allowRewriteFrozen) {
+      writeJson(path.join(presetsDir, `${preset.id}_48k.json`), {
+        ...presetRecord,
+        reproducibleSnapshot: snap,
+      });
+    }
     goldenPresets.push(presetRecord);
   }
 
@@ -258,36 +270,38 @@ async function main() {
       faultCount: r.render.faultCount,
     });
   }
-  writeJson(path.join(baselineDir, 'complementary_rates_and_modes.json'), {
-    schemaVersion: 1,
-    generatedAtIso,
-    complementary,
-  });
+  if (!frozenExists || allowRewriteFrozen) {
+    writeJson(path.join(baselineDir, 'complementary_rates_and_modes.json'), {
+      schemaVersion: 1,
+      generatedAtIso,
+      complementary,
+    });
 
-  writeJson(path.join(baselineDir, 'manifest.json'), {
-    schemaVersion: 1,
-    milestone: 'M1.3.1',
-    runtimeVersion: ANALYSIS_RUNTIME_VERSION,
-    acousticMetricsVersion: ACOUSTIC_METRICS_VERSION,
-    temporalSemantics: 'legacy_jacobi_1sample',
-    generatedAtIso,
-    git: gitInfo,
-    referenceProtocol: {
-      sampleRate: GOLDEN_CONFIG.sampleRate,
-      durationSec: GOLDEN_CONFIG.durationSec,
-      blockSize: GOLDEN_CONFIG.blockSize,
-      channelMode: GOLDEN_CONFIG.channelMode,
-      limiterMode: GOLDEN_CONFIG.limiterMode,
-      memoryProfile: GOLDEN_CONFIG.memoryProfile,
-      excitation: GOLDEN_CONFIG.excitation,
-      spectralMode: GOLDEN_CONFIG.spectralMode,
-      spectrogramChannel: GOLDEN_CONFIG.spectrogramChannel,
-      initialState: 'zeroed_deterministic',
-    },
-    presetCount: goldenPresets.length,
-    presets: goldenPresets,
-    complementaryCount: complementary.length,
-  });
+    writeJson(path.join(baselineDir, 'manifest.json'), {
+      schemaVersion: 1,
+      milestone: 'M1.3.1',
+      runtimeVersion: ANALYSIS_RUNTIME_VERSION,
+      acousticMetricsVersion: ACOUSTIC_METRICS_VERSION,
+      temporalSemantics: 'legacy_jacobi_1sample',
+      generatedAtIso,
+      git: gitInfo,
+      referenceProtocol: {
+        sampleRate: GOLDEN_CONFIG.sampleRate,
+        durationSec: GOLDEN_CONFIG.durationSec,
+        blockSize: GOLDEN_CONFIG.blockSize,
+        channelMode: GOLDEN_CONFIG.channelMode,
+        limiterMode: GOLDEN_CONFIG.limiterMode,
+        memoryProfile: GOLDEN_CONFIG.memoryProfile,
+        excitation: GOLDEN_CONFIG.excitation,
+        spectralMode: GOLDEN_CONFIG.spectralMode,
+        spectrogramChannel: GOLDEN_CONFIG.spectrogramChannel,
+        initialState: 'zeroed_deterministic',
+      },
+      presetCount: goldenPresets.length,
+      presets: goldenPresets,
+      complementaryCount: complementary.length,
+    });
+  }
 
   // =========================================================================
   // 2. M1.3.1-A/D/E/F ACOUSTIC INTEGRITY REPORT
@@ -771,21 +785,154 @@ async function main() {
   writeJson(path.join(reportsDir, 'm1_3_1_m2_reference_manifest.json'), m2Manifest);
 
   // =========================================================================
-  // 7. TOP-LEVEL M1.3.1 VALIDATION SUMMARY REPORT
+  // 7. TOP-LEVEL M1.3.1 VALIDATION SUMMARY REPORT (M2.1.0-D: Zero Hardcoded Booleans)
   // =========================================================================
+  type CheckStatus = 'PASS' | 'FAIL' | 'NOT_RUN' | 'BLOCKED' | 'INDETERMINATE';
+  interface EvaluatedCheck {
+    status: CheckStatus;
+    evidenceSource: 'local_run' | 'ci_run' | 'historical_artifact';
+    evidence: string;
+  }
+
+  const evidenceSource: 'local_run' | 'ci_run' = process.env.CI === 'true' ? 'ci_run' : 'local_run';
   const browserReportPath = path.join(reportsDir, 'm1_3_1_browser_verification.json');
+  const distIndexPath = path.resolve(cwd, 'dist/index.html');
   const browserReport = fs.existsSync(browserReportPath)
     ? JSON.parse(fs.readFileSync(browserReportPath, 'utf8'))
     : null;
 
+  const evaluateBrowserCheck = (): EvaluatedCheck => {
+    if (!browserReport) {
+      return {
+        status: 'NOT_RUN',
+        evidenceSource,
+        evidence: 'reports/m1_3_1_browser_verification.json not found; run npm run test:browser.',
+      };
+    }
+    const reportMtime = fs.statSync(browserReportPath).mtimeMs;
+    const distMtime = fs.existsSync(distIndexPath) ? fs.statSync(distIndexPath).mtimeMs : null;
+    if (distMtime !== null && reportMtime < distMtime) {
+      return {
+        status: 'INDETERMINATE',
+        evidenceSource: 'historical_artifact',
+        evidence: `Browser report predates current dist/ build (report=${new Date(reportMtime).toISOString()}, dist=${new Date(distMtime).toISOString()}); re-run npm run test:browser.`,
+      };
+    }
+    return {
+      status: browserReport.ok === true ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `Verified against current dist/ bundle (ok=${String(browserReport.ok)}).`,
+    };
+  };
+
+  const stereoMatrixOk =
+    nonlinearMonoSum.render.primaryResponseMethod === 'simultaneous_capture' &&
+    nonlinearMonoSum.render.renderPassCount === 3 &&
+    (nonlinearMonoSum.render.transferMatrix?.superpositionDifferencePeak ?? 0) > 0.1;
+
+  const classifierOk =
+    nonlinearMonoSum.system.classification === 'NONLINEAR' &&
+    goldenPresets.some((p) => p.systemClass === 'LTI') &&
+    goldenPresets.some((p) => p.systemClass === 'LTV');
+
+  const abIntegrityOk =
+    rerunCheck.exactGraphSignatureMatch &&
+    rerunCheck.comparisonOutcome === 'matched' &&
+    rerunCheck.comparableMetricCount > 0 &&
+    rerunCheck.maxMetricAbsDiff === 0;
+
+  const workerFilesExist =
+    fs.existsSync(path.resolve(cwd, 'src/dsp/analysis/render/analysisWorker.ts')) &&
+    fs.existsSync(path.resolve(cwd, 'src/dsp/analysis/render/analysisClient.ts'));
+
+  const browserEval = evaluateBrowserCheck();
+
+  const workPackagesQualified: Record<string, EvaluatedCheck> = {
+    'M1.3.1-A_stereo_matrix_integrity': {
+      status: stereoMatrixOk ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `nonlinearMonoSum method=${nonlinearMonoSum.render.primaryResponseMethod}, passes=${nonlinearMonoSum.render.renderPassCount}, superposDiff=${nonlinearMonoSum.render.transferMatrix?.superpositionDifferencePeak?.toFixed(4) ?? 'null'}.`,
+    },
+    'M1.3.1-B_full_ir_spectral_coverage': {
+      status: lateEchoAudits.every((a) => !a.fullModeTruncated && a.fullModeMaxEchoRippleDb > 5) ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `Evaluated ${lateEchoAudits.length} late-echo fixtures in full spectral mode.`,
+    },
+    'M1.3.1-C_multichannel_stft_spectrogram': {
+      status: spectralReport.multichannelStftOutOfPhaseAudit.combinedEqualsSideWithin0_1Db ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `Out-of-phase combinedEnergy vs side channel matched within 0.1 dB: ${String(spectralReport.multichannelStftOutOfPhaseAudit.combinedEqualsSideWithin0_1Db)}.`,
+    },
+    'M1.3.1-D_conservative_system_classifier': {
+      status: classifierOk ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `nonlinearMonoSum=${nonlinearMonoSum.system.classification}; golden presets span LTI and LTV classifications.`,
+    },
+    'M1.3.1-E_qualified_adaptive_capture': {
+      status: !sparseEchoAdaptive.render.adaptiveStoppedEarly ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `sparseEchoAdaptive stoppedEarly=${String(sparseEchoAdaptive.render.adaptiveStoppedEarly)}.`,
+    },
+    'M1.3.1-F_decay_validity_and_fault_propagation': {
+      status: continuousNoiseRes.measurementValidity === 'invalid' ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `continuousNoiseRes.measurementValidity=${continuousNoiseRes.measurementValidity}.`,
+    },
+    'M1.3.1-G_centralized_config_validator': {
+      status: !invalidConfigCheck.ok ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `Invalid config rejected with ${invalidConfigCheck.errors.length} error(s).`,
+    },
+    'M1.3.1-H_macro_dag_bomb_guardrails': {
+      status: bombExceeded && bombNorm.hasErrors ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `DAG bomb pre-check exceeded=${String(bombExceeded)}, normalizeGraph hasErrors=${String(bombNorm.hasErrors)}.`,
+    },
+    'M1.3.1-I_reproducible_versioned_snapshots': {
+      status: abIntegrityOk ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `outcome=${rerunCheck.comparisonOutcome}, comparableMetrics=${rerunCheck.comparableMetricCount}, maxAbsDiff=${String(rerunCheck.maxMetricAbsDiff)}.`,
+    },
+    'M1.3.1-J_ab_comparison_integrity': {
+      status: abIntegrityOk ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `Verified comparableMetricCount=${rerunCheck.comparableMetricCount} (non-zero) with deterministic zero delta.`,
+    },
+    'M1.3.1-K_playwright_ci_qualification': browserEval,
+    'M1.3.1-L_worker_and_cooperative_fallback': {
+      status: workerFilesExist && browserEval.status === 'PASS' ? 'PASS' : workerFilesExist ? 'INDETERMINATE' : 'FAIL',
+      evidenceSource: browserEval.evidenceSource,
+      evidence: `Worker/client modules present=${String(workerFilesExist)}; browser execution status=${browserEval.status}.`,
+    },
+    'M1.3.1-M_golden_acoustic_baseline': {
+      status: goldenPresets.length === 9 && fs.existsSync(frozenManifestPath) ? 'PASS' : 'FAIL',
+      evidenceSource: frozenExists && !allowRewriteFrozen ? 'historical_artifact' : evidenceSource,
+      evidence: `${goldenPresets.length} presets evaluated; frozen baseline untouched=${String(frozenExists && !allowRewriteFrozen)}.`,
+    },
+    'M1.3.1-N_m2_temporal_reference_fixtures': {
+      status: m2Manifest.fixtures.length === 8 ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: `${m2Manifest.fixtures.length} temporal reference fixtures generated.`,
+    },
+    'M1.3.1-O_m2_requirements_doc_updated': {
+      status: fs.existsSync(path.resolve(cwd, 'docs/M2_GRAPH_COMPILER_REQUIREMENTS.md')) ? 'PASS' : 'FAIL',
+      evidenceSource,
+      evidence: 'Verified docs/M2_GRAPH_COMPILER_REQUIREMENTS.md exists.',
+    },
+  };
+
   const validationReport = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     milestone: 'M1.3.1',
     title: 'Acoustic Integrity & Release Qualification',
     runtimeVersion: ANALYSIS_RUNTIME_VERSION,
     acousticMetricsVersion: ACOUSTIC_METRICS_VERSION,
     temporalSemantics: 'legacy_jacobi_1sample',
     generatedAtIso,
+    evidenceContext: {
+      runEnvironment: evidenceSource,
+      frozenBaselineOverwritten: !frozenExists || allowRewriteFrozen,
+    },
     git: gitInfo,
     goldenBaselineSummary: {
       presetCount: goldenPresets.length,
@@ -794,23 +941,7 @@ async function main() {
       complementaryCaptureCount: complementary.length,
       manifestPath: 'reports/baselines/m1_3_1/manifest.json',
     },
-    workPackagesQualified: {
-      'M1.3.1-A_stereo_matrix_integrity': true,
-      'M1.3.1-B_full_ir_spectral_coverage': lateEchoAudits.every((a) => !a.fullModeTruncated && a.fullModeMaxEchoRippleDb > 5),
-      'M1.3.1-C_multichannel_stft_spectrogram': spectralReport.multichannelStftOutOfPhaseAudit.combinedEqualsSideWithin0_1Db,
-      'M1.3.1-D_conservative_system_classifier': true,
-      'M1.3.1-E_qualified_adaptive_capture': !sparseEchoAdaptive.render.adaptiveStoppedEarly,
-      'M1.3.1-F_decay_validity_and_fault_propagation': continuousNoiseRes.measurementValidity === 'invalid',
-      'M1.3.1-G_centralized_config_validator': !invalidConfigCheck.ok,
-      'M1.3.1-H_macro_dag_bomb_guardrails': bombExceeded && bombNorm.hasErrors,
-      'M1.3.1-I_reproducible_versioned_snapshots': rerunCheck.exactGraphSignatureMatch && rerunCheck.maxMetricAbsDiff === 0,
-      'M1.3.1-J_ab_comparison_integrity': true,
-      'M1.3.1-K_playwright_ci_qualification': browserReport ? Boolean(browserReport.ok) : 'pending_browser_run',
-      'M1.3.1-L_worker_and_cooperative_fallback': true,
-      'M1.3.1-M_golden_acoustic_baseline': goldenPresets.length === 9,
-      'M1.3.1-N_m2_temporal_reference_fixtures': m2Manifest.fixtures.length === 8,
-      'M1.3.1-O_m2_requirements_doc_updated': fs.existsSync(path.resolve(cwd, 'docs/M2_GRAPH_COMPILER_REQUIREMENTS.md')),
-    },
+    workPackagesQualified,
     reportsGenerated: [
       'reports/m1_3_1_validation_report.json',
       'reports/m1_3_1_acoustic_integrity.json',

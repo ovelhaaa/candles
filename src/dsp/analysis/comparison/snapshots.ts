@@ -17,7 +17,7 @@
 import { DspGraph } from '../../contract/types';
 import { compareAnalysisSnapshots } from './abCompare';
 import { runAcousticAnalysisOnNormalizedGraph } from '../index';
-import { assertValidAnalysisConfig } from '../validation/configValidator';
+import { assertValidAnalysisConfig, validateAnalysisConfig } from '../validation/configValidator';
 import {
   ABComparisonResult,
   ACOUSTIC_METRICS_VERSION,
@@ -210,6 +210,275 @@ export function createAnalysisSnapshot(
   };
 }
 
+export type SnapshotCompatibilityStatus =
+  | 'executable'
+  | 'compatibility_mode'
+  | 'incompatible'
+  | 'missing_assets'
+  | 'summary_only';
+
+export interface SnapshotCompatibilityReport {
+  status: SnapshotCompatibilityStatus;
+  canExecute: boolean;
+  temporalSemantics: string | null;
+  snapshotVersion: number | null;
+  dspContractVersion: number | null;
+  runtimeVersion: string | null;
+  graphSignatureMatches: boolean | null;
+  missingAssets: SnapshotAssetReference[];
+  errors: string[];
+  warnings: string[];
+}
+
+const KNOWN_TEMPORAL_SEMANTICS = new Set<string>(['legacy_jacobi_1sample', 'causal_topological_v1']);
+const EXECUTABLE_TEMPORAL_SEMANTICS = new Set<string>(['legacy_jacobi_1sample']);
+const SUPPORTED_DSP_CONTRACT_VERSIONS = new Set<number>([1]);
+const KNOWN_RUNTIME_VERSIONS = new Set<string>([
+  'candles-m1.3.0',
+  'candles-m1.3.1',
+  'candles-m2.1',
+]);
+const RESERVED_SNAPSHOT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasReservedSnapshotKeys(obj: unknown): boolean {
+  if (!obj || typeof obj !== 'object') return false;
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      if (hasReservedSnapshotKeys(item)) return true;
+    }
+    return false;
+  }
+  for (const key of Object.keys(obj as Record<string, unknown>)) {
+    if (RESERVED_SNAPSHOT_KEYS.has(key)) return true;
+    if (hasReservedSnapshotKeys((obj as Record<string, unknown>)[key])) return true;
+  }
+  return false;
+}
+
+/**
+ * Validates snapshot schema, normalized graph schema, DSP contract version,
+ * temporalSemantics, runtimeVersion, analysisConfig, graphSignature, and asset
+ * availability BEFORE any re-execution attempt (M2.1.0-C).
+ *
+ * Guarantees:
+ * - Unknown temporal semantics are NEVER executed silently.
+ * - `causal_topological_v1` is explicitly recognized as non-executable until M2.2.
+ * - Summary-only / legacy v1 snapshots are classified as `summary_only`.
+ * - External `audioFile` references without embedded binary payload are flagged as `missing_assets`.
+ */
+export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCompatibilityReport {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (!rawSnapshot || typeof rawSnapshot !== 'object' || Array.isArray(rawSnapshot)) {
+    return {
+      status: 'incompatible',
+      canExecute: false,
+      temporalSemantics: null,
+      snapshotVersion: null,
+      dspContractVersion: null,
+      runtimeVersion: null,
+      graphSignatureMatches: null,
+      missingAssets: [],
+      errors: ['Snapshot must be a plain JSON object.'],
+      warnings: [],
+    };
+  }
+
+  if (hasReservedSnapshotKeys(rawSnapshot)) {
+    return {
+      status: 'incompatible',
+      canExecute: false,
+      temporalSemantics: null,
+      snapshotVersion: null,
+      dspContractVersion: null,
+      runtimeVersion: null,
+      graphSignatureMatches: null,
+      missingAssets: [],
+      errors: ['Snapshot contains disallowed reserved keys (__proto__/constructor/prototype).'],
+      warnings: [],
+    };
+  }
+
+  const snapshot = rawSnapshot as Partial<AnalysisSnapshot>;
+  const snapshotVersion = typeof snapshot.snapshotVersion === 'number' ? snapshot.snapshotVersion : 1;
+  const provenance = snapshot.provenance;
+  const temporalSemantics =
+    typeof provenance?.temporalSemantics === 'string' && provenance.temporalSemantics.trim().length > 0
+      ? provenance.temporalSemantics.trim()
+      : null;
+  const runtimeVersion =
+    typeof provenance?.runtimeVersion === 'string' && provenance.runtimeVersion.trim().length > 0
+      ? provenance.runtimeVersion.trim()
+      : null;
+  const dspContractVersion =
+    typeof snapshot.dspContractVersion === 'number'
+      ? snapshot.dspContractVersion
+      : typeof provenance?.dspContractVersion === 'number'
+        ? provenance.dspContractVersion
+        : typeof snapshot.normalizedGraph?.schemaVersion === 'number'
+          ? snapshot.normalizedGraph.schemaVersion
+          : null;
+
+  if (snapshotVersion !== 1 && snapshotVersion !== 2) {
+    errors.push(`Unsupported snapshotVersion=${String(snapshot.snapshotVersion)}; supported versions are 1 and 2.`);
+    return {
+      status: 'incompatible',
+      canExecute: false,
+      temporalSemantics,
+      snapshotVersion,
+      dspContractVersion,
+      runtimeVersion,
+      graphSignatureMatches: null,
+      missingAssets: [],
+      errors,
+      warnings,
+    };
+  }
+
+  if (snapshot.kind !== 'reproducible' || !snapshot.normalizedGraph) {
+    return {
+      status: 'summary_only',
+      canExecute: false,
+      temporalSemantics,
+      snapshotVersion,
+      dspContractVersion,
+      runtimeVersion,
+      graphSignatureMatches: null,
+      missingAssets: [],
+      errors: [],
+      warnings: [
+        `Snapshot "${snapshot.name ?? 'unnamed'}" (version=${snapshotVersion}, kind=${snapshot.kind ?? 'summary'}) does not embed an executable normalized DSP graph.`,
+      ],
+    };
+  }
+
+  // Validate normalized graph basic schema
+  const graph = snapshot.normalizedGraph;
+  if (
+    typeof graph !== 'object' ||
+    graph === null ||
+    !Array.isArray(graph.nodes) ||
+    !Array.isArray(graph.edges) ||
+    typeof graph.schemaVersion !== 'number'
+  ) {
+    errors.push('Embedded normalizedGraph is malformed (missing schemaVersion, nodes[], or edges[]).');
+  }
+
+  // Validate DSP contract version
+  if (dspContractVersion === null || !SUPPORTED_DSP_CONTRACT_VERSIONS.has(dspContractVersion)) {
+    errors.push(
+      `Unsupported DSP contract version (${String(dspContractVersion)}); supported versions: ${Array.from(SUPPORTED_DSP_CONTRACT_VERSIONS).join(', ')}.`,
+    );
+  }
+  if (graph && typeof graph.schemaVersion === 'number' && !SUPPORTED_DSP_CONTRACT_VERSIONS.has(graph.schemaVersion)) {
+    errors.push(`Embedded normalizedGraph.schemaVersion=${graph.schemaVersion} is not supported.`);
+  }
+
+  // Validate temporalSemantics (CRITICAL: NEVER execute unknown or unimplemented semantics silently)
+  if (!temporalSemantics) {
+    errors.push('Snapshot provenance is missing explicit temporalSemantics; refusing silent execution.');
+  } else if (!KNOWN_TEMPORAL_SEMANTICS.has(temporalSemantics)) {
+    errors.push(
+      `Unknown temporalSemantics "${temporalSemantics}". Refusing silent execution to prevent semantic drift.`,
+    );
+  } else if (!EXECUTABLE_TEMPORAL_SEMANTICS.has(temporalSemantics)) {
+    errors.push(
+      `Temporal semantics "${temporalSemantics}" is recognized by the M2.1 Graph Compiler, but the causal execution engine is not yet implemented (deferred to M2.2).`,
+    );
+  }
+
+  // Validate analysisConfig (including combined DSP + analysis memory budget)
+  if (!provenance || !provenance.config) {
+    errors.push('Snapshot provenance is missing analysisConfig.');
+  } else {
+    const cfgCheck = validateAnalysisConfig(provenance.config, {
+      allowPartial: false,
+      graph: Array.isArray(graph?.nodes) && Array.isArray(graph?.edges) ? graph : undefined,
+    });
+    if (!cfgCheck.ok) {
+      errors.push(...cfgCheck.errors.map((e) => `analysisConfig: ${e}`));
+    }
+    warnings.push(...cfgCheck.warnings);
+  }
+
+  // Validate graphSignature integrity
+  let graphSignatureMatches: boolean | null = null;
+  if (Array.isArray(graph?.nodes) && Array.isArray(graph?.edges) && temporalSemantics) {
+    const computedSig = computeDspGraphSignature(graph, temporalSemantics);
+    graphSignatureMatches = computedSig === snapshot.graphSignature;
+    if (!graphSignatureMatches) {
+      errors.push(
+        `Snapshot graphSignature mismatch: stored="${snapshot.graphSignature}" vs computed="${computedSig}" for temporalSemantics="${temporalSemantics}".`,
+      );
+    }
+  }
+
+  if (errors.length > 0) {
+    return {
+      status: 'incompatible',
+      canExecute: false,
+      temporalSemantics,
+      snapshotVersion,
+      dspContractVersion,
+      runtimeVersion,
+      graphSignatureMatches,
+      missingAssets: [],
+      errors,
+      warnings,
+    };
+  }
+
+  // Check asset availability (audioFile nodes require external audio payloads)
+  const detectedAssets = extractAssetReferences(graph);
+  const declaredAssets = Array.isArray(snapshot.assetReferences) ? snapshot.assetReferences : [];
+  const mergedAssets = detectedAssets.length > 0 ? detectedAssets : declaredAssets;
+  const missingAssets = mergedAssets.filter((a) => a.status !== 'embedded' && a.status !== 'available');
+  if (missingAssets.length > 0) {
+    warnings.push(
+      `Snapshot references ${missingAssets.length} external audioFile asset(s) without embedded payload (${missingAssets.map((a) => a.fileName).join(', ')}).`,
+    );
+    return {
+      status: 'missing_assets',
+      canExecute: false,
+      temporalSemantics,
+      snapshotVersion,
+      dspContractVersion,
+      runtimeVersion,
+      graphSignatureMatches,
+      missingAssets,
+      errors: [],
+      warnings,
+    };
+  }
+
+  // Check runtimeVersion compatibility mode
+  let status: SnapshotCompatibilityStatus = 'executable';
+  if (!runtimeVersion) {
+    status = 'compatibility_mode';
+    warnings.push('Snapshot provenance omitted runtimeVersion; executing in compatibility mode.');
+  } else if (!KNOWN_RUNTIME_VERSIONS.has(runtimeVersion)) {
+    status = 'compatibility_mode';
+    warnings.push(`Snapshot was recorded by unrecognized runtimeVersion "${runtimeVersion}"; executing in compatibility mode under ${temporalSemantics}.`);
+  } else if (runtimeVersion !== 'candles-m1.3.1' && runtimeVersion !== 'candles-m2.1') {
+    status = 'compatibility_mode';
+    warnings.push(`Snapshot was recorded under older runtimeVersion "${runtimeVersion}"; running in compatibility mode.`);
+  }
+
+  return {
+    status,
+    canExecute: true,
+    temporalSemantics,
+    snapshotVersion,
+    dspContractVersion,
+    runtimeVersion,
+    graphSignatureMatches,
+    missingAssets: [],
+    errors: [],
+    warnings,
+  };
+}
+
 export function isReproducibleSnapshot(snapshot: AnalysisSnapshot): boolean {
   return (
     snapshot.kind === 'reproducible' &&
@@ -219,44 +488,73 @@ export function isReproducibleSnapshot(snapshot: AnalysisSnapshot): boolean {
   );
 }
 
+export type SnapshotComparisonOutcome = 'matched' | 'differs' | 'indeterminate';
+
 export interface SnapshotRerunOutput {
   originalSnapshot: AnalysisSnapshot;
+  compatibility: SnapshotCompatibilityReport;
   rerunResult: AnalysisResult;
   rerunSnapshot: AnalysisSnapshot;
   comparison: ABComparisonResult;
   exactGraphSignatureMatch: boolean;
-  maxMetricAbsDiff: number;
-  maxMetricRelDiff: number;
+  comparableMetricCount: number;
+  comparisonOutcome: SnapshotComparisonOutcome;
+  /** Null when comparableMetricCount === 0 (NEVER falsely reports 0 when no metrics were comparable) */
+  maxMetricAbsDiff: number | null;
+  /** Null when no comparable non-zero reference metric exists */
+  maxMetricRelDiff: number | null;
+}
+
+export interface RerunSnapshotOptions {
+  /** Explicitly opt in to re-executing a graph with unbound audioFile nodes treated as silence */
+  allowMissingAssetsAsSilence?: boolean;
 }
 
 /**
  * Re-executes a reproducible v2 snapshot in isolation WITHOUT touching any external/editor state.
- * Verifies graph signature integrity and compares key metrics against the stored snapshot.
+ * Validates full compatibility BEFORE execution, verifies graph signature integrity, and
+ * distinguishes exact matches from indeterminate zero-comparable-metric results.
  */
 export function rerunReproducibleSnapshot(
   snapshot: AnalysisSnapshot,
   configOverrides?: Partial<AnalysisConfig>,
+  options: RerunSnapshotOptions = {},
 ): SnapshotRerunOutput {
-  if (!isReproducibleSnapshot(snapshot) || !snapshot.normalizedGraph) {
+  const compatibility = validateSnapshotCompatibility(snapshot);
+
+  if (compatibility.status === 'summary_only') {
     throw new Error(
       `Snapshot "${snapshot.name}" (version=${snapshot.snapshotVersion ?? 1}, kind=${snapshot.kind ?? 'summary'}) is a summary-only snapshot and cannot be re-executed because it does not contain an immutable normalized DSP graph.`,
     );
   }
+  if (compatibility.status === 'incompatible') {
+    throw new Error(
+      `Snapshot "${snapshot.name}" is incompatible for re-execution: ${compatibility.errors.join(' ')}`,
+    );
+  }
+  if (compatibility.status === 'missing_assets' && !options.allowMissingAssetsAsSilence) {
+    throw new Error(
+      `Snapshot "${snapshot.name}" has missing external audio assets (${compatibility.missingAssets.map((a) => a.fileName).join(', ')}); pass { allowMissingAssetsAsSilence: true } to execute with silent audioFile placeholders.`,
+    );
+  }
 
   // Deep clone to guarantee snapshot immutability during execution
-  const graphClone: DspGraph = JSON.parse(JSON.stringify(snapshot.normalizedGraph));
+  const graphClone: DspGraph = JSON.parse(JSON.stringify(snapshot.normalizedGraph!));
   const baseConfig: AnalysisConfig = JSON.parse(JSON.stringify(snapshot.provenance.config));
-  const effectiveConfig = assertValidAnalysisConfig({
-    ...baseConfig,
-    ...(configOverrides ?? {}),
-    excitation: {
-      ...baseConfig.excitation,
-      ...(configOverrides?.excitation ?? {}),
+  const effectiveConfig = assertValidAnalysisConfig(
+    {
+      ...baseConfig,
+      ...(configOverrides ?? {}),
+      excitation: {
+        ...baseConfig.excitation,
+        ...(configOverrides?.excitation ?? {}),
+      },
+      adaptiveCapture: configOverrides?.adaptiveCapture
+        ? { ...(baseConfig.adaptiveCapture ?? {}), ...configOverrides.adaptiveCapture }
+        : baseConfig.adaptiveCapture,
     },
-    adaptiveCapture: configOverrides?.adaptiveCapture
-      ? { ...(baseConfig.adaptiveCapture ?? {}), ...configOverrides.adaptiveCapture }
-      : baseConfig.adaptiveCapture,
-  });
+    { graph: graphClone },
+  );
 
   const rerunResult = runAcousticAnalysisOnNormalizedGraph(graphClone, [], effectiveConfig, {
     presetName: snapshot.provenance.presetName,
@@ -266,25 +564,42 @@ export function rerunReproducibleSnapshot(
   });
   const comparison = compareAnalysisSnapshots(snapshot, rerunSnapshot);
 
-  let maxMetricAbsDiff = 0;
-  let maxMetricRelDiff = 0;
+  let comparableMetricCount = 0;
+  let maxMetricAbsDiff: number | null = null;
+  let maxMetricRelDiff: number | null = null;
+
   for (const d of comparison.deltas) {
     if (d.comparable && d.deltaAbs !== null && Number.isFinite(d.deltaAbs)) {
+      comparableMetricCount++;
       const absD = Math.abs(d.deltaAbs);
-      if (absD > maxMetricAbsDiff) maxMetricAbsDiff = absD;
+      if (maxMetricAbsDiff === null || absD > maxMetricAbsDiff) {
+        maxMetricAbsDiff = absD;
+      }
       if (d.a !== null && Math.abs(d.a) > 1e-9) {
         const relD = absD / Math.abs(d.a);
-        if (relD > maxMetricRelDiff) maxMetricRelDiff = relD;
+        if (maxMetricRelDiff === null || relD > maxMetricRelDiff) {
+          maxMetricRelDiff = relD;
+        }
       }
     }
   }
 
+  const comparisonOutcome: SnapshotComparisonOutcome =
+    comparableMetricCount === 0
+      ? 'indeterminate'
+      : maxMetricAbsDiff === 0
+        ? 'matched'
+        : 'differs';
+
   return {
     originalSnapshot: snapshot,
+    compatibility,
     rerunResult,
     rerunSnapshot,
     comparison,
     exactGraphSignatureMatch: rerunResult.provenance.graphSignature === snapshot.graphSignature,
+    comparableMetricCount,
+    comparisonOutcome,
     maxMetricAbsDiff,
     maxMetricRelDiff,
   };
