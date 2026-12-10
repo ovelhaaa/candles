@@ -190,7 +190,7 @@ export function CompilerInspectorPanel() {
               Graph Compiler Inspector
             </h2>
             <p className="text-[11px] text-slate-400 font-mono truncate">
-              {currentPresetName || 'Active Patch'} · causal_topological_v1 · M2.1
+              {currentPresetName || 'Active Patch'} · causal_topological_v1 · IR v2 (M2.2)
             </p>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function CompilerInspectorPanel() {
         </button>
       </div>
 
-      {/* Explicit Compile-Only Honesty Notice */}
+      {/* Explicit Runtime Boundary Notice */}
       <div
         data-testid="compiler-compile-only-notice"
         className="px-4 py-2 bg-amber-950/35 border-b border-amber-800/40 flex items-start gap-2 text-xs text-amber-200/90"
@@ -212,11 +212,11 @@ export function CompilerInspectorPanel() {
         <Info size={14} className="text-amber-400 shrink-0 mt-0.5" />
         <span>
           <strong className="font-semibold text-amber-200">
-            Compile-only — causal execution is not yet enabled.
+            Causal executor qualified headless/offline (M2.2) — live audio remains legacy.
           </strong>{' '}
-          Live audio playback and offline acoustic analysis remain on{' '}
+          Live AudioWorklet playback and default Analysis Panel UI remain on{' '}
           <code className="font-mono text-[11px] text-amber-100">legacy_jacobi_1sample</code>{' '}
-          until Milestone M2.2.
+          until Milestone M2.3.
         </span>
       </div>
 

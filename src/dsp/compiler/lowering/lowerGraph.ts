@@ -1,34 +1,39 @@
 /**
- * Normalized DspGraph -> Explicit Graph IR Lowering — Candles M2.1 (M2.1.10, M2.1.14, M2.1.15, M2.1.17)
+ * Normalized DspGraph -> Explicit Graph IR v2 Lowering — Candles M2.2 (M2.1 + M2.2.0-A/B/C/D)
  *
  * Responsibilities:
- * - Canonical lexicographic ordering of nodes and edges so compilation is 100% invariant
- *   to input array permutations.
+ * - Canonical lexicographic ordering of nodes and edges (100% permutation-invariant).
  * - Strict contract & port validation (never silently ignores unknown primitives or ports).
- * - Explicit state split (`READ_STATE` / optional `COMPUTE` / `WRITE_STATE`) for stateful
- *   circular-buffer primitives based on resolved per-port/per-param/per-bypass direct feedthrough.
- * - Per-output-port lowering for `fdn4` and `fdn8` so sparse/diagonal matrices preserve exact
- *   port-to-port causality without false cross-port cycles.
- * - Explicit compiled routing (`CompiledRoutingDescriptor` + `ROUTE_SIGNAL` ops) with
- *   deterministic fan-in accumulation order (`0..N-1`) and full L/R/mono_sum/both preservation.
- * - Explicit SignalSlot, ParameterSlot, StateSlot, and BufferSlot allocation reusing M1.2
- *   buffer sizing policy (`computeNodeBufferRequirements`).
- * - Complete macro/visual traceability on every IR operation.
+ * - Full typed parameter preservation (`scalar`, full row-major IEEE-754 `matrix` + exact
+ *   classification, compiled safe `expression` AST with zero `eval`/`new Function`).
+ * - Per-operation parameter & CV dependency separation (`READ_STATE` / `COMPUTE` / `WRITE_STATE`).
+ * - Explicit `inputBindings` and `outputBindings` preserving port correspondence even for
+ *   disconnected ports.
+ * - Explicit typed `StateFieldSpec[]` per `StateSlot`.
+ * - Explicit `CausalityAssumption[]` collection and optional `conservativeCausality` mode.
  */
 
 import { DspEdge, DspGraph, DspNode, DspNodeType, DspParameterValue } from '../../contract/types';
 import { computeNodeBufferRequirements, MemoryProfile } from '../../memory/bufferPolicy';
+import { classifyFlatMatrixExact, flattenMatrix2D } from '../../primitives/matrices';
+import { getSmoothingTimeMs } from '../../primitives/numericalPolicy';
+import { compileSafeMathExpression } from '../../primitives/safeMathExpr';
 import {
   BufferSlot,
+  CausalityAssumption,
   CompiledEdgeTransfer,
   CompiledRoutingDescriptor,
   CompilerDiagnostic,
   IROperation,
+  IRParameterValue,
   NodeTemporalResolution,
+  OperationInputBinding,
+  OperationOutputBinding,
   OperationTraceability,
   ParameterSlot,
   SignalChannelLayout,
   SignalSlot,
+  StateFieldSpec,
   StateSlot,
 } from '../contract/irTypes';
 import {
@@ -49,6 +54,7 @@ export interface LoweringResult {
   sortedNodes: DspNode[];
   sortedEdges: DspEdge[];
   nodeTemporalResolutions: NodeTemporalResolution[];
+  causalityAssumptions: CausalityAssumption[];
   signalSlots: SignalSlot[];
   parameterSlots: ParameterSlot[];
   stateSlots: StateSlot[];
@@ -110,46 +116,179 @@ function getStateSpecForNode(nodeType: DspNodeType): {
   stateKind: StateSlot['stateKind'];
   scalarFieldCount: number;
   initialValuePolicy: StateSlot['initialValuePolicy'];
+  fields: StateFieldSpec[];
 } | null {
   switch (nodeType) {
     case 'delay':
     case 'modDelay':
     case 'allpass':
     case 'multitap':
-      return { stateKind: 'circular_delay_cursor', scalarFieldCount: 3, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'circular_delay_cursor',
+        scalarFieldCount: 3,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'tempL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempR', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'comb':
-      // ptr + lastOutL + lastOutR + smoothed params
-      return { stateKind: 'circular_delay_cursor', scalarFieldCount: 5, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'circular_delay_cursor',
+        scalarFieldCount: 5,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'lastOutL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'lastOutR', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempR', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'pitchShift':
-      // ptr + dual-window phase + grain state
-      return { stateKind: 'circular_delay_cursor', scalarFieldCount: 6, initialValuePolicy: 'pitchshift_phase_0_25' };
+      return {
+        stateKind: 'circular_delay_cursor',
+        scalarFieldCount: 6,
+        initialValuePolicy: 'pitchshift_phase_0_25',
+        fields: [
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'phase', format: 'float64', length: 1, initialValue: 0.25 },
+          { name: 'cachedWinSamp', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'cachedPhaseInc', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempR', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'chorus':
-      // ptr + 3 LFO phases + stereo offsets
-      return { stateKind: 'circular_delay_cursor', scalarFieldCount: 7, initialValuePolicy: 'chorus_triphase' };
+      return {
+        stateKind: 'circular_delay_cursor',
+        scalarFieldCount: 7,
+        initialValuePolicy: 'chorus_triphase',
+        fields: [
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'phase1', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'phase2', format: 'float64', length: 1, initialValue: Math.PI / 2 },
+          { name: 'phase3', format: 'float64', length: 1, initialValue: Math.PI },
+          { name: 'tempL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'tempR', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'reserved', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'lpf':
-      return { stateKind: 'filter_memory', scalarFieldCount: 4, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'filter_memory',
+        scalarFieldCount: 4,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'z1L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'z1R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'cachedAlpha', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'cachedCutoff', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'hpf':
     case 'damping':
-      return { stateKind: 'filter_memory', scalarFieldCount: 6, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'filter_memory',
+        scalarFieldCount: 6,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'z1L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'z1R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'lastXL', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'lastXR', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'cachedAlpha', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'cachedFilterType', format: 'int32', length: 1, initialValue: 0 },
+        ],
+      };
     case 'biquad':
-      // x1L,x2L,y1L,y2L,x1R,x2R,y1R,y2R + cached b0..a2 (5) + last params (4)
-      return { stateKind: 'filter_memory', scalarFieldCount: 17, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'filter_memory',
+        scalarFieldCount: 17,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'x1L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'x2L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'y1L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'y2L', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'x1R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'x2R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'y1R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'y2R', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'coeffs', format: 'float64', length: 5, initialValue: 0 },
+          { name: 'cachedParams', format: 'float64', length: 4, initialValue: 0 },
+        ],
+      };
     case 'phaser':
-      // phase + 2x8 allpass state
-      return { stateKind: 'phaser_allpass_bank', scalarFieldCount: 18, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'phaser_allpass_bank',
+        scalarFieldCount: 18,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'phase', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'reserved', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'zL', format: 'float64', length: 8, initialValue: 0 },
+          { name: 'zR', format: 'float64', length: 8, initialValue: 0 },
+        ],
+      };
     case 'lfo':
     case 'tremolo':
-      return { stateKind: 'oscillator_phase', scalarFieldCount: 2, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'oscillator_phase',
+        scalarFieldCount: 2,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'phase', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'reserved', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'clamp':
     case 'envelope':
-      return { stateKind: 'envelope_follower', scalarFieldCount: 2, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'envelope_follower',
+        scalarFieldCount: 2,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'env', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'reserved', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'oscilloscope':
     case 'spectrum':
-      return { stateKind: 'diagnostic_ring_buffer', scalarFieldCount: 1026, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'diagnostic_ring_buffer',
+        scalarFieldCount: 1026,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'vizBuffer', format: 'float32_array', length: 1024, initialValue: 0 },
+          { name: 'vizPtr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'lastPostTime', format: 'float64', length: 1, initialValue: 0 },
+        ],
+      };
     case 'latency':
-      return { stateKind: 'latency_probe_state', scalarFieldCount: 4, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'latency_probe_state',
+        scalarFieldCount: 4,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'pingTriggered', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'pingActive', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'pingTimer', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'lastMeasuredMs', format: 'float64', length: 1, initialValue: -1 },
+        ],
+      };
     case 'audioFile':
-      return { stateKind: 'audio_file_cursor', scalarFieldCount: 3, initialValuePolicy: 'zeroed_deterministic' };
+      return {
+        stateKind: 'audio_file_cursor',
+        scalarFieldCount: 3,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'playing', format: 'int32', length: 1, initialValue: 0 },
+          { name: 'length', format: 'int32', length: 1, initialValue: 0 },
+        ],
+      };
     default:
       return null;
   }
@@ -159,6 +298,76 @@ function summarizeParamValue(val: DspParameterValue): number | string {
   if (val.kind === 'scalar') return Number.isFinite(val.value) ? val.value : 0;
   if (val.kind === 'expression') return val.value;
   return `${val.size}x${val.size}_matrix`;
+}
+
+function buildTypedIRParameterValue(
+  node: DspNode,
+  paramName: string,
+  val: DspParameterValue,
+  diagnostics: CompilerDiagnostic[],
+): IRParameterValue {
+  if (val.kind === 'scalar') {
+    if (typeof val.value !== 'number' || !Number.isFinite(val.value)) {
+      diagnostics.push(
+        createCompilerDiagnostic(
+          'INVALID_PARAMETER_VALUE',
+          `Scalar parameter "${node.id}.${paramName}" has non-finite value "${String(val.value)}".`,
+          { nodeIds: [node.id] },
+        ),
+      );
+      return { kind: 'scalar', value: 0 };
+    }
+    return { kind: 'scalar', value: val.value };
+  }
+
+  if (val.kind === 'matrix') {
+    const size = val.size;
+    if (size !== 4 && size !== 8) {
+      diagnostics.push(
+        createCompilerDiagnostic(
+          'INVALID_PARAMETER_VALUE',
+          `Matrix parameter "${node.id}.${paramName}" has unsupported dimension ${String(size)}.`,
+          { nodeIds: [node.id] },
+        ),
+      );
+    }
+    const coefficients = flattenMatrix2D(val.value, size);
+    const classified = classifyFlatMatrixExact(coefficients, size);
+    return {
+      kind: 'matrix',
+      rows: size,
+      columns: size,
+      coefficients,
+      matrixKind: classified.kind,
+    };
+  }
+
+  // expression
+  const compiled = compileSafeMathExpression(val.value);
+  if (!compiled.ok || !compiled.ast) {
+    diagnostics.push(
+      createCompilerDiagnostic(
+        'UNSAFE_EXPRESSION',
+        `Math expression on "${node.id}.${paramName}" failed safe AST compilation: ${compiled.error ?? 'unknown error'}.`,
+        {
+          nodeIds: [node.id],
+          suggestion: 'Use only variables a, b, c, d, numeric constants, arithmetic operators, and allowed Math functions.',
+        },
+      ),
+    );
+    return {
+      kind: 'expression',
+      source: compiled.source,
+      compiledAst: null,
+      parseError: compiled.error ?? 'Parse error',
+    };
+  }
+
+  return {
+    kind: 'expression',
+    source: compiled.source,
+    compiledAst: compiled.ast,
+  };
 }
 
 function getSignalLayoutForPort(contract: PrimitiveTemporalContract, portId: string): SignalChannelLayout {
@@ -174,6 +383,7 @@ export function lowerDspGraphToIR(
   sampleRate: number,
   memoryProfile: MemoryProfile,
   macroOriginMap?: Record<string, MacroOriginLookupEntry>,
+  options: { conservativeCausality?: boolean } = {},
 ): LoweringResult {
   const diagnostics: CompilerDiagnostic[] = [];
 
@@ -211,7 +421,7 @@ export function lowerDspGraphToIR(
           `Primitive type "${node.type}" on node "${node.id}" is not supported by IR lowering.`,
           {
             nodeIds: [node.id],
-            suggestion: 'Remove unsupported primitive or implement its M2.1 lowering.',
+            suggestion: 'Remove unsupported primitive or implement its IR lowering.',
           },
         ),
       );
@@ -296,6 +506,7 @@ export function lowerDspGraphToIR(
       sortedNodes,
       sortedEdges: validEdges,
       nodeTemporalResolutions: [],
+      causalityAssumptions: [],
       signalSlots: [],
       parameterSlots: [],
       stateSlots: [],
@@ -309,11 +520,17 @@ export function lowerDspGraphToIR(
 
   // 3. Resolve per-node temporal behavior (port/param/CV/bypass aware)
   const nodeTemporalResolutions: NodeTemporalResolution[] = [];
+  const causalityAssumptions: CausalityAssumption[] = [];
   const resolutionMap = new Map<string, NodeTemporalResolution>();
   for (const node of sortedNodes) {
-    const res = resolveNodeTemporalBehavior(node, validEdges, sampleRate);
+    const res = resolveNodeTemporalBehavior(node, validEdges, sampleRate, {
+      conservativeCausality: options.conservativeCausality,
+    });
     nodeTemporalResolutions.push(res);
     resolutionMap.set(node.id, res);
+    for (const a of res.causalityAssumptions) {
+      causalityAssumptions.push(a);
+    }
   }
 
   // Group incoming edges by (targetNodeId, targetPortId) in canonical sorted order
@@ -372,8 +589,8 @@ export function lowerDspGraphToIR(
     const res = resolutionMap.get(node.id)!;
     const trace = buildTraceability(node, macroOriginMap);
 
-    // 4a. Parameter slots
-    const nodeParamSlotIds: string[] = [];
+    // 4a. Parameter slots (full typed values + smoothing time constants)
+    const nodeParamSlotByName = new Map<string, string>();
     const paramNames = Object.keys(node.parameters).sort(compareStrings);
     for (const paramName of paramNames) {
       const pVal = node.parameters[paramName];
@@ -381,6 +598,7 @@ export function lowerDspGraphToIR(
       const cvKey = `${node.id}::param-${paramName}`;
       const cvSlotId = routedSlotIdByPort.get(cvKey) ?? null;
       const pSlotId = `param:${node.id}:${paramName}`;
+      const typedValue = buildTypedIRParameterValue(node, paramName, pVal, diagnostics);
       parameterSlots.push({
         id: pSlotId,
         kind: 'parameter',
@@ -391,10 +609,22 @@ export function lowerDspGraphToIR(
         mutability: spec?.mutability ?? 'runtime_mutable',
         hasCvModulation: cvSlotId !== null,
         cvSignalSlotId: cvSlotId,
+        value: typedValue,
+        smoothingTimeMs: getSmoothingTimeMs(node.type, paramName),
         valueSummary: summarizeParamValue(pVal),
       });
-      nodeParamSlotIds.push(pSlotId);
+      nodeParamSlotByName.set(paramName, pSlotId);
     }
+
+    const resolvePhaseParamSlotIds = (phaseParamNames: string[]): string[] => {
+      const ids: string[] = [];
+      for (const pName of phaseParamNames) {
+        const sid = nodeParamSlotByName.get(pName);
+        if (sid) ids.push(sid);
+      }
+      ids.sort(compareStrings);
+      return ids;
+    };
 
     // 4b. State slot (if stateful)
     let stateSlot: StateSlot | null = null;
@@ -408,6 +638,7 @@ export function lowerDspGraphToIR(
         stateKind: stateSpec.stateKind,
         scalarFieldCount: stateSpec.scalarFieldCount,
         logicalBytes: stateSpec.scalarFieldCount * 4,
+        fields: stateSpec.fields.map((f) => ({ ...f })),
         readerOpIds: [],
         writerOpIds: [],
         initialValuePolicy: stateSpec.initialValuePolicy,
@@ -440,11 +671,18 @@ export function lowerDspGraphToIR(
       bufferSlots.push(bufferSlot);
     }
 
-    const resolveInputSlotsForPorts = (ports: string[]): string[] => {
+    const buildInputBindingsForPorts = (ports: string[]): OperationInputBinding[] =>
+      ports.map((portId) => ({
+        portId,
+        signalSlotId: routedSlotIdByPort.get(`${node.id}::${portId}`) ?? null,
+        isControlPort: portId.startsWith('param-'),
+        defaultValue: 0,
+      }));
+
+    const connectedSlotsFromBindings = (bindings: OperationInputBinding[]): string[] => {
       const slotIds: string[] = [];
-      for (const p of ports) {
-        const routed = routedSlotIdByPort.get(`${node.id}::${p}`);
-        if (routed) slotIds.push(routed);
+      for (const b of bindings) {
+        if (b.signalSlotId !== null) slotIds.push(b.signalSlotId);
       }
       return slotIds;
     };
@@ -462,9 +700,11 @@ export function lowerDspGraphToIR(
         nodeType: node.type,
         label: `${node.type} (${node.id})`,
         bypassed: false,
+        inputBindings: [],
+        outputBindings: [{ portId: 'out', signalSlotId: outSlotId }],
         inputSignalSlotIds: [],
         outputSignalSlotIds: [outSlotId],
-        parameterSlotIds: nodeParamSlotIds,
+        parameterSlotIds: resolvePhaseParamSlotIds(res.computeParams),
         readStateSlotIds: stateSlot ? [stateSlot.id] : [],
         writeStateSlotIds: stateSlot ? [stateSlot.id] : [],
         readBufferSlotIds: [],
@@ -479,7 +719,7 @@ export function lowerDspGraphToIR(
       }
     } else if (node.type === 'audioOut') {
       const opId = `op:${node.id}:io_output`;
-      const inSlots = resolveInputSlotsForPorts(res.computeInputPorts);
+      const inBindings = buildInputBindingsForPorts(res.computeInputPorts);
       operations.push({
         id: opId,
         kind: 'IO_OUTPUT',
@@ -487,9 +727,11 @@ export function lowerDspGraphToIR(
         nodeType: node.type,
         label: `audioOut (${node.id})`,
         bypassed: false,
-        inputSignalSlotIds: inSlots,
+        inputBindings: inBindings,
+        outputBindings: [],
+        inputSignalSlotIds: connectedSlotsFromBindings(inBindings),
         outputSignalSlotIds: [],
-        parameterSlotIds: nodeParamSlotIds,
+        parameterSlotIds: resolvePhaseParamSlotIds(res.computeParams),
         readStateSlotIds: [],
         writeStateSlotIds: [],
         readBufferSlotIds: [],
@@ -499,18 +741,17 @@ export function lowerDspGraphToIR(
         traceability: trace,
       });
     } else if (res.supportsStateSplit) {
-      // Explicit READ_STATE -> [optional COMPUTE for dry/allpass direct feedthrough] -> WRITE_STATE
       const readOpId = `op:${node.id}:read_state`;
       const writeOpId = `op:${node.id}:write_state`;
       const hasDirectCompute = res.computeInputPorts.length > 0;
       const outLayout = getSignalLayoutForPort(contract, 'out');
 
-      const readInputSlots = resolveInputSlotsForPorts(res.readStateInputPorts);
+      const readInputBindings = buildInputBindingsForPorts(res.readStateInputPorts);
+      const readParamSlotIds = resolvePhaseParamSlotIds(res.readStateParams);
+      const computeParamSlotIds = resolvePhaseParamSlotIds(res.computeParams);
+      const writeParamSlotIds = resolvePhaseParamSlotIds(res.writeStateParams);
 
       if (hasDirectCompute) {
-        // E.g. active allpass (g !== 0 or gain CV) or pitchShift (mix < 1 or mix CV):
-        // READ_STATE produces internal delayed tap -> COMPUTE combines delayed + x[n] -> out;
-        // WRITE_STATE consumes x[n] + delayed tap -> updates circular buffer for n+1.
         const delayedSlotId = `sig:${node.id}:delayed`;
         const outSlotId = `sig:${node.id}:out`;
         const computeOpId = `op:${node.id}:compute`;
@@ -519,8 +760,14 @@ export function lowerDspGraphToIR(
         registerSignalSlot(outSlotId, outLayout, computeOpId, node.id, 'out');
         nodeOutputSlotMap.set(`${node.id}::out`, outSlotId);
 
-        const computeInputSlots = [delayedSlotId, ...resolveInputSlotsForPorts(res.computeInputPorts)];
-        const writeInputSlots = [delayedSlotId, ...resolveInputSlotsForPorts(res.writeStateInputPorts)];
+        const delayedBinding: OperationInputBinding = {
+          portId: 'delayed',
+          signalSlotId: delayedSlotId,
+          isControlPort: false,
+          defaultValue: 0,
+        };
+        const computeInputBindings = [delayedBinding, ...buildInputBindingsForPorts(res.computeInputPorts)];
+        const writeInputBindings = [delayedBinding, ...buildInputBindingsForPorts(res.writeStateInputPorts)];
 
         operations.push({
           id: readOpId,
@@ -529,9 +776,11 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.read_state (${node.id})`,
           bypassed: false,
-          inputSignalSlotIds: readInputSlots,
+          inputBindings: readInputBindings,
+          outputBindings: [{ portId: 'delayed', signalSlotId: delayedSlotId }],
+          inputSignalSlotIds: connectedSlotsFromBindings(readInputBindings),
           outputSignalSlotIds: [delayedSlotId],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: readParamSlotIds,
           readStateSlotIds: stateSlot ? [stateSlot.id] : [],
           writeStateSlotIds: [],
           readBufferSlotIds: bufferSlot ? [bufferSlot.id] : [],
@@ -548,15 +797,17 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.compute (${node.id})`,
           bypassed: false,
-          inputSignalSlotIds: computeInputSlots,
+          inputBindings: computeInputBindings,
+          outputBindings: [{ portId: 'out', signalSlotId: outSlotId }],
+          inputSignalSlotIds: connectedSlotsFromBindings(computeInputBindings),
           outputSignalSlotIds: [outSlotId],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: computeParamSlotIds,
           readStateSlotIds: [],
           writeStateSlotIds: [],
           readBufferSlotIds: [],
           writeBufferSlotIds: [],
           outputPortIds: ['out'],
-          inputPortIds: [...res.computeInputPorts],
+          inputPortIds: ['delayed', ...res.computeInputPorts],
           traceability: trace,
         });
 
@@ -567,26 +818,31 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.write_state (${node.id})`,
           bypassed: false,
-          inputSignalSlotIds: writeInputSlots,
+          inputBindings: writeInputBindings,
+          outputBindings: [],
+          inputSignalSlotIds: connectedSlotsFromBindings(writeInputBindings),
           outputSignalSlotIds: [],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: writeParamSlotIds,
           readStateSlotIds: stateSlot ? [stateSlot.id] : [],
           writeStateSlotIds: stateSlot ? [stateSlot.id] : [],
           readBufferSlotIds: [],
           writeBufferSlotIds: bufferSlot ? [bufferSlot.id] : [],
           outputPortIds: [],
-          inputPortIds: [...res.writeStateInputPorts],
+          inputPortIds: ['delayed', ...res.writeStateInputPorts],
           traceability: trace,
         });
       } else {
-        // Pure causal delay split (delay, modDelay, comb, static multitap >=1 samp,
-        // pitchShift mix===1, chorus mix===1, allpass gain===0):
-        // READ_STATE directly produces `out`; WRITE_STATE consumes `in-1`/`in` (+ read `out` for internal fb/comb)
         const outSlotId = `sig:${node.id}:out`;
         registerSignalSlot(outSlotId, outLayout, readOpId, node.id, 'out');
         nodeOutputSlotMap.set(`${node.id}::out`, outSlotId);
 
-        const writeInputSlots = [outSlotId, ...resolveInputSlotsForPorts(res.writeStateInputPorts)];
+        const outTapBinding: OperationInputBinding = {
+          portId: 'out',
+          signalSlotId: outSlotId,
+          isControlPort: false,
+          defaultValue: 0,
+        };
+        const writeInputBindings = [outTapBinding, ...buildInputBindingsForPorts(res.writeStateInputPorts)];
 
         operations.push({
           id: readOpId,
@@ -595,9 +851,11 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.read_state (${node.id})`,
           bypassed: false,
-          inputSignalSlotIds: readInputSlots,
+          inputBindings: readInputBindings,
+          outputBindings: [{ portId: 'out', signalSlotId: outSlotId }],
+          inputSignalSlotIds: connectedSlotsFromBindings(readInputBindings),
           outputSignalSlotIds: [outSlotId],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: readParamSlotIds,
           readStateSlotIds: stateSlot ? [stateSlot.id] : [],
           writeStateSlotIds: [],
           readBufferSlotIds: bufferSlot ? [bufferSlot.id] : [],
@@ -614,15 +872,17 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.write_state (${node.id})`,
           bypassed: false,
-          inputSignalSlotIds: writeInputSlots,
+          inputBindings: writeInputBindings,
+          outputBindings: [],
+          inputSignalSlotIds: connectedSlotsFromBindings(writeInputBindings),
           outputSignalSlotIds: [],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: writeParamSlotIds,
           readStateSlotIds: stateSlot ? [stateSlot.id] : [],
           writeStateSlotIds: stateSlot ? [stateSlot.id] : [],
           readBufferSlotIds: [],
           writeBufferSlotIds: bufferSlot ? [bufferSlot.id] : [],
           outputPortIds: [],
-          inputPortIds: [...res.writeStateInputPorts],
+          inputPortIds: ['out', ...res.writeStateInputPorts],
           traceability: trace,
         });
       }
@@ -636,9 +896,9 @@ export function lowerDspGraphToIR(
         bufferSlot.writerOpIds.push(writeOpId);
       }
     } else if (node.type === 'fdn4' || node.type === 'fdn8') {
-      // Per-output-port COMPUTE operations for port-exact matrix direct feedthrough
       const sz = node.type === 'fdn8' ? 8 : 4;
       const hasDecayCv = !res.bypassed && routedSlotIdByPort.has(`${node.id}::param-decay`);
+      const computeParamSlotIds = resolvePhaseParamSlotIds(res.computeParams);
 
       for (let i = 1; i <= sz; i++) {
         const outPort = `out-${i}`;
@@ -655,7 +915,7 @@ export function lowerDspGraphToIR(
           activeInPorts.push('param-decay');
         }
 
-        const inSlots = resolveInputSlotsForPorts(activeInPorts);
+        const inBindings = buildInputBindingsForPorts(activeInPorts);
 
         operations.push({
           id: opId,
@@ -664,9 +924,11 @@ export function lowerDspGraphToIR(
           nodeType: node.type,
           label: `${node.type}.${outPort}${res.bypassed ? ' [bypass]' : ''} (${node.id})`,
           bypassed: res.bypassed,
-          inputSignalSlotIds: inSlots,
+          inputBindings: inBindings,
+          outputBindings: [{ portId: outPort, signalSlotId: outSlotId }],
+          inputSignalSlotIds: connectedSlotsFromBindings(inBindings),
           outputSignalSlotIds: [outSlotId],
-          parameterSlotIds: nodeParamSlotIds,
+          parameterSlotIds: computeParamSlotIds,
           readStateSlotIds: [],
           writeStateSlotIds: [],
           readBufferSlotIds: [],
@@ -677,18 +939,19 @@ export function lowerDspGraphToIR(
         });
       }
     } else {
-      // Single-op COMPUTE node (filters, mixer, clamp, envelope, spatial, control, diagnostic, or bypassed delay)
       const opId = `op:${node.id}:compute`;
       const outPorts = res.primaryOutputPorts;
       const outSlotIds: string[] = [];
+      const outBindings: OperationOutputBinding[] = [];
       for (const outPort of outPorts) {
         const outSlotId = `sig:${node.id}:${outPort}`;
         registerSignalSlot(outSlotId, getSignalLayoutForPort(contract, outPort), opId, node.id, outPort);
         nodeOutputSlotMap.set(`${node.id}::${outPort}`, outSlotId);
         outSlotIds.push(outSlotId);
+        outBindings.push({ portId: outPort, signalSlotId: outSlotId });
       }
 
-      const inSlots = resolveInputSlotsForPorts(res.computeInputPorts);
+      const inBindings = buildInputBindingsForPorts(res.computeInputPorts);
 
       operations.push({
         id: opId,
@@ -697,9 +960,11 @@ export function lowerDspGraphToIR(
         nodeType: node.type,
         label: `${node.type}${res.bypassed ? ' [bypass]' : ''} (${node.id})`,
         bypassed: res.bypassed,
-        inputSignalSlotIds: inSlots,
+        inputBindings: inBindings,
+        outputBindings: outBindings,
+        inputSignalSlotIds: connectedSlotsFromBindings(inBindings),
         outputSignalSlotIds: outSlotIds,
-        parameterSlotIds: nodeParamSlotIds,
+        parameterSlotIds: resolvePhaseParamSlotIds(res.computeParams),
         readStateSlotIds: stateSlot && !res.bypassed ? [stateSlot.id] : [],
         writeStateSlotIds: stateSlot && !res.bypassed ? [stateSlot.id] : [],
         readBufferSlotIds: bufferSlot && !res.bypassed ? [bufferSlot.id] : [],
@@ -733,6 +998,7 @@ export function lowerDspGraphToIR(
     const transfers: CompiledEdgeTransfer[] = [];
     const inputSlotSet = new Set<string>();
     const inputSlotIds: string[] = [];
+    const routeInputBindings: OperationInputBinding[] = [];
     const sourceEdgeIds: string[] = [];
 
     for (let idx = 0; idx < edgesForPort.length; idx++) {
@@ -756,6 +1022,12 @@ export function lowerDspGraphToIR(
         sourceChannel: edge.routing.source,
         targetChannel: edge.routing.target,
         accumulationOrder: idx,
+      });
+      routeInputBindings.push({
+        portId: `src-${idx}`,
+        signalSlotId: srcSlotId,
+        isControlPort,
+        defaultValue: 0,
       });
       if (!inputSlotSet.has(srcSlotId)) {
         inputSlotSet.add(srcSlotId);
@@ -789,6 +1061,8 @@ export function lowerDspGraphToIR(
       nodeType: targetNode.type,
       label: `route -> ${targetNodeId}.${targetPortId} (${transfers.length}x)`,
       bypassed: false,
+      inputBindings: routeInputBindings,
+      outputBindings: [{ portId: targetPortId, signalSlotId: outSlotId }],
       inputSignalSlotIds: inputSlotIds,
       outputSignalSlotIds: [outSlotId],
       parameterSlotIds: [],
@@ -798,7 +1072,7 @@ export function lowerDspGraphToIR(
       writeBufferSlotIds: [],
       routingDescriptorId: routeDescId,
       outputPortIds: [targetPortId],
-      inputPortIds: [],
+      inputPortIds: routeInputBindings.map((b) => b.portId),
       traceability: buildTraceability(targetNode, macroOriginMap, sourceEdgeIds),
     });
   }
@@ -810,6 +1084,12 @@ export function lowerDspGraphToIR(
   stateSlots.sort((a, b) => compareStrings(a.id, b.id));
   bufferSlots.sort((a, b) => compareStrings(a.id, b.id));
   routingDescriptors.sort((a, b) => compareStrings(a.id, b.id));
+  causalityAssumptions.sort((a, b) =>
+    compareStrings(
+      `${a.nodeId}\u0000${a.paramName}\u0000${a.kind}\u0000${String(a.expectedValue)}`,
+      `${b.nodeId}\u0000${b.paramName}\u0000${b.kind}\u0000${String(b.expectedValue)}`,
+    ),
+  );
 
   for (const op of operations) {
     for (const inSlotId of op.inputSignalSlotIds) {
@@ -845,6 +1125,7 @@ export function lowerDspGraphToIR(
     sortedNodes,
     sortedEdges: validEdges,
     nodeTemporalResolutions,
+    causalityAssumptions,
     signalSlots,
     parameterSlots,
     stateSlots,

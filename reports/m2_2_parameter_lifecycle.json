@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_parameter_lifecycle",
+  "generatedAt": "2026-12-09T23:03:19.378Z",
+  "overallStatus": "PASS",
+  "checks": {
+    "unknownParamAction": "invalid_update",
+    "unknownParamApplied": false,
+    "exactModeAllpassGain0To05Action": "recompile_required_causality_change",
+    "conservativeModeAllpassGain0To05Applied": true,
+    "fdn4MultiRowSingleStepSmoothing": {
+      "expectedSample0": 0.20156047,
+      "actualSample0": 0.20156047,
+      "absDiff": 2e-10,
+      "exact": true
+    }
+  }
+}

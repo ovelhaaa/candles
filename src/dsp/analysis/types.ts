@@ -7,6 +7,7 @@
  * multichannel STFT spectral analysis, reproducible versioned snapshots, and A/B comparisons.
  */
 
+import { TemporalSemantics } from '../compiler/contract/temporalSemantics';
 import { DspDiagnostic, DspGraph, MacroDefLike, RuntimeFault, VisualEdgeLike, VisualNodeLike } from '../contract/types';
 import { MemoryProfile } from '../memory/bufferPolicy';
 import { KernelBufferLimitEvent, KernelNodeTelemetry } from '../runtime/reverbKernel.js';
@@ -100,6 +101,10 @@ export interface AnalysisConfig {
   stftFftSize?: number;
   /** STFT hop size (default 512) */
   stftHopSize?: number;
+  /** Temporal execution semantics (default 'legacy_jacobi_1sample'; 'causal_topological_v1' for M2.2 headless causal engine) */
+  temporalSemantics?: TemporalSemantics;
+  /** Optional M2.2 conservative causality compilation flag (only applies when temporalSemantics === 'causal_topological_v1') */
+  conservativeCausality?: boolean;
 }
 
 export const DEFAULT_ANALYSIS_CONFIG: AnalysisConfig = {
@@ -133,6 +138,8 @@ export const DEFAULT_ANALYSIS_CONFIG: AnalysisConfig = {
   mixingPersistenceMs: 20,
   stftFftSize: 2048,
   stftHopSize: 512,
+  temporalSemantics: 'legacy_jacobi_1sample',
+  conservativeCausality: false,
 };
 
 export interface EmpiricalProbeResult {
@@ -242,7 +249,13 @@ export interface RenderExecutionMetadata {
   memoryProfile: MemoryProfile;
   blockSize: number;
   initialState: 'zeroed_deterministic';
-  temporalSemantics: string;
+  temporalSemantics: TemporalSemantics;
+  compilerVersion?: string;
+  executorVersion?: string;
+  irSchemaVersion?: number;
+  compilationSignature?: string;
+  scheduleSignature?: string;
+  conservativeCausality?: boolean;
 }
 
 export interface OfflineRenderResult {
@@ -503,7 +516,12 @@ export interface AnalysisProvenance {
   runtimeVersion: string;
   acousticMetricsVersion: string;
   dspContractVersion: number;
-  temporalSemantics: string;
+  temporalSemantics: TemporalSemantics;
+  compilerVersion?: string;
+  executorVersion?: string;
+  irSchemaVersion?: number;
+  compilationSignature?: string;
+  scheduleSignature?: string;
   graphSignature: string;
   presetName?: string;
   config: AnalysisConfig;

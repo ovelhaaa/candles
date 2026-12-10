@@ -66,7 +66,13 @@ export function computeAcousticMetricsFromRender(
   }
 
   callbacks.onProgress?.({ phase: 'metrics', progress: 0.88, message: 'Classifying system & Schroeder decay...' });
-  const system = classifyDspSystem(render.graph, render.sampleRate, Boolean(config.runEmpiricalProbes));
+  const temporalSemantics = render.executionMetadata.temporalSemantics ?? TEMPORAL_SEMANTICS;
+  const system = classifyDspSystem(
+    render.graph,
+    render.sampleRate,
+    Boolean(config.runEmpiricalProbes),
+    temporalSemantics,
+  );
   const timing = getExcitationTimingInfo(config.excitation, render.sampleRate, render.totalSamples);
 
   const totalBufferLimitHits = render.bufferLimitEvents.reduce((s, e) => s + e.hitCount, 0);
@@ -244,7 +250,7 @@ export function computeAcousticMetricsFromRender(
 
   const tEnd = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const id = `an_${Date.now().toString(36)}_${(++analysisCounter).toString(36)}`;
-  const graphSignature = computeDspGraphSignature(render.graph, TEMPORAL_SEMANTICS);
+  const graphSignature = computeDspGraphSignature(render.graph, temporalSemantics);
 
   callbacks.onProgress?.({ phase: 'metrics', progress: 1, message: 'Complete' });
 
@@ -255,7 +261,12 @@ export function computeAcousticMetricsFromRender(
       runtimeVersion: ANALYSIS_RUNTIME_VERSION,
       acousticMetricsVersion: ACOUSTIC_METRICS_VERSION,
       dspContractVersion: render.graph.schemaVersion,
-      temporalSemantics: TEMPORAL_SEMANTICS,
+      temporalSemantics,
+      compilerVersion: render.executionMetadata.compilerVersion,
+      executorVersion: render.executionMetadata.executorVersion,
+      irSchemaVersion: render.executionMetadata.irSchemaVersion,
+      compilationSignature: render.executionMetadata.compilationSignature,
+      scheduleSignature: render.executionMetadata.scheduleSignature,
       graphSignature,
       presetName: callbacks.presetName,
       config,

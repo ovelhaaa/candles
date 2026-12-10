@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_executor_benchmarks",
+  "generatedAt": "2026-12-09T23:05:38.750Z",
+  "versions": {
+    "irSchemaVersion": 2,
+    "compilerVersion": "candles-compiler-m2.2.0",
+    "executorVersion": "candles-causal-executor-m2.2.0"
+  },
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "protocol": {
+    "sampleRate": 48000,
+    "blockSize": 128,
+    "blockDurationMsAt48kHz": 2.666667,
+    "telemetryMode": "normal",
+    "enableParamSmoothing": true,
+    "memoryProfile": "flexible"
+  },
+  "methodologyAndCaveats": {
+    "summary": "Head-to-head headless Node.js (V8) steady-state 128-sample block benchmark comparing legacy ReverbDspKernel (legacy_jacobi_1sample) vs CandlesCausalExecutor (causal_topological_v1), with explicit JIT warm-up before timed loops.",
+    "allocationNote": "CandlesCausalExecutor performs zero explicit JavaScript heap allocations inside processBlock() in steady state (pre-allocated Float32Array/Float64Array/Int32Array pools). However, V8 JIT compilation, hidden-class transitions, and runtime GC internals are outside JS user-code guarantees; therefore this benchmark does NOT claim hard-realtime GC-free proof.",
+    "audioWorkletNote": "Headless Node.js throughput is indicative of algorithmic cost only. Browser AudioWorklet thread scheduling, SharedArrayBuffer/MessagePort overhead, and live audio jitter qualification are deferred to Milestone M2.3."
+  },
+  "summary": {
+    "topologyCount": 7,
+    "minSpeedupCausalVsLegacy": 1.066,
+    "maxSpeedupCausalVsLegacy": 1.649,
+    "geometricMeanSpeedupCausalVsLegacy": 1.222,
+    "minCausalRealtimeHeadroomRatio": 7.82,
+    "maxDiagnosticOverheadRatio": 2.142
+  },
+  "benchmarks": [
+    {
+      "name": "minimal_passthrough",
+      "dspNodeCount": 2,
+      "dspEdgeCount": 1,
+      "irOperationCount": 3,
+      "instructionCount": 3,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 200,
+      "measuredBlocks": 4000,
+      "measuredSamples": 512000,
+      "lifecycleMs": {
+        "compileMedianMs": 1.164,
+        "prepareMedianMs": 0.321,
+        "resetMedianMs": 0.001
+      },
+      "legacy": {
+        "totalMs": 50.688,
+        "msPerBlock128": 0.01267,
+        "samplesPerSec": 10101109,
+        "realtimeHeadroomRatio": 210.44
+      },
+      "causal": {
+        "totalMs": 47.192,
+        "msPerBlock128": 0.0118,
+        "samplesPerSec": 10849203,
+        "realtimeHeadroomRatio": 226.03
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 25.274,
+        "msPerBlock128": 0.02527,
+        "samplesPerSec": 5064451,
+        "diagnosticOverheadRatio": 2.142
+      },
+      "speedupCausalVsLegacy": 1.074,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 32,
+        "parameterStorageBytes": 50,
+        "scalarStateBytes": 0,
+        "delayBufferBytes": 0,
+        "totalTypedArrayBytes": 82
+      }
+    },
+    {
+      "name": "cascade_8_filters",
+      "dspNodeCount": 10,
+      "dspEdgeCount": 9,
+      "irOperationCount": 19,
+      "instructionCount": 19,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 200,
+      "measuredBlocks": 3000,
+      "measuredSamples": 384000,
+      "lifecycleMs": {
+        "compileMedianMs": 3.274,
+        "prepareMedianMs": 1.519,
+        "resetMedianMs": 0.011
+      },
+      "legacy": {
+        "totalMs": 262.909,
+        "msPerBlock128": 0.08764,
+        "samplesPerSec": 1460584,
+        "realtimeHeadroomRatio": 30.43
+      },
+      "causal": {
+        "totalMs": 159.464,
+        "msPerBlock128": 0.05315,
+        "samplesPerSec": 2408066,
+        "realtimeHeadroomRatio": 50.17
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 60.118,
+        "msPerBlock128": 0.08016,
+        "samplesPerSec": 1596866,
+        "diagnosticOverheadRatio": 1.508
+      },
+      "speedupCausalVsLegacy": 1.649,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 288,
+        "parameterStorageBytes": 250,
+        "scalarStateBytes": 448,
+        "delayBufferBytes": 0,
+        "totalTypedArrayBytes": 986
+      }
+    },
+    {
+      "name": "parallel_4_delays",
+      "dspNodeCount": 7,
+      "dspEdgeCount": 9,
+      "irOperationCount": 20,
+      "instructionCount": 20,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 200,
+      "measuredBlocks": 2500,
+      "measuredSamples": 320000,
+      "lifecycleMs": {
+        "compileMedianMs": 3.943,
+        "prepareMedianMs": 1.934,
+        "resetMedianMs": 0.007
+      },
+      "legacy": {
+        "totalMs": 311.66,
+        "msPerBlock128": 0.12466,
+        "samplesPerSec": 1026760,
+        "realtimeHeadroomRatio": 21.39
+      },
+      "causal": {
+        "totalMs": 283.503,
+        "msPerBlock128": 0.1134,
+        "samplesPerSec": 1128737,
+        "realtimeHeadroomRatio": 23.52
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 78.606,
+        "msPerBlock128": 0.12577,
+        "samplesPerSec": 1017739,
+        "diagnosticOverheadRatio": 1.109
+      },
+      "speedupCausalVsLegacy": 1.099,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 240,
+        "parameterStorageBytes": 375,
+        "scalarStateBytes": 128,
+        "delayBufferBytes": 109328,
+        "totalTypedArrayBytes": 110071
+      }
+    },
+    {
+      "name": "schroeder_4comb_2allpass",
+      "dspNodeCount": 8,
+      "dspEdgeCount": 10,
+      "irOperationCount": 24,
+      "instructionCount": 24,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 200,
+      "measuredBlocks": 2000,
+      "measuredSamples": 256000,
+      "lifecycleMs": {
+        "compileMedianMs": 4.935,
+        "prepareMedianMs": 1.921,
+        "resetMedianMs": 0.008
+      },
+      "legacy": {
+        "totalMs": 336.892,
+        "msPerBlock128": 0.16845,
+        "samplesPerSec": 759887,
+        "realtimeHeadroomRatio": 15.83
+      },
+      "causal": {
+        "totalMs": 316.048,
+        "msPerBlock128": 0.15802,
+        "samplesPerSec": 810003,
+        "realtimeHeadroomRatio": 16.88
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 95.197,
+        "msPerBlock128": 0.19039,
+        "samplesPerSec": 672292,
+        "diagnosticOverheadRatio": 1.205
+      },
+      "speedupCausalVsLegacy": 1.066,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 288,
+        "parameterStorageBytes": 500,
+        "scalarStateBytes": 208,
+        "delayBufferBytes": 84216,
+        "totalTypedArrayBytes": 85212
+      }
+    },
+    {
+      "name": "fdn4_hadamard",
+      "dspNodeCount": 9,
+      "dspEdgeCount": 17,
+      "irOperationCount": 29,
+      "instructionCount": 29,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 200,
+      "measuredBlocks": 1500,
+      "measuredSamples": 192000,
+      "lifecycleMs": {
+        "compileMedianMs": 5.735,
+        "prepareMedianMs": 2.393,
+        "resetMedianMs": 0.009
+      },
+      "legacy": {
+        "totalMs": 287.651,
+        "msPerBlock128": 0.19177,
+        "samplesPerSec": 667476,
+        "realtimeHeadroomRatio": 13.91
+      },
+      "causal": {
+        "totalMs": 228.937,
+        "msPerBlock128": 0.15262,
+        "samplesPerSec": 838658,
+        "realtimeHeadroomRatio": 17.47
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 78.229,
+        "msPerBlock128": 0.20861,
+        "samplesPerSec": 613584,
+        "diagnosticOverheadRatio": 1.367
+      },
+      "speedupCausalVsLegacy": 1.256,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 384,
+        "parameterStorageBytes": 678,
+        "scalarStateBytes": 128,
+        "delayBufferBytes": 135280,
+        "totalTypedArrayBytes": 136470
+      }
+    },
+    {
+      "name": "fdn8_householder",
+      "dspNodeCount": 20,
+      "dspEdgeCount": 37,
+      "irOperationCount": 64,
+      "instructionCount": 64,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 150,
+      "measuredBlocks": 1000,
+      "measuredSamples": 128000,
+      "lifecycleMs": {
+        "compileMedianMs": 13.471,
+        "prepareMedianMs": 7.488,
+        "resetMedianMs": 0.042
+      },
+      "legacy": {
+        "totalMs": 371.632,
+        "msPerBlock128": 0.37163,
+        "samplesPerSec": 344427,
+        "realtimeHeadroomRatio": 7.18
+      },
+      "causal": {
+        "totalMs": 340.986,
+        "msPerBlock128": 0.34099,
+        "samplesPerSec": 375382,
+        "realtimeHeadroomRatio": 7.82
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 120.293,
+        "msPerBlock128": 0.48117,
+        "samplesPerSec": 266018,
+        "diagnosticOverheadRatio": 1.411
+      },
+      "speedupCausalVsLegacy": 1.09,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 880,
+        "parameterStorageBytes": 1537,
+        "scalarStateBytes": 768,
+        "delayBufferBytes": 259440,
+        "totalTypedArrayBytes": 262625
+      }
+    },
+    {
+      "name": "large_preset_giant_space_fdn8",
+      "dspNodeCount": 15,
+      "dspEdgeCount": 32,
+      "irOperationCount": 54,
+      "instructionCount": 54,
+      "sampleRate": 48000,
+      "blockSize": 128,
+      "warmupBlocks": 150,
+      "measuredBlocks": 1000,
+      "measuredSamples": 128000,
+      "lifecycleMs": {
+        "compileMedianMs": 11.676,
+        "prepareMedianMs": 6.005,
+        "resetMedianMs": 0.023
+      },
+      "legacy": {
+        "totalMs": 443.067,
+        "msPerBlock128": 0.44307,
+        "samplesPerSec": 288895,
+        "realtimeHeadroomRatio": 6.02
+      },
+      "causal": {
+        "totalMs": 309.49,
+        "msPerBlock128": 0.30949,
+        "samplesPerSec": 413583,
+        "realtimeHeadroomRatio": 8.62
+      },
+      "causalDiagnosticMode": {
+        "totalMs": 105.716,
+        "msPerBlock128": 0.42287,
+        "samplesPerSec": 302697,
+        "diagnosticOverheadRatio": 1.366
+      },
+      "speedupCausalVsLegacy": 1.432,
+      "memoryTypedArraysBytes": {
+        "signalStorageBytes": 720,
+        "parameterStorageBytes": 1462,
+        "scalarStateBytes": 304,
+        "delayBufferBytes": 554960,
+        "totalTypedArrayBytes": 557446
+      }
+    }
+  ]
+}

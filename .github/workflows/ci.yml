@@ -1,4 +1,4 @@
-name: CI — Candles M2.1 Compiler & Qualification Pipeline
+name: CI — Candles M2.2 Causal Executor & Qualification Pipeline
 
 on:
   push:
@@ -30,32 +30,39 @@ jobs:
       - name: Core, DSP, Analysis & Persistence Test Suite
         run: npm test
 
-      - name: M2.1 Graph Compiler Verification Suite (6 sub-suites)
+      - name: M2.1/M2.2 Graph Compiler Verification Suite
         run: npm run test:compiler
+
+      - name: M2.2 Causal Execution Engine Test Suite (8 sub-suites)
+        run: npm run test:executor
 
       - name: M1.3.1 Golden Baseline & M2 Temporal Reference Fixtures
         run: npm run test:baseline
 
-      - name: Read-Only Golden Baseline Verification
+      - name: Read-Only Legacy Golden Baseline Verification (m1_3_1)
         run: npm run baseline:verify
 
       - name: M1.3 Extended Acoustic & Controlled Experiments Suite
         run: npm run test:analysis:extended
 
-      - name: M1.3 Extended Dual-Channel 30s Stability & Dynamic Stress Suite
+      - name: M1.3 Extended Dual-Channel 30s Stability & Dynamic Stress Suite (Legacy)
         run: npm run test:stability:extended
 
-      - name: Generate M2.1 Compiler Qualification Reports & Benchmarks
-        run: npm run report:m2-1
+      - name: M2.2 Extended 15s & 30s Limiter-OFF Stability Suite (Causal)
+        run: npm run test:executor:stability:extended
 
-      - name: Upload M2.1 Verification Reports Artifact
+      - name: Generate M2.2 Qualification Reports & Head-to-Head Benchmarks
+        run: npm run report:m2-2
+
+      - name: Upload M2.2 Verification Reports Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2-1-verification-reports
+          name: m2-2-verification-reports
           path: |
-            reports/m2_1_*.json
-            reports/ir_examples/*.ir.json
-          if-no-files-found: error
+            reports/m2_2_*.json
+            reports/baselines/m2_2_causal/manifest.json
+          if-no-files-found: ignore
 
   browser-verify:
     runs-on: ubuntu-latest
@@ -86,8 +93,62 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2-1-browser-qualification
+          name: m2-2-browser-qualification
           path: |
             reports/m1_3_1_browser_verification.json
             reports/screenshots/*.png
+          if-no-files-found: ignore
+
+  consolidate-reports:
+    runs-on: ubuntu-latest
+    needs: [verify, browser-verify]
+    if: always()
+    steps:
+      - name: Download M2.2 Verification Reports
+        uses: actions/download-artifact@v4
+        with:
+          name: m2-2-verification-reports
+          path: reports-merged
+        continue-on-error: true
+
+      - name: Download Browser Qualification Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: m2-2-browser-qualification
+          path: reports-browser
+        continue-on-error: true
+
+      - name: Consolidate Final Qualification Report After Browser Verification
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const consPath = path.resolve("reports-merged/m2_2_consolidated_qualification.json");
+            const browserPath = path.resolve("reports-browser/reports/m1_3_1_browser_verification.json");
+            const browserAltPath = path.resolve("reports-browser/m1_3_1_browser_verification.json");
+            const consolidated = fs.existsSync(consPath)
+              ? JSON.parse(fs.readFileSync(consPath, "utf8"))
+              : { milestone: "M2.2", overallStatus: "FAIL", missingVerifyArtifact: true };
+            const bPath = fs.existsSync(browserPath) ? browserPath : fs.existsSync(browserAltPath) ? browserAltPath : null;
+            consolidated.ciConsolidation = {
+              consolidatedAt: new Date().toISOString(),
+              verifyJobResult: "${{ needs.verify.result }}",
+              browserVerifyJobResult: "${{ needs.browser-verify.result }}",
+              browserReportAttached: Boolean(bPath),
+              browserReportSummary: bPath ? JSON.parse(fs.readFileSync(bPath, "utf8")) : null,
+            };
+            fs.mkdirSync("reports-final", { recursive: true });
+            fs.writeFileSync(
+              path.resolve("reports-final/m2_2_consolidated_qualification.json"),
+              JSON.stringify(consolidated, null, 2) + "\n",
+              "utf8"
+            );
+          '
+
+      - name: Upload Final Consolidated Qualification Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m2-2-consolidated-qualification
+          path: reports-final/m2_2_consolidated_qualification.json
           if-no-files-found: ignore

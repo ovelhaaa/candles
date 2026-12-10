@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_temporal_validation",
+  "generatedAt": "2026-12-09T23:03:19.240Z",
+  "overallStatus": "PASS",
+  "fixtures": {
+    "fixtureA_directPassthrough": {
+      "expectedSample": 0,
+      "actualSample": 0,
+      "y0": 1
+    },
+    "fixtureB_10NodeCascade": {
+      "expectedSample": 0,
+      "actualSample": 0,
+      "y0": 1
+    },
+    "fixtureC_parallel1HopVs3Hop": {
+      "expectedY0": 1,
+      "actualY0": 1,
+      "zeroCombSplit": true
+    },
+    "fixtureD_explicitDelay2msAt48kHz": {
+      "expectedSample": 96,
+      "actualSample": 96,
+      "y96": 1
+    },
+    "fixtureE_schroederAllpass": {
+      "y0Expected": -0.5,
+      "y0Actual": -0.5,
+      "y96Expected": 0.75,
+      "y96Actual": 0.75,
+      "y192Expected": 0.375,
+      "y192Actual": 0.375
+    },
+    "fixtureG_externalFeedbackPeriod": {
+      "expectedPeriodSamples": 96,
+      "y0": 1,
+      "y96": 0.5,
+      "y192": 0.25,
+      "y288": 0.125
+    }
+  },
+  "invariance": {
+    "blockSizesTested": [
+      1,
+      16,
+      32,
+      64,
+      128,
+      256
+    ],
+    "blockSizeMaxAbsDiff": 0,
+    "blockSizeBitExact": true,
+    "sampleRateScaling": [
+      {
+        "sampleRate": 44100,
+        "delayMs": 10,
+        "expectedSample": 441,
+        "actualSample": 441,
+        "exact": true
+      },
+      {
+        "sampleRate": 48000,
+        "delayMs": 10,
+        "expectedSample": 480,
+        "actualSample": 480,
+        "exact": true
+      },
+      {
+        "sampleRate": 96000,
+        "delayMs": 10,
+        "expectedSample": 960,
+        "actualSample": 960,
+        "exact": true
+      }
+    ]
+  }
+}

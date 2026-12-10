@@ -214,17 +214,29 @@ export function verifyExecutionSchedule(
     }
   }
 
-  // Invariant 5: All parameter slots resolved
+  // Invariant 5: All parameter slots resolved AND any CV signal consumed by an op is produced strictly before op
   let allParameterSlotsResolved = true;
   for (const op of operations) {
+    const opPos = posMap.get(op.id);
     for (const pId of op.parameterSlotIds) {
       const pSlot = paramSlotMap.get(pId);
       if (!pSlot) {
         allParameterSlotsResolved = false;
         errors.push(`Operation "${op.id}" references unknown parameter slot "${pId}".`);
-      } else if (pSlot.cvSignalSlotId && !signalSlotMap.has(pSlot.cvSignalSlotId)) {
-        allParameterSlotsResolved = false;
-        errors.push(`Parameter slot "${pId}" references unknown CV signal slot "${pSlot.cvSignalSlotId}".`);
+      } else if (pSlot.cvSignalSlotId) {
+        const cvSig = signalSlotMap.get(pSlot.cvSignalSlotId);
+        if (!cvSig) {
+          allParameterSlotsResolved = false;
+          errors.push(`Parameter slot "${pId}" references unknown CV signal slot "${pSlot.cvSignalSlotId}".`);
+        } else {
+          const cvProdPos = posMap.get(cvSig.producerOpId);
+          if (cvProdPos === undefined || opPos === undefined || cvProdPos >= opPos) {
+            allParameterSlotsResolved = false;
+            errors.push(
+              `CV signal slot "${pSlot.cvSignalSlotId}" for parameter "${pId}" used by "${op.id}" (step ${opPos}) before producer "${cvSig.producerOpId}" (step ${cvProdPos}).`,
+            );
+          }
+        }
       }
     }
   }

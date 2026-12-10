@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_legacy_vs_causal_comparison",
+  "generatedAt": "2026-12-09T23:04:09.448Z",
+  "protocol": {
+    "sampleRate": 48000,
+    "durationSec": 5,
+    "blockSize": 128,
+    "channelMode": "stereo-matrix",
+    "limiterMode": "off",
+    "memoryProfile": "flexible",
+    "excitation": {
+      "kind": "unitImpulse",
+      "amplitude": 1,
+      "seed": 1337
+    },
+    "spectralMode": "full",
+    "spectrogramChannel": "combinedEnergy",
+    "initialState": "zeroed_deterministic"
+  },
+  "scientificNote": "Differences between legacy_jacobi_1sample and causal_topological_v1 are mathematically expected because legacy semantics insert +1 implicit sample delay on every graph edge. These comparisons characterize the physical acoustic consequences prior to M2.3 migration.",
+  "overallStatus": "PASS",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 1,
+        "causal": 0,
+        "deltaSamples": -1
+      },
+      "onsetSampleR": {
+        "legacy": 1,
+        "causal": 0,
+        "deltaSamples": -1
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 1,
+        "rmsDiff": 0.003302,
+        "legacyEnergy": 2.6236,
+        "causalEnergy": 2.6236,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 0.882,
+          "causal": 0.8802,
+          "delta": -0.0018
+        },
+        "t20LSec": {
+          "legacy": 0.7151,
+          "causal": 0.715,
+          "delta": -0.0001
+        },
+        "t30LSec": {
+          "legacy": 0.7534,
+          "causal": 0.7534,
+          "delta": 0
+        },
+        "c50Db": {
+          "legacy": 8.57,
+          "causal": 8.57,
+          "delta": 0
+        },
+        "c80Db": {
+          "legacy": 11.046,
+          "causal": 11.046,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 1,
+        "rmsDiff": 0.003608,
+        "legacyEnergy": 3.125,
+        "causalEnergy": 3.125,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 5.4087,
+          "causal": 5.408,
+          "delta": -0.0008
+        },
+        "t20LSec": {
+          "legacy": 4.3278,
+          "causal": 4.3272,
+          "delta": -0.0006
+        },
+        "t30LSec": {
+          "legacy": 4.1733,
+          "causal": 4.1727,
+          "delta": -0.0006
+        },
+        "c50Db": {
+          "legacy": 2.499,
+          "causal": 2.499,
+          "delta": 0
+        },
+        "c80Db": {
+          "legacy": 2.499,
+          "causal": 2.499,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 1,
+        "rmsDiff": 0.005585,
+        "legacyEnergy": 7.5022,
+        "causalEnergy": 7.502,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 1.031,
+          "causal": 1.0297,
+          "delta": -0.0013
+        },
+        "t20LSec": {
+          "legacy": 1.0139,
+          "causal": 1.0114,
+          "delta": -0.0025
+        },
+        "t30LSec": {
+          "legacy": 1.0366,
+          "causal": 1.0348,
+          "delta": -0.0018
+        },
+        "c50Db": {
+          "legacy": 0.498,
+          "causal": 0.499,
+          "delta": 0
+        },
+        "c80Db": {
+          "legacy": 2.987,
+          "causal": 2.987,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": 772.5,
+          "causal": 1337.5
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 0.7,
+        "rmsDiff": 0.002951,
+        "legacyEnergy": 2.0827,
+        "causalEnergy": 2.0827,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 0.2509,
+          "causal": 0.2508,
+          "delta": -0.0001
+        },
+        "t20LSec": {
+          "legacy": 0.249,
+          "causal": 0.249,
+          "delta": 0
+        },
+        "t30LSec": {
+          "legacy": 0.2423,
+          "causal": 0.2423,
+          "delta": 0
+        },
+        "c50Db": {
+          "legacy": 15.763,
+          "causal": 15.763,
+          "delta": 0
+        },
+        "c80Db": {
+          "legacy": 22.001,
+          "causal": 22.001,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 0.7,
+        "rmsDiff": 0.00209,
+        "legacyEnergy": 1.0555,
+        "causalEnergy": 1.0555,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": null,
+          "causal": null,
+          "delta": null
+        },
+        "t20LSec": {
+          "legacy": 0.2591,
+          "causal": 0.2588,
+          "delta": -0.0003
+        },
+        "t30LSec": {
+          "legacy": 0.2228,
+          "causal": 0.2226,
+          "delta": -0.0002
+        },
+        "c50Db": {
+          "legacy": 20.721,
+          "causal": 20.722,
+          "delta": 0.001
+        },
+        "c80Db": {
+          "legacy": 32.012,
+          "causal": 32.012,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 0.8,
+        "rmsDiff": 0.003427,
+        "legacyEnergy": 2.6721,
+        "causalEnergy": 2.9668,
+        "energyRatioCausalOverLegacy": 1.1103
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 7.3844,
+          "causal": 9.2989,
+          "delta": 1.9145
+        },
+        "t20LSec": {
+          "legacy": 9.8317,
+          "causal": 6.6862,
+          "delta": -3.1455
+        },
+        "t30LSec": {
+          "legacy": 6.503,
+          "causal": 5.934,
+          "delta": -0.569
+        },
+        "c50Db": {
+          "legacy": -0.365,
+          "causal": -1.199,
+          "delta": -0.834
+        },
+        "c80Db": {
+          "legacy": -0.365,
+          "causal": -1.199,
+          "delta": -0.834
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 1,
+        "rmsDiff": 0.002989,
+        "legacyEnergy": 2.1996,
+        "causalEnergy": 2.1996,
+        "energyRatioCausalOverLegacy": 1
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": null,
+          "causal": null,
+          "delta": null
+        },
+        "t20LSec": {
+          "legacy": 10.0041,
+          "causal": 10.002,
+          "delta": -0.0021
+        },
+        "t30LSec": {
+          "legacy": 10.462,
+          "causal": 10.4599,
+          "delta": -0.0022
+        },
+        "c50Db": {
+          "legacy": 10.008,
+          "causal": 10.008,
+          "delta": 0
+        },
+        "c80Db": {
+          "legacy": 10.008,
+          "causal": 10.008,
+          "delta": 0
+        },
+        "mixingTimeMs": {
+          "legacy": null,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "onsetSampleR": {
+        "legacy": 2,
+        "causal": 0,
+        "deltaSamples": -2
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 0.8,
+        "rmsDiff": 0.002915,
+        "legacyEnergy": 1.9823,
+        "causalEnergy": 2.0943,
+        "energyRatioCausalOverLegacy": 1.0565
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 2.8901,
+          "causal": 3.0197,
+          "delta": 0.1296
+        },
+        "t20LSec": {
+          "legacy": 2.5431,
+          "causal": 2.3738,
+          "delta": -0.1693
+        },
+        "t30LSec": {
+          "legacy": 2.5681,
+          "causal": 2.3816,
+          "delta": -0.1865
+        },
+        "c50Db": {
+          "legacy": 2.786,
+          "causal": 2.149,
+          "delta": -0.636
+        },
+        "c80Db": {
+          "legacy": 4.51,
+          "causal": 3.73,
+          "delta": -0.78
+        },
+        "mixingTimeMs": {
+          "legacy": 1610,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "scientificClassification": "expected_causal_temporal_shift",
+      "rationale": "Eliminating implicit 1-sample-per-hop Jacobi latency shifts arrival times, parallel phase alignment, and feedback loop periods as predicted by causal_topological_v1 semantics.",
+      "onsetSampleL": {
+        "legacy": 5913,
+        "causal": 5907,
+        "deltaSamples": -6
+      },
+      "onsetSampleR": {
+        "legacy": 5913,
+        "causal": 5907,
+        "deltaSamples": -6
+      },
+      "waveformDiff": {
+        "maxAbsDiff": 0.878236,
+        "rmsDiff": 0.010211,
+        "legacyEnergy": 25.0709,
+        "causalEnergy": 25.0825,
+        "energyRatioCausalOverLegacy": 1.0005
+      },
+      "acousticDeltas": {
+        "edtLSec": {
+          "legacy": 3.1646,
+          "causal": 3.1625,
+          "delta": -0.0021
+        },
+        "t20LSec": {
+          "legacy": 2.679,
+          "causal": 2.674,
+          "delta": -0.005
+        },
+        "t30LSec": {
+          "legacy": 2.753,
+          "causal": 2.7511,
+          "delta": -0.0019
+        },
+        "c50Db": {
+          "legacy": -4.009,
+          "causal": -4.012,
+          "delta": -0.003
+        },
+        "c80Db": {
+          "legacy": -3.909,
+          "causal": -3.912,
+          "delta": -0.003
+        },
+        "mixingTimeMs": {
+          "legacy": 1960,
+          "causal": null
+        },
+        "globalCorrelation": {
+          "legacy": 1,
+          "causal": 1
+        },
+        "stereoWidthIndex": {
+          "legacy": 0,
+          "causal": 0
+        }
+      }
+    }
+  ]
+}

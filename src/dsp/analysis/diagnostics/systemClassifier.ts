@@ -19,7 +19,10 @@
  *      passing finite probes NEVER auto-promotes `UNKNOWN` to `LTI`!
  */
 
+import { compileDspGraph } from '../../compiler';
+import { TemporalSemantics } from '../../compiler/contract/temporalSemantics';
 import { DspEdge, DspGraph, DspNode } from '../../contract/types';
+import { createCausalExecutor } from '../../executor';
 import { compileSafeMathExpression, evaluateSafeMathAst, MathExprNode } from '../../math/safeExpression';
 import { createDspKernelModule } from '../../runtime/reverbKernel.js';
 import { EmpiricalProbeResult, SystemClass, SystemClassification } from '../types';
@@ -692,15 +695,43 @@ export function runEmpiricalSystemProbes(
   graph: DspGraph,
   sampleRate: number,
   probeDurationSec = 0.25,
+  temporalSemantics: TemporalSemantics = 'legacy_jacobi_1sample',
 ): EmpiricalProbeResult {
   const n = Math.max(512, Math.min(24000, Math.round(sampleRate * probeDurationSec)));
 
+  const compiledCausal =
+    temporalSemantics === 'causal_topological_v1'
+      ? compileDspGraph(graph, { sampleRate, memoryProfile: 'flexible' })
+      : null;
+
   const runSignal = (inL: Float32Array, inR: Float32Array): { outL: Float32Array; outR: Float32Array } => {
-    const kernel = new ReverbDspKernel({ sampleRate, enableParamSmoothing: false });
-    kernel.setGraph(graph, sampleRate, { resetState: true });
     const outL = new Float32Array(n);
     const outR = new Float32Array(n);
     const bs = 256;
+    if (temporalSemantics === 'causal_topological_v1' && compiledCausal?.ok && compiledCausal.ir) {
+      const exec = createCausalExecutor();
+      const prep = exec.prepare(compiledCausal.ir, {
+        telemetryMode: 'offline',
+        enableParamSmoothing: false,
+      });
+      if (!prep.ok) {
+        throw new Error(`Causal probe preparation failed: ${prep.diagnostics.map((d) => d.message).join('; ')}`);
+      }
+      for (let off = 0; off < n; off += bs) {
+        const cnt = Math.min(bs, n - off);
+        exec.processBlock(
+          inL.subarray(off, off + cnt),
+          inR.subarray(off, off + cnt),
+          outL.subarray(off, off + cnt),
+          outR.subarray(off, off + cnt),
+          cnt,
+        );
+      }
+      return { outL, outR };
+    }
+
+    const kernel = new ReverbDspKernel({ sampleRate, enableParamSmoothing: false });
+    kernel.setGraph(graph, sampleRate, { resetState: true });
     for (let off = 0; off < n; off += bs) {
       const cnt = Math.min(bs, n - off);
       kernel.processBlock(
@@ -833,11 +864,12 @@ export function classifyDspSystem(
   graph: DspGraph,
   sampleRate: number,
   runEmpiricalProbes = false,
+  temporalSemantics: TemporalSemantics = 'legacy_jacobi_1sample',
 ): SystemClassification {
   const base = classifyDspSystemStatic(graph);
   if (!runEmpiricalProbes) return base;
 
-  const probes = runEmpiricalSystemProbes(graph, sampleRate);
+  const probes = runEmpiricalSystemProbes(graph, sampleRate, 0.25, temporalSemantics);
   const warnings = [...base.interpretationWarnings];
 
   // CONSERVATIVE MERGE (M1.3.1-D):

@@ -28,6 +28,7 @@ import {
 } from '../../contract/types';
 import { PRIMITIVE_SPECS } from '../../contract/primitives';
 import {
+  CausalityAssumption,
   ChannelCouplingMode,
   DirectFeedthroughStatus,
   NodeCategory,
@@ -677,16 +678,26 @@ export function getAllPrimitiveContracts(): PrimitiveTemporalContract[] {
   return (Object.keys(PRIMITIVE_SPECS) as DspNodeType[]).map((t) => PRIMITIVE_TEMPORAL_CONTRACTS[t]);
 }
 
+export interface ResolveTemporalOptions {
+  /**
+   * Strategy A (M2.2.0-D): Conservatively keep direct feedthrough for runtime-mutable/smoothed
+   * conditional parameters so hot parameter updates and smoothing tails cannot violate the schedule.
+   */
+  conservativeCausality?: boolean;
+}
+
 export function resolveNodeTemporalBehavior(
   node: DspNode,
   edges: DspEdge[],
   sampleRate: number,
+  options: ResolveTemporalOptions = {},
 ): NodeTemporalResolution {
   const contract = getPrimitiveContract(node.type);
   if (!contract) {
     throw new Error(`UNKNOWN_TEMPORAL_DEPENDENCY: No primitive contract for node type "${String(node.type)}".`);
   }
 
+  const conservative = Boolean(options.conservativeCausality);
   const bypassed =
     Boolean(node.bypassed) &&
     node.type !== 'audioIn' &&
@@ -694,6 +705,7 @@ export function resolveNodeTemporalBehavior(
     node.type !== 'audioFile';
   const cvSet = connectedCvParamsForNode(node.id, edges);
   const feedthroughPairs: ResolvedFeedthroughPair[] = [];
+  const causalityAssumptions: CausalityAssumption[] = [];
   const notes: string[] = [];
 
   let supportsStateSplit = false;
@@ -702,7 +714,11 @@ export function resolveNodeTemporalBehavior(
   let readStateInputPorts: string[] = [];
   let computeInputPorts: string[] = [];
   let writeStateInputPorts: string[] = [];
+  let readStateParams: string[] = [];
+  let computeParams: string[] = [];
+  let writeStateParams: string[] = [];
   const primaryOutputPorts = [...contract.signalOutputPorts];
+  const allContractParamNames = contract.parameters.map((p) => p.name);
 
   const srMs = sampleRate * 0.001;
 
@@ -832,7 +848,11 @@ export function resolveNodeTemporalBehavior(
       readStateInputPorts: [],
       computeInputPorts,
       writeStateInputPorts: [],
+      readStateParams: [],
+      computeParams: [],
+      writeStateParams: [],
       primaryOutputPorts,
+      causalityAssumptions,
       notes,
     };
   }
@@ -840,6 +860,7 @@ export function resolveNodeTemporalBehavior(
   switch (node.type) {
     case 'audioIn':
     case 'audioFile': {
+      computeParams = [...allContractParamNames];
       break;
     }
     case 'audioOut': {
@@ -854,12 +875,21 @@ export function resolveNodeTemporalBehavior(
       });
       addCvPairs(['gain'], true, 'AudioOut gain CV scales host output instantaneously.');
       computeInputPorts = ['in', ...(cvSet.has('gain') ? ['param-gain'] : [])];
+      computeParams = [...allContractParamNames];
       break;
     }
     case 'delay':
     case 'modDelay': {
       supportsStateSplit = true;
       minIntrinsicDelaySamples = 1;
+      causalityAssumptions.push({
+        nodeId: node.id,
+        nodeType: node.type,
+        paramName: 'bypassed',
+        kind: 'active_not_bypassed',
+        expectedValue: false,
+        note: `${node.type} relies on active state split (>= 1 sample delay). Bypassing introduces direct feedthrough.`,
+      });
       feedthroughPairs.push(
         {
           inputPortId: 'in-1',
@@ -884,11 +914,22 @@ export function resolveNodeTemporalBehavior(
       addCvPairs(['feedback'], false, `${node.type} param-feedback is used only in WRITE_STATE for future samples.`);
       readStateInputPorts = ['in-2', ...(cvSet.has('delayMs') ? ['param-delayMs'] : [])];
       writeStateInputPorts = ['in-1', ...(cvSet.has('feedback') ? ['param-feedback'] : [])];
+      readStateParams = ['delayMs'];
+      computeParams = [];
+      writeStateParams = ['feedback'];
       break;
     }
     case 'comb': {
       supportsStateSplit = true;
       minIntrinsicDelaySamples = 1;
+      causalityAssumptions.push({
+        nodeId: node.id,
+        nodeType: node.type,
+        paramName: 'bypassed',
+        kind: 'active_not_bypassed',
+        expectedValue: false,
+        note: 'Comb relies on active state split (>= 1 sample delay). Bypassing introduces direct feedthrough.',
+      });
       feedthroughPairs.push(
         {
           inputPortId: 'in-1',
@@ -917,14 +958,37 @@ export function resolveNodeTemporalBehavior(
         ...(cvSet.has('feedback') ? ['param-feedback'] : []),
         ...(cvSet.has('damping') ? ['param-damping'] : []),
       ];
+      readStateParams = ['delayMs'];
+      computeParams = [];
+      writeStateParams = ['feedback', 'damping'];
       break;
     }
     case 'allpass': {
       const gainVal = getScalar(node.parameters, 'gain', 0.7);
       const hasGainCv = cvSet.has('gain');
-      const hasPrimaryFt = hasGainCv || gainVal !== 0;
+      const hasPrimaryFt = conservative || hasGainCv || gainVal !== 0;
       supportsStateSplit = true;
       minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 1;
+      if (!hasPrimaryFt) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'gain',
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: 'Schedule assumes allpass.gain === 0 (and converged smoothed gain === 0); changing gain to non-zero requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Active non-bypassed allpass with gain===0 acts as pure delay.',
+          },
+        );
+      }
       feedthroughPairs.push(
         {
           inputPortId: 'in-1',
@@ -933,7 +997,7 @@ export function resolveNodeTemporalBehavior(
           hasDirectFeedthrough: hasPrimaryFt,
           channelCoupling: 'independent_lr',
           reason: hasPrimaryFt
-            ? `Canonical Schroeder allpass has direct feedthrough y[n] = -g*x[n] + (1-g^2)*d[n] (gain=${gainVal}, gainCV=${hasGainCv}).`
+            ? `Canonical Schroeder allpass preserves direct feedthrough y[n] = -g*x[n] + (1-g^2)*d[n] (gain=${gainVal}, gainCV=${hasGainCv}, conservative=${conservative}).`
             : 'Schroeder allpass with static gain === 0 and no gain CV degenerates to a pure delay line (no direct feedthrough).',
           isConditional: true,
         },
@@ -950,12 +1014,17 @@ export function resolveNodeTemporalBehavior(
       addCvPairs(['delayMs'], true, 'Allpass param-delayMs instantaneously shifts the read tap position.');
       addCvPairs(['gain'], true, 'Allpass param-gain instantaneously enters y[n] = -g*v[n] + d[n].');
       readStateInputPorts = ['in-2', ...(cvSet.has('delayMs') ? ['param-delayMs'] : [])];
+      readStateParams = ['delayMs'];
       if (hasPrimaryFt) {
         computeInputPorts = ['in-1', ...(hasGainCv ? ['param-gain'] : [])];
         writeStateInputPorts = ['in-1', ...(hasGainCv ? ['param-gain'] : [])];
+        computeParams = ['gain'];
+        writeStateParams = ['gain'];
       } else {
         computeInputPorts = [];
         writeStateInputPorts = ['in-1'];
+        computeParams = [];
+        writeStateParams = ['gain'];
       }
       break;
     }
@@ -966,7 +1035,7 @@ export function resolveNodeTemporalBehavior(
         ['t3', 'g3', 45, 0.15],
         ['t4', 'g4', 70, 0.05],
       ];
-      let hasZeroSampleTapRisk = false;
+      let hasZeroSampleTapRisk = conservative;
       let minActiveTapSamples = Infinity;
       for (const [tKey, gKey, defT, defG] of taps) {
         const g = getScalar(node.parameters, gKey, defG);
@@ -983,7 +1052,31 @@ export function resolveNodeTemporalBehavior(
         }
       }
       supportsStateSplit = !hasZeroSampleTapRisk;
-      minIntrinsicDelaySamples = hasZeroSampleTapRisk ? 0 : (Number.isFinite(minActiveTapSamples) ? Math.max(1, minActiveTapSamples) : 1);
+      minIntrinsicDelaySamples = hasZeroSampleTapRisk
+        ? 0
+        : Number.isFinite(minActiveTapSamples)
+          ? Math.max(1, minActiveTapSamples)
+          : 1;
+      if (supportsStateSplit) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 't1..t4,g1..g4',
+            kind: 'nonzero_tap_delay',
+            expectedValue: '>=1 sample',
+            note: 'All active multitap taps are assumed >= 1 sample; reducing an active tap below 1 sample requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Multitap state split requires active non-bypassed execution.',
+          },
+        );
+      }
       feedthroughPairs.push({
         inputPortId: 'in',
         outputPortId: 'out',
@@ -991,7 +1084,7 @@ export function resolveNodeTemporalBehavior(
         hasDirectFeedthrough: hasZeroSampleTapRisk,
         channelCoupling: 'independent_lr',
         reason: hasZeroSampleTapRisk
-          ? 'Multitap writes buf[ptr]=x[n] before reading taps; an active tap has delay < 1 sample or CV-modulated tap time, creating potential direct feedthrough.'
+          ? 'Multitap writes buf[ptr]=x[n] before reading taps; conservative mode or an active tap < 1 sample / tap-time CV preserves direct feedthrough.'
           : `All active multitap taps have static delay >= 1 sample (min=${minIntrinsicDelaySamples} samples) with no tap-time CV.`,
         isConditional: true,
       });
@@ -1003,17 +1096,43 @@ export function resolveNodeTemporalBehavior(
       if (supportsStateSplit) {
         readStateInputPorts = contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
         writeStateInputPorts = ['in'];
+        readStateParams = [...allContractParamNames];
+        computeParams = [];
+        writeStateParams = [];
       } else {
         computeInputPorts = ['in', ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`)];
+        readStateParams = [];
+        computeParams = [...allContractParamNames];
+        writeStateParams = [];
       }
       break;
     }
     case 'pitchShift': {
       const mix = getScalar(node.parameters, 'mix', 1.0);
       const hasMixCv = cvSet.has('mix');
-      const hasDryPath = hasMixCv || mix < 1.0;
+      const hasDryPath = conservative || hasMixCv || mix < 1.0;
       supportsStateSplit = true;
       minIntrinsicDelaySamples = hasDryPath ? 0 : 1;
+      if (!hasDryPath) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'mix',
+            kind: 'full_wet_mix',
+            expectedValue: 1.0,
+            note: 'Schedule assumes pitchShift.mix === 1.0 (converged); reducing mix < 1.0 introduces dry direct feedthrough and requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'PitchShift pure-wet split requires active non-bypassed execution.',
+          },
+        );
+      }
       feedthroughPairs.push({
         inputPortId: 'in',
         outputPortId: 'out',
@@ -1021,19 +1140,23 @@ export function resolveNodeTemporalBehavior(
         hasDirectFeedthrough: hasDryPath,
         channelCoupling: 'independent_lr',
         reason: hasDryPath
-          ? `PitchShift dry blend (1 - mix)*x[n] creates instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}).`
+          ? `PitchShift dry blend (1 - mix)*x[n] preserves instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}, conservative=${conservative}).`
           : 'PitchShift at static mix === 1.0 (no mix CV) reads dual granular taps at >= 1 sample before writing input.',
         isConditional: true,
       });
       addCvPairs(['semitones', 'windowMs'], true, 'PitchShift semitones/windowMs CV shifts granular read taps instantaneously.');
       addCvPairs(['mix'], true, 'PitchShift mix CV instantaneously blends dry/wet output.');
       readStateInputPorts = ['semitones', 'windowMs'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+      readStateParams = ['semitones', 'windowMs'];
       if (hasDryPath) {
         computeInputPorts = ['in', ...(hasMixCv ? ['param-mix'] : [])];
+        computeParams = ['mix'];
       } else {
         computeInputPorts = [];
+        computeParams = [];
       }
       writeStateInputPorts = ['in'];
+      writeStateParams = [];
       break;
     }
     case 'chorus': {
@@ -1041,9 +1164,29 @@ export function resolveNodeTemporalBehavior(
       const hasMixCv = cvSet.has('mix');
       const minChorusDelaySamples = 0.5 * srMs;
       const wetStrictlyDelayed = minChorusDelaySamples >= 2.0;
-      const hasDirectFt = hasMixCv || mix < 1.0 || !wetStrictlyDelayed;
+      const hasDirectFt = conservative || hasMixCv || mix < 1.0 || !wetStrictlyDelayed;
       supportsStateSplit = !hasDirectFt;
       minIntrinsicDelaySamples = hasDirectFt ? 0 : Math.floor(minChorusDelaySamples);
+      if (supportsStateSplit) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'mix',
+            kind: 'full_wet_mix',
+            expectedValue: 1.0,
+            note: 'Schedule assumes chorus.mix === 1.0 (converged); reducing mix < 1.0 introduces dry direct feedthrough and requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Chorus pure-wet split requires active non-bypassed execution.',
+          },
+        );
+      }
       feedthroughPairs.push({
         inputPortId: 'in',
         outputPortId: 'out',
@@ -1051,7 +1194,7 @@ export function resolveNodeTemporalBehavior(
         hasDirectFeedthrough: hasDirectFt,
         channelCoupling: 'independent_lr',
         reason: hasDirectFt
-          ? `Chorus dry blend (1 - mix)*x[n] creates instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}).`
+          ? `Chorus dry blend (1 - mix)*x[n] preserves instantaneous direct feedthrough (mix=${mix}, mixCV=${hasMixCv}, conservative=${conservative}).`
           : `Chorus at static mix === 1.0 (no mix CV) reads strictly delayed taps (>= ${minChorusDelaySamples} samples).`,
         isConditional: true,
       });
@@ -1059,8 +1202,14 @@ export function resolveNodeTemporalBehavior(
       if (supportsStateSplit) {
         readStateInputPorts = ['rate', 'depth', 'mix'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
         writeStateInputPorts = ['in'];
+        readStateParams = ['rate', 'depth', 'mix'];
+        computeParams = [];
+        writeStateParams = [];
       } else {
         computeInputPorts = ['in', ...['rate', 'depth', 'mix'].filter((p) => cvSet.has(p)).map((p) => `param-${p}`)];
+        readStateParams = [];
+        computeParams = ['rate', 'depth', 'mix'];
+        writeStateParams = [];
       }
       break;
     }
@@ -1069,13 +1218,34 @@ export function resolveNodeTemporalBehavior(
       const sz = node.type === 'fdn8' ? 8 : 4;
       const decay = getScalar(node.parameters, 'decay', 0.8);
       const hasDecayCv = cvSet.has('decay');
-      const decayNonZero = hasDecayCv || decay !== 0;
+      const decayNonZero = conservative || hasDecayCv || decay !== 0;
       const mat = getMatrix(node.parameters, sz);
+
+      if (!decayNonZero) {
+        causalityAssumptions.push({
+          nodeId: node.id,
+          nodeType: node.type,
+          paramName: 'decay',
+          kind: 'zero_gain',
+          expectedValue: 0,
+          note: `Schedule assumes ${node.type}.decay === 0 (converged); changing decay to non-zero requires recompilation.`,
+        });
+      }
 
       for (let i = 0; i < sz; i++) {
         for (let j = 0; j < sz; j++) {
-          const coeff = mat ? mat[i][j] : (i === j ? 1 : 0);
+          const coeff = mat ? mat[i][j] : i === j ? 1 : 0;
           const coupled = decayNonZero && coeff !== 0;
+          if (!coupled && decayNonZero && coeff === 0) {
+            causalityAssumptions.push({
+              nodeId: node.id,
+              nodeType: node.type,
+              paramName: 'matrix',
+              kind: 'sparse_matrix_entry',
+              expectedValue: `M[${i}][${j}]=0`,
+              note: `Schedule relies on zero matrix entry M[${i}][${j}] === 0 decoupling in-${j + 1} -> out-${i + 1}.`,
+            });
+          }
           feedthroughPairs.push({
             inputPortId: `in-${j + 1}`,
             outputPortId: `out-${i + 1}`,
@@ -1083,7 +1253,7 @@ export function resolveNodeTemporalBehavior(
             hasDirectFeedthrough: coupled,
             channelCoupling: 'independent_lr',
             reason: coupled
-              ? `${node.type} matrix entry M[${i}][${j}]=${coeff} with decay=${decay} (cv=${hasDecayCv}) instantaneously couples in-${j + 1} -> out-${i + 1}.`
+              ? `${node.type} matrix entry M[${i}][${j}]=${coeff} with decay=${decay} (cv=${hasDecayCv}, conservative=${conservative}) instantaneously couples in-${j + 1} -> out-${i + 1}.`
               : `${node.type} entry M[${i}][${j}]=${coeff} / decay=${decay} produces no direct feedthrough in-${j + 1} -> out-${i + 1}.`,
             isConditional: true,
           });
@@ -1096,19 +1266,41 @@ export function resolveNodeTemporalBehavior(
         ),
         ...(hasDecayCv ? ['param-decay'] : []),
       ];
+      computeParams = [...allContractParamNames];
       break;
     }
     case 'mixer': {
       const masterGain = getScalar(node.parameters, 'masterGain', 1.0);
       const hasMasterCv = cvSet.has('masterGain');
-      const masterActive = hasMasterCv || masterGain !== 0;
+      const masterActive = conservative || hasMasterCv || masterGain !== 0;
+      if (!masterActive) {
+        causalityAssumptions.push({
+          nodeId: node.id,
+          nodeType: node.type,
+          paramName: 'masterGain',
+          kind: 'zero_gain',
+          expectedValue: 0,
+          note: 'Schedule assumes mixer.masterGain === 0 (converged); raising masterGain requires recompilation.',
+        });
+      }
       const activeInputs: string[] = [];
       for (let k = 1; k <= 4; k++) {
         const gKey = `gain${k}`;
         const gVal = getScalar(node.parameters, gKey, 1.0);
-        const hasG = masterActive && (cvSet.has(gKey) || gVal !== 0);
+        const hasG = masterActive && (conservative || cvSet.has(gKey) || gVal !== 0);
         const inPort = `in-${k}`;
-        if (hasG) activeInputs.push(inPort);
+        if (hasG) {
+          activeInputs.push(inPort);
+        } else if (masterActive) {
+          causalityAssumptions.push({
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: gKey,
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: `Schedule assumes mixer.${gKey} === 0 (converged); raising ${gKey} requires recompilation.`,
+          });
+        }
         feedthroughPairs.push({
           inputPortId: inPort,
           outputPortId: 'out',
@@ -1116,7 +1308,7 @@ export function resolveNodeTemporalBehavior(
           hasDirectFeedthrough: hasG,
           channelCoupling: 'independent_lr',
           reason: hasG
-            ? `Mixer channel ${k} (gain=${gVal}, masterGain=${masterGain}) instantaneously sums ${inPort} into out.`
+            ? `Mixer channel ${k} (gain=${gVal}, masterGain=${masterGain}, conservative=${conservative}) instantaneously sums ${inPort} into out.`
             : `Mixer channel ${k} is muted (gain=${gVal}, masterGain=${masterGain}, no CV) -> no direct feedthrough.`,
           isConditional: true,
         });
@@ -1126,6 +1318,7 @@ export function resolveNodeTemporalBehavior(
         ...activeInputs,
         ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`),
       ];
+      computeParams = [...allContractParamNames];
       break;
     }
     case 'math': {
@@ -1140,7 +1333,18 @@ export function resolveNodeTemporalBehavior(
       const activeInputs: string[] = [];
       for (const [portId, vName] of varMap) {
         const used = !valid || vars.has(vName);
-        if (used) activeInputs.push(portId);
+        if (used) {
+          activeInputs.push(portId);
+        } else {
+          causalityAssumptions.push({
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'expression',
+            kind: 'unused_math_var',
+            expectedValue: `${vName}:unused`,
+            note: `Schedule relies on math expression not referencing variable '${vName}' (${portId}).`,
+          });
+        }
         feedthroughPairs.push({
           inputPortId: portId,
           outputPortId: 'out',
@@ -1156,12 +1360,14 @@ export function resolveNodeTemporalBehavior(
         });
       }
       computeInputPorts = activeInputs;
+      computeParams = [...allContractParamNames];
       break;
     }
     case 'lfo':
     case 'knob': {
       addCvPairs(contract.cvControllableParams, true, `${node.type} CV parameter instantaneously affects output at sample n.`);
       computeInputPorts = contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`);
+      computeParams = [...allContractParamNames];
       break;
     }
     default: {
@@ -1181,6 +1387,7 @@ export function resolveNodeTemporalBehavior(
         ...contract.signalInputPorts,
         ...contract.cvControllableParams.filter((p) => cvSet.has(p)).map((p) => `param-${p}`),
       ];
+      computeParams = [...allContractParamNames];
       break;
     }
   }
@@ -1197,9 +1404,26 @@ export function resolveNodeTemporalBehavior(
     readStateInputPorts,
     computeInputPorts,
     writeStateInputPorts,
+    readStateParams,
+    computeParams,
+    writeStateParams,
     primaryOutputPorts,
+    causalityAssumptions,
     notes,
   };
+}
+
+export interface ParameterUpdateContext {
+  /** If true, the compiled schedule already preserves conservative direct feedthrough for smoothed/conditional params */
+  conservativeCausality?: boolean;
+  /** Current active smoothed value (if smoothing is active on this parameter) */
+  currentSmoothedValue?: number;
+  /** Recorded causality assumptions for this node from the compiled IR */
+  nodeAssumptions?: CausalityAssumption[];
+  /** Current allocated circular buffer capacity in samples (if any) */
+  allocatedCapacitySamples?: number;
+  /** Sample rate for capacity checks */
+  sampleRate?: number;
 }
 
 export function classifyParameterUpdateImpact(
@@ -1207,6 +1431,7 @@ export function classifyParameterUpdateImpact(
   paramName: string,
   prevValue: unknown,
   nextValue: unknown,
+  context: ParameterUpdateContext = {},
 ): { action: ParameterUpdateAction; reason: string } {
   if (paramName === 'bypassed') {
     const contract = getPrimitiveContract(nodeType);
@@ -1224,12 +1449,15 @@ export function classifyParameterUpdateImpact(
 
   const contract = getPrimitiveContract(nodeType);
   if (!contract) {
-    return { action: 'recompile_required_structural', reason: `Unknown node type "${nodeType}".` };
+    return { action: 'invalid_update', reason: `Unknown node type "${nodeType}".` };
   }
 
   const spec = contract.parameters.find((p) => p.name === paramName);
   if (!spec) {
-    return { action: 'hot_update_only', reason: `Unregistered parameter "${paramName}" treated as non-structural.` };
+    return {
+      action: 'invalid_update',
+      reason: `Unknown/unregistered parameter "${paramName}" for primitive "${nodeType}" — conservatively rejected.`,
+    };
   }
 
   if (spec.mutability === 'structural') {
@@ -1248,29 +1476,56 @@ export function classifyParameterUpdateImpact(
 
   const prevNum = typeof prevValue === 'number' ? prevValue : Number.NaN;
   const nextNum = typeof nextValue === 'number' ? nextValue : Number.NaN;
+  const effPrev =
+    typeof context.currentSmoothedValue === 'number' && Number.isFinite(context.currentSmoothedValue)
+      ? context.currentSmoothedValue
+      : prevNum;
 
-  if (spec.canAffectDirectFeedthrough) {
+  if (spec.canAffectDirectFeedthrough && !context.conservativeCausality) {
     if (nodeType === 'allpass' && paramName === 'gain') {
-      if ((prevNum === 0) !== (nextNum === 0)) {
+      const assumedZero = context.nodeAssumptions?.some((a) => a.paramName === 'gain' && a.kind === 'zero_gain');
+      if (assumedZero && nextNum !== 0) {
         return {
           action: 'recompile_required_causality_change',
-          reason: 'Allpass gain crossed 0 <-> non-zero boundary, changing direct feedthrough.',
+          reason: 'Allpass schedule assumed gain===0; setting non-zero gain introduces direct feedthrough and requires recompilation.',
+        };
+      }
+      if ((prevNum === 0) !== (nextNum === 0) || (effPrev === 0) !== (nextNum === 0)) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: 'Allpass gain crossed 0 <-> non-zero boundary (including smoothing state), changing direct feedthrough.',
         };
       }
     }
     if ((nodeType === 'pitchShift' || nodeType === 'chorus') && paramName === 'mix') {
-      if ((prevNum >= 1) !== (nextNum >= 1)) {
+      const assumedFullWet = context.nodeAssumptions?.some((a) => a.paramName === 'mix' && a.kind === 'full_wet_mix');
+      if (assumedFullWet && nextNum < 1) {
         return {
           action: 'recompile_required_causality_change',
-          reason: `${nodeType} mix crossed 1.0 <-> <1.0 boundary, changing dry direct feedthrough.`,
+          reason: `${nodeType} schedule assumed mix===1.0; setting mix < 1.0 introduces dry direct feedthrough and requires recompilation.`,
+        };
+      }
+      if ((prevNum >= 1) !== (nextNum >= 1) || (effPrev >= 1) !== (nextNum >= 1)) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: `${nodeType} mix crossed 1.0 <-> <1.0 boundary (including smoothing state), changing dry direct feedthrough.`,
         };
       }
     }
-    if ((nodeType === 'mixer' || nodeType === 'fdn4' || nodeType === 'fdn8') && (prevNum === 0) !== (nextNum === 0)) {
-      return {
-        action: 'recompile_required_causality_change',
-        reason: `${nodeType}.${paramName} crossed 0 <-> non-zero boundary, changing per-port direct feedthrough.`,
-      };
+    if (nodeType === 'mixer' || nodeType === 'fdn4' || nodeType === 'fdn8') {
+      const assumedZero = context.nodeAssumptions?.some((a) => a.paramName === paramName && a.kind === 'zero_gain');
+      if (assumedZero && nextNum !== 0) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: `${nodeType}.${paramName} schedule assumed 0; setting non-zero value activates direct feedthrough and requires recompilation.`,
+        };
+      }
+      if ((prevNum === 0) !== (nextNum === 0) || (effPrev === 0) !== (nextNum === 0)) {
+        return {
+          action: 'recompile_required_causality_change',
+          reason: `${nodeType}.${paramName} crossed 0 <-> non-zero boundary (including smoothing state), changing direct feedthrough.`,
+        };
+      }
     }
     if (nodeType === 'multitap') {
       return {
@@ -1280,11 +1535,25 @@ export function classifyParameterUpdateImpact(
     }
   }
 
-  if (spec.canAffectBufferCapacity && Number.isFinite(prevNum) && Number.isFinite(nextNum) && nextNum > prevNum) {
-    return {
-      action: 'buffer_resize_required',
-      reason: `Increasing ${nodeType}.${paramName} (${prevNum} -> ${nextNum}) may exceed allocated circular buffer capacity and requires buffer resize outside processBlock.`,
-    };
+  if (spec.canAffectBufferCapacity && Number.isFinite(nextNum)) {
+    if (
+      typeof context.allocatedCapacitySamples === 'number' &&
+      typeof context.sampleRate === 'number' &&
+      context.sampleRate > 0
+    ) {
+      const neededSamples = Math.ceil(nextNum * 0.001 * context.sampleRate) + 8;
+      if (neededSamples >= context.allocatedCapacitySamples) {
+        return {
+          action: 'buffer_resize_required',
+          reason: `${nodeType}.${paramName}=${nextNum}ms requires ${neededSamples} samples exceeding allocated capacity ${context.allocatedCapacitySamples}.`,
+        };
+      }
+    } else if (Number.isFinite(prevNum) && nextNum > prevNum) {
+      return {
+        action: 'buffer_resize_required',
+        reason: `Increasing ${nodeType}.${paramName} (${prevNum} -> ${nextNum}) may exceed allocated circular buffer capacity and requires buffer resize outside processBlock.`,
+      };
+    }
   }
 
   return {

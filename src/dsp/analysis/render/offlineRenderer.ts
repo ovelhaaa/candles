@@ -21,7 +21,16 @@
  *     when autonomous sources, affine offsets, continuous excitations, or modulated/unbounded delays exist.
  */
 
+import {
+  compileDspGraph,
+  GRAPH_COMPILER_VERSION,
+  GRAPH_EXECUTOR_VERSION,
+  GRAPH_IR_SCHEMA_VERSION,
+  GraphIR,
+} from '../../compiler';
+import { TemporalSemantics } from '../../compiler/contract/temporalSemantics';
 import { DspGraph, DspNode, RuntimeFault } from '../../contract/types';
+import { createCausalExecutor } from '../../executor';
 import { normalizeDspGraph } from '../../graph/normalizeGraph';
 import { createDspKernelModule, KernelBufferLimitEvent, KernelNodeTelemetry } from '../../runtime/reverbKernel.js';
 import { classifyDspSystemStatic } from '../diagnostics/systemClassifier';
@@ -32,6 +41,7 @@ import {
   AnalysisConfig,
   LimiterAnalysisMode,
   OfflineRenderResult,
+  RenderExecutionMetadata,
   StereoRenderPassSummary,
   StereoTransferMatrix,
   VisualGraphInput,
@@ -143,17 +153,109 @@ function mergeBufferLimitEvents(eventsList: KernelBufferLimitEvent[][]): KernelB
   return Array.from(byNode.values());
 }
 
-function renderSinglePass(
+interface OfflineEngineAdapter {
+  processBlock(inL: Float32Array, inR: Float32Array, outL: Float32Array, outR: Float32Array, count: number): void;
+  getTelemetrySnapshot(): Record<string, KernelNodeTelemetry>;
+  getInternalBufferEnergy(): { totalEnergy: number };
+  getFaultCount(): number;
+  getRuntimeFaults(): RuntimeFault[];
+  getBufferLimitDiagnostics(): KernelBufferLimitEvent[];
+}
+
+function compileGraphForCausalOffline(
   graph: DspGraph,
-  inL: Float32Array,
-  inR: Float32Array,
   sampleRate: number,
-  blockSize: number,
   memoryProfile: AnalysisConfig['memoryProfile'],
-  onProgress?: (fraction: number) => void,
-  signal?: AbortSignal,
-): SinglePassOutput {
-  const totalSamples = inL.length;
+  conservativeCausality: boolean,
+): GraphIR {
+  const compiled = compileDspGraph(graph, {
+    sampleRate,
+    memoryProfile,
+    conservativeCausality,
+  });
+  if (!compiled.ok || !compiled.ir) {
+    const errMsgs = compiled.diagnostics
+      .filter((d) => d.severity === 'error')
+      .map((d) => `[${d.code}] ${d.message}`)
+      .join('; ');
+    throw new Error(`Cannot render graph under causal_topological_v1: ${errMsgs}`);
+  }
+  return compiled.ir;
+}
+
+function createOfflineEngineAdapter(
+  graph: DspGraph,
+  sampleRate: number,
+  memoryProfile: AnalysisConfig['memoryProfile'],
+  temporalSemantics: TemporalSemantics,
+  compiledIR?: GraphIR,
+): OfflineEngineAdapter {
+  if (temporalSemantics === 'causal_topological_v1') {
+    if (!compiledIR) {
+      throw new Error('Internal error: compiled GraphIR is required for causal_topological_v1 offline rendering.');
+    }
+    const exec = createCausalExecutor();
+    const prep = exec.prepare(compiledIR, {
+      telemetryMode: 'offline',
+      enableParamSmoothing: false,
+      diagnosticMode: false,
+    });
+    if (!prep.ok) {
+      const errMsgs = prep.diagnostics
+        .filter((d) => d.severity === 'error')
+        .map((d) => `[${d.code}] ${d.message}`)
+        .join('; ');
+      throw new Error(`Cannot prepare causal executor: ${errMsgs}`);
+    }
+    return {
+      processBlock: (inL, inR, outL, outR, count) => exec.processBlock(inL, inR, outL, outR, count),
+      getTelemetrySnapshot: () => {
+        const raw = exec.getDiagnostics().nodeTelemetry;
+        const mapped: Record<string, KernelNodeTelemetry> = {};
+        for (const t of raw) {
+          const growth =
+            t.prevWindowEnergy > 1e-18 ? t.lastWindowEnergy / t.prevWindowEnergy : t.lastWindowEnergy > 0 ? 1 : 0;
+          mapped[t.nodeId] = {
+            nodeId: t.nodeId,
+            nodeType: t.nodeType,
+            peak: t.peak,
+            rms: t.rms,
+            lastWindowEnergy: t.lastWindowEnergy,
+            prevWindowEnergy: t.prevWindowEnergy,
+            windowGrowthRatio: growth,
+            windowEnergies: [t.prevWindowEnergy, t.lastWindowEnergy],
+            excessiveAmplitudeCount: t.excessiveAmplitudeCount,
+            nonFiniteCount: t.nonFiniteCount,
+            recoveryCount: t.recoveryCount,
+          };
+        }
+        return mapped;
+      },
+      getInternalBufferEnergy: () => ({ totalEnergy: exec.getInternalBufferEnergy().totalBufferEnergy }),
+      getFaultCount: () => exec.getDiagnostics().faultCount,
+      getRuntimeFaults: () =>
+        exec.getDiagnostics().faults.map((f) => ({
+          code: f.code,
+          nodeId: f.nodeId ?? 'executor',
+          message: f.message,
+          sampleIndex: f.sampleIndex,
+        })),
+      getBufferLimitDiagnostics: () =>
+        exec.getDiagnostics().bufferLimitEvents.map((ev) => ({
+          nodeId: ev.nodeId,
+          nodeType: ev.nodeType,
+          param: ev.paramName,
+          hitCount: ev.count,
+          maxRequestedSamples: ev.requestedSamples,
+          maxRequestedMs: (ev.requestedSamples / sampleRate) * 1000,
+          effectiveMaxSamples: ev.capacitySamples,
+          effectiveMaxMs: (ev.capacitySamples / sampleRate) * 1000,
+          capacitySamples: ev.capacitySamples,
+          lastSampleIndex: exec.getDiagnostics().samplesProcessed,
+        })),
+    };
+  }
+
   const kernel = new ReverbDspKernel({
     sampleRate,
     memoryProfile,
@@ -161,6 +263,30 @@ function renderSinglePass(
     enableParamSmoothing: false,
   });
   kernel.setGraph(graph, sampleRate, { resetState: true });
+  return {
+    processBlock: (inL, inR, outL, outR, count) => kernel.processBlock(inL, inR, outL, outR, count),
+    getTelemetrySnapshot: () => kernel.getTelemetrySnapshot(),
+    getInternalBufferEnergy: () => kernel.getInternalBufferEnergy(),
+    getFaultCount: () => kernel.totalFaultCount,
+    getRuntimeFaults: () => [...kernel.faults],
+    getBufferLimitDiagnostics: () => kernel.getBufferLimitDiagnostics(),
+  };
+}
+
+function renderSinglePass(
+  graph: DspGraph,
+  inL: Float32Array,
+  inR: Float32Array,
+  sampleRate: number,
+  blockSize: number,
+  memoryProfile: AnalysisConfig['memoryProfile'],
+  temporalSemantics: TemporalSemantics,
+  compiledIR?: GraphIR,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): SinglePassOutput {
+  const totalSamples = inL.length;
+  const engine = createOfflineEngineAdapter(graph, sampleRate, memoryProfile, temporalSemantics, compiledIR);
 
   const outL = new Float32Array(totalSamples);
   const outR = new Float32Array(totalSamples);
@@ -173,7 +299,7 @@ function renderSinglePass(
       throw new DOMException('Acoustic analysis cancelled', 'AbortError');
     }
     const count = Math.min(blockSize, totalSamples - offset);
-    kernel.processBlock(
+    engine.processBlock(
       inL.subarray(offset, offset + count),
       inR.subarray(offset, offset + count),
       outL.subarray(offset, offset + count),
@@ -202,8 +328,8 @@ function renderSinglePass(
     if (aR > peakR) peakR = aR;
   }
 
-  const telemetry = kernel.getTelemetrySnapshot();
-  const internalEnergy = kernel.getInternalBufferEnergy();
+  const telemetry = engine.getTelemetrySnapshot();
+  const internalEnergy = engine.getInternalBufferEnergy();
   const recoveryCount = sumRecoveryCount(telemetry);
 
   return {
@@ -211,11 +337,11 @@ function renderSinglePass(
     outR,
     peakL,
     peakR,
-    faultCount: kernel.totalFaultCount,
-    runtimeFaults: [...kernel.faults],
+    faultCount: engine.getFaultCount(),
+    runtimeFaults: engine.getRuntimeFaults(),
     nonFiniteDetected,
     recoveryCount,
-    bufferLimitEvents: kernel.getBufferLimitDiagnostics(),
+    bufferLimitEvents: engine.getBufferLimitDiagnostics(),
     telemetry,
     finalInternalBufferEnergy: internalEnergy.totalEnergy,
   };
@@ -236,7 +362,11 @@ interface StaticDelayBounds {
 /**
  * Computes conservative static lower bounds on delay arrival times for M1.3.1-E adaptive capture.
  */
-function inspectStaticDelayBounds(graph: DspGraph, sampleRate: number): StaticDelayBounds {
+function inspectStaticDelayBounds(
+  graph: DspGraph,
+  sampleRate: number,
+  temporalSemantics: TemporalSemantics = 'legacy_jacobi_1sample',
+): StaticDelayBounds {
   let sumMs = 0;
   let maxSingleMs = 0;
   let hasDynamicOrUnknownDelay = false;
@@ -293,8 +423,8 @@ function inspectStaticDelayBounds(graph: DspGraph, sampleRate: number): StaticDe
     }
   }
 
-  // Include legacy_jacobi_1sample hop latency bound (at most graph.nodes.length samples)
-  const hopLatencySec = graph.nodes.length / sampleRate;
+  // Include legacy_jacobi_1sample hop latency bound only under legacy semantics
+  const hopLatencySec = temporalSemantics === 'legacy_jacobi_1sample' ? graph.nodes.length / sampleRate : 0;
   return {
     sumFeedforwardDelaySec: sumMs / 1000 + hopLatencySec,
     maxSingleDelaySec: maxSingleMs / 1000,
@@ -315,6 +445,8 @@ function renderAdaptivePass(
   graph: DspGraph,
   config: AnalysisConfig,
   channelMode: 'left' | 'right' | 'dual-mono',
+  temporalSemantics: TemporalSemantics,
+  compiledIR?: GraphIR,
   onProgress?: (fraction: number) => void,
   signal?: AbortSignal,
 ): SinglePassOutput & {
@@ -330,7 +462,7 @@ function renderAdaptivePass(
 
   const exc = generateStereoExcitation(config.excitation, channelMode, sr, maxSamples);
   const sysStatic = classifyDspSystemStatic(graph);
-  const delayBounds = inspectStaticDelayBounds(graph, sr);
+  const delayBounds = inspectStaticDelayBounds(graph, sr, temporalSemantics);
 
   let earlyStopAllowed = true;
   let earlyStopDisabledReason: string | undefined;
@@ -364,13 +496,7 @@ function renderAdaptivePass(
   const winSamples = Math.max(blockSize, Math.round(baseWinSec * sr));
   const thresholdLinear = Math.pow(10, (ac.residualEnergyDbThreshold ?? -65) / 10);
 
-  const kernel = new ReverbDspKernel({
-    sampleRate: sr,
-    memoryProfile: config.memoryProfile,
-    telemetryMode: 'offline',
-    enableParamSmoothing: false,
-  });
-  kernel.setGraph(graph, sr, { resetState: true });
+  const engine = createOfflineEngineAdapter(graph, sr, config.memoryProfile, temporalSemantics, compiledIR);
 
   const fullOutL = new Float32Array(maxSamples);
   const fullOutR = new Float32Array(maxSamples);
@@ -395,7 +521,7 @@ function renderAdaptivePass(
     const count = Math.min(blockSize, maxSamples - offset);
     const subL = fullOutL.subarray(offset, offset + count);
     const subR = fullOutR.subarray(offset, offset + count);
-    kernel.processBlock(
+    engine.processBlock(
       exc.inL.subarray(offset, offset + count),
       exc.inR.subarray(offset, offset + count),
       subL,
@@ -416,7 +542,7 @@ function renderAdaptivePass(
       const elapsed = offset + count;
 
       if (earlyStopAllowed && elapsed >= effectiveMinObsSamples) {
-        const internal = kernel.getInternalBufferEnergy();
+        const internal = engine.getInternalBufferEnergy();
         lastInternalEnergy = internal.totalEnergy;
         if (internal.totalEnergy > peakInternalEnergy) {
           peakInternalEnergy = internal.totalEnergy;
@@ -446,7 +572,7 @@ function renderAdaptivePass(
         }
       } else if (earlyStopAllowed) {
         // Track peak internal energy before minObs as well so reference level is accurate
-        const internal = kernel.getInternalBufferEnergy();
+        const internal = engine.getInternalBufferEnergy();
         lastInternalEnergy = internal.totalEnergy;
         if (internal.totalEnergy > peakInternalEnergy) {
           peakInternalEnergy = internal.totalEnergy;
@@ -459,7 +585,7 @@ function renderAdaptivePass(
     }
   }
 
-  const finalInternal = kernel.getInternalBufferEnergy();
+  const finalInternal = engine.getInternalBufferEnergy();
   lastInternalEnergy = finalInternal.totalEnergy;
 
   const outL = stoppedEarly ? fullOutL.slice(0, capturedSamples) : fullOutL;
@@ -479,7 +605,7 @@ function renderAdaptivePass(
     if (Math.abs(vR) > peakR) peakR = Math.abs(vR);
   }
 
-  const telemetry = kernel.getTelemetrySnapshot();
+  const telemetry = engine.getTelemetrySnapshot();
   const recoveryCount = sumRecoveryCount(telemetry);
 
   const adaptiveDiagnostics: AdaptiveCaptureDiagnostics = {
@@ -505,11 +631,11 @@ function renderAdaptivePass(
     outR,
     peakL,
     peakR,
-    faultCount: kernel.totalFaultCount,
-    runtimeFaults: [...kernel.faults],
+    faultCount: engine.getFaultCount(),
+    runtimeFaults: engine.getRuntimeFaults(),
     nonFiniteDetected,
     recoveryCount,
-    bufferLimitEvents: kernel.getBufferLimitDiagnostics(),
+    bufferLimitEvents: engine.getBufferLimitDiagnostics(),
     telemetry,
     finalInternalBufferEnergy: lastInternalEnergy,
     stoppedEarly,
@@ -530,13 +656,30 @@ export function renderNormalizedGraphOffline(
   const blockSize = config.blockSize ?? 256;
   const graph = applyLimiterModeToGraph(normalizedGraph, config.limiterMode);
 
-  const executionMetadata = {
+  const temporalSemantics: TemporalSemantics = config.temporalSemantics ?? 'legacy_jacobi_1sample';
+  const conservativeCausality = Boolean(config.conservativeCausality);
+  const compiledIR =
+    temporalSemantics === 'causal_topological_v1'
+      ? compileGraphForCausalOffline(graph, sr, config.memoryProfile, conservativeCausality)
+      : undefined;
+
+  const executionMetadata: RenderExecutionMetadata = {
     seed: config.excitation.seed ?? 1337,
     limiterMode: config.limiterMode,
     memoryProfile: config.memoryProfile,
     blockSize,
-    initialState: 'zeroed_deterministic' as const,
-    temporalSemantics: 'legacy_jacobi_1sample',
+    initialState: 'zeroed_deterministic',
+    temporalSemantics,
+    ...(compiledIR
+      ? {
+          compilerVersion: GRAPH_COMPILER_VERSION,
+          executorVersion: GRAPH_EXECUTOR_VERSION,
+          irSchemaVersion: GRAPH_IR_SCHEMA_VERSION,
+          compilationSignature: compiledIR.signatures.compilationSignature,
+          scheduleSignature: compiledIR.signatures.scheduleSignature ?? undefined,
+          conservativeCausality,
+        }
+      : {}),
   };
 
   if (config.channelMode === 'stereo-matrix') {
@@ -555,6 +698,8 @@ export function renderNormalizedGraphOffline(
       sr,
       blockSize,
       config.memoryProfile,
+      temporalSemantics,
+      compiledIR,
       (f) => callbacks.onProgress?.({ phase: 'rendering', progress: f * 0.30, message: 'Rendering simultaneous L+R primary capture...' }),
       callbacks.signal,
     );
@@ -567,6 +712,8 @@ export function renderNormalizedGraphOffline(
       sr,
       blockSize,
       config.memoryProfile,
+      temporalSemantics,
+      compiledIR,
       (f) => callbacks.onProgress?.({ phase: 'rendering', progress: 0.30 + f * 0.30, message: 'Rendering L-only -> (hLL, hRL)...' }),
       callbacks.signal,
     );
@@ -579,6 +726,8 @@ export function renderNormalizedGraphOffline(
       sr,
       blockSize,
       config.memoryProfile,
+      temporalSemantics,
+      compiledIR,
       (f) => callbacks.onProgress?.({ phase: 'rendering', progress: 0.60 + f * 0.25, message: 'Rendering R-only -> (hLR, hRR)...' }),
       callbacks.signal,
     );
@@ -688,6 +837,8 @@ export function renderNormalizedGraphOffline(
       graph,
       config,
       config.channelMode,
+      temporalSemantics,
+      compiledIR,
       (f) => callbacks.onProgress?.({ phase: 'rendering', progress: f * 0.85, message: 'Adaptive offline render...' }),
       callbacks.signal,
     );
@@ -738,6 +889,8 @@ export function renderNormalizedGraphOffline(
     sr,
     blockSize,
     config.memoryProfile,
+    temporalSemantics,
+    compiledIR,
     (f) => callbacks.onProgress?.({ phase: 'rendering', progress: f * 0.85, message: 'Rendering offline DSP kernel...' }),
     callbacks.signal,
   );

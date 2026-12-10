@@ -14,9 +14,13 @@
 
 export type TemporalSemantics = 'legacy_jacobi_1sample' | 'causal_topological_v1';
 
-export const GRAPH_IR_SCHEMA_VERSION = 1 as const;
-export const GRAPH_COMPILER_VERSION = 'candles-compiler-m2.1.0' as const;
+export const GRAPH_IR_SCHEMA_VERSION = 2 as const;
+export const GRAPH_COMPILER_VERSION = 'candles-compiler-m2.2.0' as const;
+export const GRAPH_EXECUTOR_VERSION = 'candles-causal-executor-m2.2.0' as const;
 export const SUPPORTED_DSP_CONTRACT_SCHEMA_VERSION = 1 as const;
+
+export const GRAPH_IR_EXECUTION_NOTICE = 'causal_execution_headless_qualified_m2_2' as const;
+export type GraphIRExecutionNotice = typeof GRAPH_IR_EXECUTION_NOTICE;
 
 export interface TemporalSemanticsDescriptor {
   id: TemporalSemantics;
@@ -33,15 +37,15 @@ export const TEMPORAL_SEMANTICS_REGISTRY: Record<TemporalSemantics, TemporalSema
     executableInCurrentMilestone: true,
     compilableInCurrentMilestone: false,
     description:
-      'Active M1.1–M2.1 runtime semantics: every graph edge reads the previous sample output of its source node.',
+      'Active AudioWorklet & default UI Analysis runtime semantics: every graph edge reads the previous sample output of its source node.',
   },
   causal_topological_v1: {
     id: 'causal_topological_v1',
-    label: 'Causal Topological v1 (Compile-Only in M2.1)',
-    executableInCurrentMilestone: false,
+    label: 'Causal Topological v1 (Headless & Offline Qualified in M2.2)',
+    executableInCurrentMilestone: true,
     compilableInCurrentMilestone: true,
     description:
-      'M2 causal execution semantics: instantaneous dependencies are ordered topologically within sample n; feedback cycles are valid only when broken by explicit state reads (z^-1 or greater). Execution is deferred to M2.2.',
+      'M2 causal execution semantics: instantaneous dependencies execute in topological order within sample n; feedback cycles are valid only when broken by explicit state reads (z^-1 or greater). Qualified in headless/offline M2.2 executor; AudioWorklet live playback remains legacy until M2.3.',
   },
 };
 

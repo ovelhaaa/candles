@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_primitive_validation",
+  "generatedAt": "2026-12-09T23:03:19.349Z",
+  "overallStatus": "PASS",
+  "summary": {
+    "totalPrimitives": 29,
+    "compiledAndExecutedCount": 29,
+    "unexpectedFaultTotal": 0
+  },
+  "primitives": [
+    {
+      "primitive": "audioIn",
+      "category": "io",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "audioOut",
+      "category": "io",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "audioFile",
+      "category": "source",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "knob",
+      "category": "control",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "math",
+      "category": "control",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "lfo",
+      "category": "source",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "delay",
+      "category": "delay",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "modDelay",
+      "category": "delay",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "allpass",
+      "category": "delay",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "comb",
+      "category": "delay",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "multitap",
+      "category": "delay",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "pitchShift",
+      "category": "modulation",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "lpf",
+      "category": "filter",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "hpf",
+      "category": "filter",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "damping",
+      "category": "filter",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "biquad",
+      "category": "filter",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "fdn4",
+      "category": "matrix",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "fdn8",
+      "category": "matrix",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "mixer",
+      "category": "mixer",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "clamp",
+      "category": "dynamics",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "envelope",
+      "category": "control",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "stereoWidth",
+      "category": "spatial",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "panner",
+      "category": "spatial",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "chorus",
+      "category": "modulation",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "tremolo",
+      "category": "modulation",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "phaser",
+      "category": "modulation",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "oscilloscope",
+      "category": "analyzer",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "spectrum",
+      "category": "analyzer",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    },
+    {
+      "primitive": "latency",
+      "category": "analyzer",
+      "compiledOk": true,
+      "preparedOk": true,
+      "executedFinite": true,
+      "unexpectedFaultCount": 0
+    }
+  ]
+}

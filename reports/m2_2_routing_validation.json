@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_routing_validation",
+  "generatedAt": "2026-12-09T23:03:19.367Z",
+  "overallStatus": "PASS",
+  "cases": [
+    {
+      "case": "both_to_both",
+      "routing": "both->both",
+      "expected": [
+        0.8,
+        -0.4
+      ],
+      "actual": [
+        0.8,
+        -0.4
+      ],
+      "passed": true
+    },
+    {
+      "case": "l_to_l",
+      "routing": "l->l",
+      "expected": [
+        0.8,
+        0
+      ],
+      "actual": [
+        0.8,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "case": "r_to_r",
+      "routing": "r->r",
+      "expected": [
+        0,
+        -0.4
+      ],
+      "actual": [
+        0,
+        -0.4
+      ],
+      "passed": true
+    },
+    {
+      "case": "l_to_r",
+      "routing": "l->r",
+      "expected": [
+        0,
+        0.8
+      ],
+      "actual": [
+        0,
+        0.8
+      ],
+      "passed": true
+    },
+    {
+      "case": "r_to_l",
+      "routing": "r->l",
+      "expected": [
+        -0.4,
+        0
+      ],
+      "actual": [
+        -0.4,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "case": "mono_sum_to_both",
+      "routing": "mono_sum->both",
+      "expected": [
+        0.2,
+        0.2
+      ],
+      "actual": [
+        0.2,
+        0.2
+      ],
+      "passed": true
+    },
+    {
+      "case": "mono_sum_to_l",
+      "routing": "mono_sum->l",
+      "expected": [
+        0.2,
+        0
+      ],
+      "actual": [
+        0.2,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "case": "mono_sum_to_r",
+      "routing": "mono_sum->r",
+      "expected": [
+        0,
+        0.2
+      ],
+      "actual": [
+        0,
+        0.2
+      ],
+      "passed": true
+    }
+  ]
+}

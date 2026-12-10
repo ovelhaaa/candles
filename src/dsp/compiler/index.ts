@@ -1,12 +1,12 @@
 /**
- * Candles Graph Compiler Public API — Milestone M2.1
+ * Candles Graph Compiler Public API — Milestone M2.2 (IR Schema v2)
  *
- * Compile-only Graph IR, Dependency Analysis, Algebraic Cycle Detection,
- * Deterministic Causal Scheduling & Preliminary Resource Planning.
+ * Graph IR v2 Lowering, Dependency Analysis, Algebraic Cycle Detection,
+ * Deterministic Causal Scheduling, Deep Untrusted IR Validation & Resource Planning.
  *
  * IMPORTANT BOUNDARY:
- * - Causal execution engine is intentionally deferred to M2.2.
- * - Active audio playback and offline analysis remain on `legacy_jacobi_1sample`.
+ * - Causal execution engine is qualified in headless/offline mode in M2.2 (`src/dsp/executor/`).
+ * - Live AudioWorklet playback and default Analysis Panel UI remain on `legacy_jacobi_1sample` until M2.3.
  * - Compilation NEVER mutates the input graph or inserts implicit delays.
  * - Zero React/DOM/AudioWorklet dependencies.
  */
@@ -30,6 +30,7 @@ import {
 } from './contract/irTypes';
 import {
   GRAPH_COMPILER_VERSION,
+  GRAPH_IR_EXECUTION_NOTICE,
   GRAPH_IR_SCHEMA_VERSION,
   TemporalSemantics,
 } from './contract/temporalSemantics';
@@ -51,10 +52,8 @@ export interface InternalCompileExtras {
 }
 
 /**
- * Compiles a normalized Layer-2 `DspGraph` into a Layer-3 `GraphIR`, deterministic
- * causal `ExecutionSchedule`, `ResourcePlan`, and structured `CompilerDiagnostic[]`.
- *
- * Compile-only: does NOT execute audio or mutate the input graph.
+ * Compiles a normalized Layer-2 `DspGraph` into an executable Layer-3 `GraphIR` (Schema v2),
+ * deterministic causal `ExecutionSchedule`, `ResourcePlan`, and structured `CompilerDiagnostic[]`.
  */
 export function compileDspGraph(
   graph: DspGraph,
@@ -71,6 +70,7 @@ export function compileDspGraph(
     options.temporalSemantics === 'legacy_jacobi_1sample'
       ? 'legacy_jacobi_1sample'
       : 'causal_topological_v1';
+  const conservativeCausality = Boolean(options.conservativeCausality);
   const budgetBytes =
     typeof options.memoryBudgetBytes === 'number' && Number.isFinite(options.memoryBudgetBytes) && options.memoryBudgetBytes > 0
       ? options.memoryBudgetBytes
@@ -78,15 +78,17 @@ export function compileDspGraph(
 
   const allDiagnostics: CompilerDiagnostic[] = [];
 
-  // 1. Lower DspGraph -> explicit IR ops, slots, and compiled routing
-  const lowered = lowerDspGraphToIR(graph, sampleRate, memoryProfile, extras.macroOriginMap);
+  // 1. Lower DspGraph -> explicit IR v2 ops, typed slots, explicit bindings, and compiled routing
+  const lowered = lowerDspGraphToIR(graph, sampleRate, memoryProfile, extras.macroOriginMap, {
+    conservativeCausality,
+  });
   allDiagnostics.push(...lowered.diagnostics);
 
   if (!lowered.ok) {
     return {
       ok: false,
       status: 'failed',
-      executionNotice: 'compile_only_causal_execution_deferred_to_m2_2',
+      executionNotice: GRAPH_IR_EXECUTION_NOTICE,
       ir: null,
       diagnostics: allDiagnostics,
       compileTimeMs: Number((nowMs() - t0).toFixed(3)),
@@ -149,13 +151,14 @@ export function compileDspGraph(
   );
   allDiagnostics.push(...resourceResult.diagnostics);
 
-  // 6. Assemble canonical GraphIR & SHA-256 signatures
+  // 6. Assemble canonical GraphIR v2 & SHA-256 signatures
   const irCore: Omit<GraphIR, 'signatures'> = {
     irSchemaVersion: GRAPH_IR_SCHEMA_VERSION,
     compilerVersion: GRAPH_COMPILER_VERSION,
     dspContractVersion: DSP_GRAPH_SCHEMA_VERSION,
     temporalSemantics,
-    executionNotice: 'compile_only_causal_execution_deferred_to_m2_2',
+    executionNotice: GRAPH_IR_EXECUTION_NOTICE,
+    conservativeCausality,
     sampleRate,
     memoryProfile,
     sourceSummary: {
@@ -168,6 +171,7 @@ export function compileDspGraph(
       ...(options.presetName ? { presetName: options.presetName } : {}),
     },
     nodeTemporalResolutions: lowered.nodeTemporalResolutions,
+    causalityAssumptions: lowered.causalityAssumptions,
     signalSlots: lowered.signalSlots,
     parameterSlots: lowered.parameterSlots,
     stateSlots: lowered.stateSlots,
@@ -198,7 +202,7 @@ export function compileDspGraph(
   return {
     ok: !hasErrors,
     status,
-    executionNotice: 'compile_only_causal_execution_deferred_to_m2_2',
+    executionNotice: GRAPH_IR_EXECUTION_NOTICE,
     ir,
     diagnostics: allDiagnostics,
     compileTimeMs: Number((nowMs() - t0).toFixed(3)),
@@ -208,7 +212,7 @@ export function compileDspGraph(
 
 /**
  * Convenience wrapper that normalizes a visual editor graph + macro registry
- * (preserving macro origin traceability) and compiles it to GraphIR.
+ * (preserving macro origin traceability) and compiles it to GraphIR v2.
  */
 export function compileVisualGraph(
   nodes: VisualNodeLike[],
@@ -219,7 +223,6 @@ export function compileVisualGraph(
   const t0 = nowMs();
   const normalized = normalizeDspGraph(nodes, edges, macros);
 
-  // Build exact macro origin lookup from top-level macro instances
   const macroInstanceToMacroId = new Map<string, string>();
   for (const vNode of nodes) {
     const effType = vNode.type || vNode.data?.type;
@@ -242,7 +245,6 @@ export function compileVisualGraph(
     }
   }
 
-  // Forward fatal normalization errors (e.g. missing macro, unknown node type) as compiler errors
   const normErrors = normalized.diagnostics.filter((d) => d.severity === 'ERROR');
   if (normErrors.length > 0) {
     const mapped: CompilerDiagnostic[] = normErrors.map((d) =>
@@ -255,7 +257,7 @@ export function compileVisualGraph(
     return {
       ok: false,
       status: 'failed',
-      executionNotice: 'compile_only_causal_execution_deferred_to_m2_2',
+      executionNotice: GRAPH_IR_EXECUTION_NOTICE,
       ir: null,
       diagnostics: mapped,
       compileTimeMs: Number((nowMs() - t0).toFixed(3)),
@@ -298,3 +300,7 @@ export {
   deserializeAndValidateGraphIR,
   serializeGraphIR,
 } from './serialization/serializeIR';
+export {
+  validateGraphIR,
+  validateGraphIRForExecution,
+} from './validation/validateGraphIR';

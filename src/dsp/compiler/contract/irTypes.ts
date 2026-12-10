@@ -11,7 +11,9 @@
 
 import { DspNodeType, SourceChannelMode } from '../../contract/types';
 import { MemoryProfile } from '../../memory/bufferPolicy';
-import { TemporalSemantics } from './temporalSemantics';
+import { MatrixFastPathKind } from '../../primitives/matrices';
+import { SafeMathAstNode } from '../../primitives/safeMathExpr';
+import { GraphIRExecutionNotice, TemporalSemantics } from './temporalSemantics';
 
 // ---------------------------------------------------------------------------
 // 1. Diagnostics (M2.1.21)
@@ -31,7 +33,12 @@ export type CompilerDiagnosticCode =
   | 'PARAMETER_REQUIRES_RECOMPILE'
   | 'BYPASS_INVALIDATES_CAUSALITY'
   | 'LEGACY_ONLY_GRAPH'
-  | 'INVALID_IR_SCHEMA';
+  | 'INVALID_IR_SCHEMA'
+  | 'UNSUPPORTED_IR_VERSION'
+  | 'INVALID_PARAMETER_VALUE'
+  | 'INVALID_PORT_BINDING'
+  | 'UNSAFE_EXPRESSION'
+  | 'MISSING_AUDIO_ASSET';
 
 export interface CompilerDiagnostic {
   code: CompilerDiagnosticCode;
@@ -55,7 +62,8 @@ export type ParameterUpdateAction =
   | 'hot_update_only'
   | 'buffer_resize_required'
   | 'recompile_required_causality_change'
-  | 'recompile_required_structural';
+  | 'recompile_required_structural'
+  | 'invalid_update';
 
 export interface ParameterMutabilitySpec {
   name: string;
@@ -115,9 +123,34 @@ export interface NodeTemporalResolution {
   computeInputPorts: string[];
   /** Input/CV ports read during WRITE_STATE (when supportsStateSplit is true) */
   writeStateInputPorts: string[];
+  /** Parameter names consumed during READ_STATE (when supportsStateSplit is true) */
+  readStateParams: string[];
+  /** Parameter names consumed during COMPUTE (or single-op compute when not split) */
+  computeParams: string[];
+  /** Parameter names consumed during WRITE_STATE (when supportsStateSplit is true) */
+  writeStateParams: string[];
   /** Output ports produced by READ_STATE (if split) or COMPUTE */
   primaryOutputPorts: string[];
+  /** Explicit conditional causality assumptions relied upon by this resolution */
+  causalityAssumptions: CausalityAssumption[];
   notes: string[];
+}
+
+export type CausalityAssumptionKind =
+  | 'zero_gain'
+  | 'full_wet_mix'
+  | 'nonzero_tap_delay'
+  | 'active_not_bypassed'
+  | 'sparse_matrix_entry'
+  | 'unused_math_var';
+
+export interface CausalityAssumption {
+  nodeId: string;
+  nodeType: DspNodeType;
+  paramName: string;
+  kind: CausalityAssumptionKind;
+  expectedValue: number | boolean | string;
+  note: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -138,6 +171,26 @@ export interface SignalSlot {
   frameBytes: number;
 }
 
+export type IRParameterValue =
+  | {
+      kind: 'scalar';
+      value: number;
+    }
+  | {
+      kind: 'matrix';
+      rows: number;
+      columns: number;
+      /** Full exact row-major IEEE-754 coefficients (length === rows * columns) */
+      coefficients: number[];
+      matrixKind: MatrixFastPathKind;
+    }
+  | {
+      kind: 'expression';
+      source: string;
+      compiledAst: SafeMathAstNode | null;
+      parseError?: string;
+    };
+
 export interface ParameterSlot {
   id: string;
   kind: 'parameter';
@@ -148,7 +201,19 @@ export interface ParameterSlot {
   mutability: ParameterMutabilityClass;
   hasCvModulation: boolean;
   cvSignalSlotId: string | null;
+  /** Full exact typed parameter value preserved for executable IR v2 */
+  value: IRParameterValue;
+  /** Parameter smoothing time constant in milliseconds (0 = unsmoothed) */
+  smoothingTimeMs: number;
+  /** Human-readable display summary (never used by the executor for math) */
   valueSummary: number | string;
+}
+
+export interface StateFieldSpec {
+  name: string;
+  format: 'float64' | 'int32' | 'float32_array';
+  length: number;
+  initialValue: number;
 }
 
 export interface StateSlot {
@@ -167,6 +232,8 @@ export interface StateSlot {
     | 'audio_file_cursor';
   scalarFieldCount: number;
   logicalBytes: number;
+  /** Explicit deterministic typed state field layout for M2.2 executor & future C++ codegen */
+  fields: StateFieldSpec[];
   readerOpIds: string[];
   writerOpIds: string[];
   initialValuePolicy: 'zeroed_deterministic' | 'pitchshift_phase_0_25' | 'chorus_triphase';
@@ -236,6 +303,19 @@ export interface OperationTraceability {
   sourceEdgeIds?: string[];
 }
 
+export interface OperationInputBinding {
+  portId: string;
+  /** Resolved signal slot ID, or null when the port is disconnected (uses defaultValue=0) */
+  signalSlotId: string | null;
+  isControlPort: boolean;
+  defaultValue: number;
+}
+
+export interface OperationOutputBinding {
+  portId: string;
+  signalSlotId: string;
+}
+
 export interface IROperation {
   id: string;
   kind: IROperationKind;
@@ -243,11 +323,15 @@ export interface IROperation {
   nodeType: DspNodeType;
   label: string;
   bypassed: boolean;
-  /** Signal slots read instantaneously during this operation */
+  /** Explicit per-port input bindings preserving positional/port correspondence even for disconnected ports */
+  inputBindings: OperationInputBinding[];
+  /** Explicit per-port output bindings */
+  outputBindings: OperationOutputBinding[];
+  /** Connected signal slots read instantaneously during this operation */
   inputSignalSlotIds: string[];
   /** Signal slots written during this operation */
   outputSignalSlotIds: string[];
-  /** Parameter slots referenced by this operation */
+  /** Parameter slots consumed specifically by THIS operation phase */
   parameterSlotIds: string[];
   /** State slots read by this operation (previous-sample state for READ_STATE, or internal state) */
   readStateSlotIds: string[];
@@ -439,7 +523,9 @@ export interface GraphIR {
   compilerVersion: string;
   dspContractVersion: number;
   temporalSemantics: TemporalSemantics;
-  executionNotice: 'compile_only_causal_execution_deferred_to_m2_2';
+  executionNotice: GraphIRExecutionNotice;
+  /** True if compiled with conservative direct-feedthrough assumptions for runtime-mutable/smoothed parameters */
+  conservativeCausality: boolean;
   sampleRate: number;
   memoryProfile: MemoryProfile;
   sourceSummary: {
@@ -450,6 +536,8 @@ export interface GraphIR {
     presetName?: string;
   };
   nodeTemporalResolutions: NodeTemporalResolution[];
+  /** Explicit conditional causality assumptions relied upon by the compiled schedule */
+  causalityAssumptions: CausalityAssumption[];
   signalSlots: SignalSlot[];
   parameterSlots: ParameterSlot[];
   stateSlots: StateSlot[];
@@ -473,12 +561,19 @@ export interface CompileOptions {
   memoryBudgetBytes?: number;
   presetName?: string;
   originalVisualNodeCount?: number;
+  /**
+   * Strategy A (M2.2.0-D): When true, runtime-mutable/smoothed conditional parameters
+   * (allpass.gain, pitchShift.mix, chorus.mix, mixer gains, fdn decay) conservatively
+   * preserve direct feedthrough so runtime updates & smoothing tails never invalidate the schedule.
+   * Defaults to false (static zero-feedthrough specialization with strict runtime assumption checks).
+   */
+  conservativeCausality?: boolean;
 }
 
 export interface CompileResult {
   ok: boolean;
   status: CompileStatus;
-  executionNotice: 'compile_only_causal_execution_deferred_to_m2_2';
+  executionNotice: GraphIRExecutionNotice;
   ir: GraphIR | null;
   diagnostics: CompilerDiagnostic[];
   compileTimeMs: number;

@@ -15,6 +15,7 @@
  *     Float64 Schroeder EDC + Float64 global FFT + STFT spectrogram) BEFORE allocation.
  */
 
+import { TemporalSemantics } from '../../compiler/contract/temporalSemantics';
 import { DspGraph } from '../../contract/types';
 import { computeGraphMemorySummary, MemoryProfile } from '../../memory/bufferPolicy';
 import {
@@ -89,6 +90,11 @@ const ALLOWED_SPECTROGRAM_CHANNELS = new Set<SpectrogramChannelMode>([
   'right',
   'mid',
   'side',
+]);
+
+const ALLOWED_TEMPORAL_SEMANTICS = new Set<TemporalSemantics>([
+  'legacy_jacobi_1sample',
+  'causal_topological_v1',
 ]);
 
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -758,6 +764,20 @@ export function validateAnalysisConfig(
     }
   }
 
+  // temporalSemantics & conservativeCausality (M2.2)
+  let temporalSemantics: TemporalSemantics = DEFAULT_ANALYSIS_CONFIG.temporalSemantics ?? 'legacy_jacobi_1sample';
+  if ('temporalSemantics' in raw && raw.temporalSemantics !== undefined) {
+    if (
+      typeof raw.temporalSemantics !== 'string' ||
+      !ALLOWED_TEMPORAL_SEMANTICS.has(raw.temporalSemantics as TemporalSemantics)
+    ) {
+      errors.push(`Invalid temporalSemantics '${String(raw.temporalSemantics)}'.`);
+    } else {
+      temporalSemantics = raw.temporalSemantics as TemporalSemantics;
+    }
+  }
+  const conservativeCausality = checkBool('conservativeCausality', false);
+
   const config: AnalysisConfig = {
     sampleRate,
     durationSec,
@@ -780,6 +800,8 @@ export function validateAnalysisConfig(
     mixingPersistenceMs,
     stftFftSize,
     stftHopSize,
+    temporalSemantics,
+    conservativeCausality,
   };
 
   const memoryEstimate = estimateAnalysisMemoryBudget(config, options.graph);

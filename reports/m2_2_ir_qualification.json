@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_ir_qualification",
+  "generatedAt": "2026-12-09T23:03:18.974Z",
+  "versions": {
+    "irSchemaVersion": 2,
+    "compilerVersion": "candles-compiler-m2.2.0",
+    "executorVersion": "candles-causal-executor-m2.2.0"
+  },
+  "overallStatus": "PASS",
+  "checks": {
+    "schemaVersionIs2": true,
+    "fullMatrixCoefficientsPreserved": true,
+    "mathSafeAstCompiledAndPreserved": true,
+    "roundTripIntegrityHashExact": true,
+    "perPhaseCvBindingVerified": true,
+    "legacyV1RejectedWithUnsupportedVersion": true,
+    "forgedIntegrityHashRejected": true,
+    "unsafeAstInjectionRejected": true,
+    "conservativeCausalityExactCompilesWithAssumptions": true,
+    "conservativeCausalityModeRejectsAlgebraicCycle": true
+  }
+}

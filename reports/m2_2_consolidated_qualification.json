@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "milestoneTitle": "Causal Execution Engine & IR Qualification",
+  "reportName": "m2_2_consolidated_qualification",
+  "generatedAt": "2026-12-09T23:04:40.730Z",
+  "versions": {
+    "irSchemaVersion": 2,
+    "compilerVersion": "candles-compiler-m2.2.0",
+    "executorVersion": "candles-causal-executor-m2.2.0"
+  },
+  "provenance": {
+    "referenceBaselineCommit": "d0fd48b99a2217cc250809fec6e155f670ede208",
+    "gitMetadataAvailable": false,
+    "gitNote": "No .git directory is present in this build container; commit hash is cited from the M2.2 baseline specification rather than live git rev-parse."
+  },
+  "environment": {
+    "nodeVersion": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64",
+    "cpuModel": "unknown",
+    "cpuCount": 4
+  },
+  "releaseScopeBoundary": {
+    "audioWorkletLiveEngine": "legacy_jacobi_1sample (UNCHANGED — deferred to M2.3)",
+    "analysisPanelUiDefault": "legacy_jacobi_1sample (UNCHANGED — deferred to M2.3)",
+    "headlessOfflineAnalysisApi": "supports opt-in temporalSemantics: causal_topological_v1",
+    "frozenM131BaselineUntouched": true
+  },
+  "overallStatus": "PASS",
+  "subReportStatuses": {
+    "irQualification": "PASS",
+    "temporalValidation": "PASS",
+    "primitiveValidation": "PASS",
+    "routingValidation": "PASS",
+    "parameterLifecycle": "PASS",
+    "stateLifecycle": "PASS",
+    "stability30sLimiterOff": "PASS",
+    "presetCausalQualification": "PASS",
+    "legacyVsCausalComparison": "PASS",
+    "memoryReport": "PASS",
+    "legacyGoldenBaselineRegression": "PASS"
+  },
+  "highlights": {
+    "primitivesQualified": "29/29",
+    "legacyGoldenBaseline": "9/9 bit_exact (worstMaxSampleAbsDiff=0)",
+    "causalPresetsQualified": "9/9",
+    "causal30sLimiterOffPassed": "9/9",
+    "benchmarkGeometricMeanSpeedupCausalVsLegacy": 1.222,
+    "benchmarkMinCausalRealtimeHeadroomRatio": 7.82
+  },
+  "generatedReports": [
+    "reports/m2_2_ir_qualification.json",
+    "reports/m2_2_temporal_validation.json",
+    "reports/m2_2_primitive_validation.json",
+    "reports/m2_2_routing_validation.json",
+    "reports/m2_2_parameter_lifecycle.json",
+    "reports/m2_2_state_lifecycle.json",
+    "reports/m2_2_stability_report.json",
+    "reports/m2_2_preset_causal_qualification.json",
+    "reports/m2_2_legacy_vs_causal_comparison.json",
+    "reports/m2_2_executor_benchmarks.json",
+    "reports/m2_2_memory_report.json",
+    "reports/m2_2_legacy_regression_check.json",
+    "reports/m2_2_consolidated_qualification.json",
+    "reports/baselines/m2_2_causal/manifest.json"
+  ]
+}

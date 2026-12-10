@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_memory_report",
+  "generatedAt": "2026-12-09T23:04:18.400Z",
+  "sampleRate": 48000,
+  "accountingCaveat": "Byte figures measure exact pre-allocated DSP TypedArray storage (Float32Array/Float64Array/Int32Array/Uint8Array) inside CandlesCausalExecutor. They do NOT include JavaScript object wrapper overhead, V8 hidden classes, compiled bytecode, or AudioWorklet infrastructure, and do NOT claim embedded MCU memory readiness.",
+  "overallStatus": "PASS",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 48404,
+          "irEstimatedTotalJsWorkingSetBytes": 60180,
+          "executorTypedArrays": {
+            "signalStorageBytes": 288,
+            "parameterStorageBytes": 500,
+            "scalarStateBytes": 208,
+            "delayBufferBytes": 48176,
+            "totalTypedArrayBytes": 49172,
+            "totalTypedArrayKiB": 48.02
+          },
+          "delayBufferCount": 5,
+          "signalSlotCount": 18,
+          "parameterSlotCount": 20,
+          "stateSlotCount": 5
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 84444,
+          "irEstimatedTotalJsWorkingSetBytes": 96220,
+          "executorTypedArrays": {
+            "signalStorageBytes": 288,
+            "parameterStorageBytes": 500,
+            "scalarStateBytes": 208,
+            "delayBufferBytes": 84216,
+            "totalTypedArrayBytes": 85212,
+            "totalTypedArrayKiB": 83.21
+          },
+          "delayBufferCount": 5,
+          "signalSlotCount": 18,
+          "parameterSlotCount": 20,
+          "stateSlotCount": 5
+        }
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 116100,
+          "irEstimatedTotalJsWorkingSetBytes": 121028,
+          "executorTypedArrays": {
+            "signalStorageBytes": 112,
+            "parameterStorageBytes": 225,
+            "scalarStateBytes": 32,
+            "delayBufferBytes": 116032,
+            "totalTypedArrayBytes": 116401,
+            "totalTypedArrayKiB": 113.67
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 7,
+          "parameterSlotCount": 9,
+          "stateSlotCount": 1
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 172932,
+          "irEstimatedTotalJsWorkingSetBytes": 177860,
+          "executorTypedArrays": {
+            "signalStorageBytes": 112,
+            "parameterStorageBytes": 225,
+            "scalarStateBytes": 32,
+            "delayBufferBytes": 172864,
+            "totalTypedArrayBytes": 173233,
+            "totalTypedArrayKiB": 169.17
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 7,
+          "parameterSlotCount": 9,
+          "stateSlotCount": 1
+        }
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 61792,
+          "irEstimatedTotalJsWorkingSetBytes": 75296,
+          "executorTypedArrays": {
+            "signalStorageBytes": 384,
+            "parameterStorageBytes": 678,
+            "scalarStateBytes": 128,
+            "delayBufferBytes": 61552,
+            "totalTypedArrayBytes": 62742,
+            "totalTypedArrayKiB": 61.27
+          },
+          "delayBufferCount": 4,
+          "signalSlotCount": 24,
+          "parameterSlotCount": 22,
+          "stateSlotCount": 4
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 135520,
+          "irEstimatedTotalJsWorkingSetBytes": 149024,
+          "executorTypedArrays": {
+            "signalStorageBytes": 384,
+            "parameterStorageBytes": 678,
+            "scalarStateBytes": 128,
+            "delayBufferBytes": 135280,
+            "totalTypedArrayBytes": 136470,
+            "totalTypedArrayKiB": 133.27
+          },
+          "delayBufferCount": 4,
+          "signalSlotCount": 24,
+          "parameterSlotCount": 22,
+          "stateSlotCount": 4
+        }
+      }
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 13600,
+          "irEstimatedTotalJsWorkingSetBytes": 19776,
+          "executorTypedArrays": {
+            "signalStorageBytes": 144,
+            "parameterStorageBytes": 275,
+            "scalarStateBytes": 64,
+            "delayBufferBytes": 13512,
+            "totalTypedArrayBytes": 13995,
+            "totalTypedArrayKiB": 13.67
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 9,
+          "parameterSlotCount": 11,
+          "stateSlotCount": 2
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 27040,
+          "irEstimatedTotalJsWorkingSetBytes": 33216,
+          "executorTypedArrays": {
+            "signalStorageBytes": 144,
+            "parameterStorageBytes": 275,
+            "scalarStateBytes": 64,
+            "delayBufferBytes": 26952,
+            "totalTypedArrayBytes": 27435,
+            "totalTypedArrayKiB": 26.79
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 9,
+          "parameterSlotCount": 11,
+          "stateSlotCount": 2
+        }
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 31180,
+          "irEstimatedTotalJsWorkingSetBytes": 41324,
+          "executorTypedArrays": {
+            "signalStorageBytes": 240,
+            "parameterStorageBytes": 525,
+            "scalarStateBytes": 160,
+            "delayBufferBytes": 31000,
+            "totalTypedArrayBytes": 31925,
+            "totalTypedArrayKiB": 31.18
+          },
+          "delayBufferCount": 3,
+          "signalSlotCount": 15,
+          "parameterSlotCount": 21,
+          "stateSlotCount": 4
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 61124,
+          "irEstimatedTotalJsWorkingSetBytes": 71268,
+          "executorTypedArrays": {
+            "signalStorageBytes": 240,
+            "parameterStorageBytes": 525,
+            "scalarStateBytes": 160,
+            "delayBufferBytes": 60944,
+            "totalTypedArrayBytes": 61869,
+            "totalTypedArrayKiB": 60.42
+          },
+          "delayBufferCount": 3,
+          "signalSlotCount": 15,
+          "parameterSlotCount": 21,
+          "stateSlotCount": 4
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 175748,
+          "irEstimatedTotalJsWorkingSetBytes": 183908,
+          "executorTypedArrays": {
+            "signalStorageBytes": 192,
+            "parameterStorageBytes": 425,
+            "scalarStateBytes": 80,
+            "delayBufferBytes": 175616,
+            "totalTypedArrayBytes": 176313,
+            "totalTypedArrayKiB": 172.18
+          },
+          "delayBufferCount": 2,
+          "signalSlotCount": 12,
+          "parameterSlotCount": 17,
+          "stateSlotCount": 2
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 261380,
+          "irEstimatedTotalJsWorkingSetBytes": 269540,
+          "executorTypedArrays": {
+            "signalStorageBytes": 192,
+            "parameterStorageBytes": 425,
+            "scalarStateBytes": 80,
+            "delayBufferBytes": 261248,
+            "totalTypedArrayBytes": 261945,
+            "totalTypedArrayKiB": 255.81
+          },
+          "delayBufferCount": 2,
+          "signalSlotCount": 12,
+          "parameterSlotCount": 17,
+          "stateSlotCount": 2
+        }
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 173032,
+          "irEstimatedTotalJsWorkingSetBytes": 183368,
+          "executorTypedArrays": {
+            "signalStorageBytes": 256,
+            "parameterStorageBytes": 500,
+            "scalarStateBytes": 160,
+            "delayBufferBytes": 172864,
+            "totalTypedArrayBytes": 173780,
+            "totalTypedArrayKiB": 169.71
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 16,
+          "parameterSlotCount": 20,
+          "stateSlotCount": 4
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 230632,
+          "irEstimatedTotalJsWorkingSetBytes": 240968,
+          "executorTypedArrays": {
+            "signalStorageBytes": 256,
+            "parameterStorageBytes": 500,
+            "scalarStateBytes": 160,
+            "delayBufferBytes": 230464,
+            "totalTypedArrayBytes": 231380,
+            "totalTypedArrayKiB": 225.96
+          },
+          "delayBufferCount": 1,
+          "signalSlotCount": 16,
+          "parameterSlotCount": 20,
+          "stateSlotCount": 4
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 104972,
+          "irEstimatedTotalJsWorkingSetBytes": 118796,
+          "executorTypedArrays": {
+            "signalStorageBytes": 400,
+            "parameterStorageBytes": 703,
+            "scalarStateBytes": 144,
+            "delayBufferBytes": 104712,
+            "totalTypedArrayBytes": 105959,
+            "totalTypedArrayKiB": 103.48
+          },
+          "delayBufferCount": 4,
+          "signalSlotCount": 25,
+          "parameterSlotCount": 23,
+          "stateSlotCount": 4
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 169860,
+          "irEstimatedTotalJsWorkingSetBytes": 183684,
+          "executorTypedArrays": {
+            "signalStorageBytes": 400,
+            "parameterStorageBytes": 703,
+            "scalarStateBytes": 144,
+            "delayBufferBytes": 169600,
+            "totalTypedArrayBytes": 170847,
+            "totalTypedArrayKiB": 166.84
+          },
+          "delayBufferCount": 4,
+          "signalSlotCount": 25,
+          "parameterSlotCount": 23,
+          "stateSlotCount": 4
+        }
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "profiles": {
+        "compact": {
+          "irTotalLogicalDspBytes": 371952,
+          "irEstimatedTotalJsWorkingSetBytes": 396144,
+          "executorTypedArrays": {
+            "signalStorageBytes": 720,
+            "parameterStorageBytes": 1462,
+            "scalarStateBytes": 304,
+            "delayBufferBytes": 371488,
+            "totalTypedArrayBytes": 373974,
+            "totalTypedArrayKiB": 365.21
+          },
+          "delayBufferCount": 8,
+          "signalSlotCount": 45,
+          "parameterSlotCount": 38,
+          "stateSlotCount": 9
+        },
+        "flexible": {
+          "irTotalLogicalDspBytes": 555424,
+          "irEstimatedTotalJsWorkingSetBytes": 579616,
+          "executorTypedArrays": {
+            "signalStorageBytes": 720,
+            "parameterStorageBytes": 1462,
+            "scalarStateBytes": 304,
+            "delayBufferBytes": 554960,
+            "totalTypedArrayBytes": 557446,
+            "totalTypedArrayKiB": 544.38
+          },
+          "delayBufferCount": 8,
+          "signalSlotCount": 45,
+          "parameterSlotCount": 38,
+          "stateSlotCount": 9
+        }
+      }
+    }
+  ]
+}

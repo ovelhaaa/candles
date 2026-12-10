@@ -62,6 +62,26 @@ export const COMPILER_DIAGNOSTIC_CATALOG: Record<
     defaultSeverity: 'error',
     summary: 'Serialized Graph IR failed strict schema, reference, or integrity validation.',
   },
+  UNSUPPORTED_IR_VERSION: {
+    defaultSeverity: 'error',
+    summary: 'Graph IR schema version is not supported for execution (requires IR schema v2).',
+  },
+  INVALID_PARAMETER_VALUE: {
+    defaultSeverity: 'error',
+    summary: 'Graph IR parameter slot contains an incomplete, malformed, non-finite, or mismatched typed value.',
+  },
+  INVALID_PORT_BINDING: {
+    defaultSeverity: 'error',
+    summary: 'Graph IR operation has missing, duplicate, or inconsistent explicit port bindings.',
+  },
+  UNSAFE_EXPRESSION: {
+    defaultSeverity: 'error',
+    summary: 'Math expression failed safe AST parsing or contains disallowed tokens/functions.',
+  },
+  MISSING_AUDIO_ASSET: {
+    defaultSeverity: 'warning',
+    summary: 'audioFile node requires external PCM audio buffers to be supplied to the executor at runtime.',
+  },
 };
 
 export function createCompilerDiagnostic(

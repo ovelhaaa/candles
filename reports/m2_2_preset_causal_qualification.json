@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_preset_causal_qualification",
+  "generatedAt": "2026-12-09T23:04:09.447Z",
+  "temporalSemantics": "causal_topological_v1",
+  "protocol": {
+    "sampleRate": 48000,
+    "durationSec": 5,
+    "blockSize": 128,
+    "channelMode": "stereo-matrix",
+    "limiterMode": "off",
+    "memoryProfile": "flexible",
+    "excitation": {
+      "kind": "unitImpulse",
+      "amplitude": 1,
+      "seed": 1337
+    },
+    "spectralMode": "full",
+    "spectrogramChannel": "combinedEnergy",
+    "initialState": "zeroed_deterministic"
+  },
+  "overallStatus": "PASS",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "19fd3c56247d08c7546f2c47ed9de3a9ef887788ec2a5f7a21edf0c962296b33",
+        "scheduleSignature": "e0cbb00a2a93cb32599443d2720278833bb55d5ba212c190d53bcf204181bb9a",
+        "graphSignature": "e5ac308785e43869"
+      },
+      "causalWavSha256": "6cb28896be0bcdf4d63455aadbf9169bbb3b168457738001e5b5da49d1b8574e",
+      "metrics": {
+        "peakL": 1,
+        "peakR": 1,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 0.8802,
+        "t20LSec": 0.715,
+        "t30LSec": 0.7534,
+        "c50Db": 8.57,
+        "c80Db": 11.046,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "8cc1bac921ac1a650839c36db40e9726071babe0df6cc36f31ffdbcb14d86aed",
+        "scheduleSignature": "89e685c82410d439e570e9192b9b4dcf8100e276cfe29f53651d62960da8d49a",
+        "graphSignature": "2c6632e16e99feac"
+      },
+      "causalWavSha256": "d3005096e48f66e86f74ca2f1e870c48f8cb59ef1c4e5c3c6236e25220767803",
+      "metrics": {
+        "peakL": 1,
+        "peakR": 1,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 5.408,
+        "t20LSec": 4.3272,
+        "t30LSec": 4.1727,
+        "c50Db": 2.499,
+        "c80Db": 2.499,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "262553ac7792379c0b4d58ad0428e6af2a2fcba10046c931aa0de5b02226e78e",
+        "scheduleSignature": "8b7f511c8e81dc2c3ce0d9288713f88a0a13bf274e06bd850cca3867dad6d9c2",
+        "graphSignature": "ab501ba2006d0042"
+      },
+      "causalWavSha256": "fdd2ae5ae1f4a742a0dfa8c589d0862b7eae34e24e01cfff73f6a9618272ca72",
+      "metrics": {
+        "peakL": 1,
+        "peakR": 1,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 1.0297,
+        "t20LSec": 1.0114,
+        "t30LSec": 1.0348,
+        "c50Db": 0.499,
+        "c80Db": 2.987,
+        "mixingTimeMs": 1337.5,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "fabc11a6aa65fa8c34f84c4c0629add85458949e27be4bdc9c6ffef4bbabdac4",
+        "scheduleSignature": "886b7a9e9189b999936907c940bd4081a87e5c198f6beb1e883c47bb8f71ac78",
+        "graphSignature": "bde658df6ef6679e"
+      },
+      "causalWavSha256": "7d9d56d4898d4cf3f5be42af503692ad1510693304fdeaccae9f560e4cb7cf0f",
+      "metrics": {
+        "peakL": 0.7,
+        "peakR": 0.7,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 0.2508,
+        "t20LSec": 0.249,
+        "t30LSec": 0.2423,
+        "c50Db": 15.763,
+        "c80Db": 22.001,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "3f0f28d11d34c7242e63dccbd3c3baa98003749406035ddad7852fea677c111e",
+        "scheduleSignature": "6c388a8c0367132fbc9ac3c6907e38a23abd17c00d6a331a98e6de00a5995795",
+        "graphSignature": "22cde265fa4e63fb"
+      },
+      "causalWavSha256": "74e9012fc40fd6755083f0545c0b168cf4b9fa6b7539ed450715aca27dd92750",
+      "metrics": {
+        "peakL": 0.7,
+        "peakR": 0.7,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": null,
+        "t20LSec": 0.2588,
+        "t30LSec": 0.2226,
+        "c50Db": 20.722,
+        "c80Db": 32.012,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "47785f5d64493fe244665fe0df0dbbd5a09c3eea7283aa7d69dcb444c51c6009",
+        "scheduleSignature": "6b400abc95c6e6e1a1b5f7e7eb7125a7bd33bb634d4427f04aafae9ac9de0a72",
+        "graphSignature": "e15090f421fd4ba2"
+      },
+      "causalWavSha256": "059f4b9a533b8811bb3dc5c8630611366bb0a4e539c11226f9f87b071e9c8751",
+      "metrics": {
+        "peakL": 0.8,
+        "peakR": 0.8,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 9.2989,
+        "t20LSec": 6.6862,
+        "t30LSec": 5.934,
+        "c50Db": -1.199,
+        "c80Db": -1.199,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "4f0fa5925ac2a2c29bb1278fe19b3f549c2349e50610708d91a149ecf61260ec",
+        "scheduleSignature": "12aeded654b71d6eece0fad7b122ff90ce35bfd60ac347189ab793bbb0442952",
+        "graphSignature": "7e72d77e6f4cdadf"
+      },
+      "causalWavSha256": "fc138ce0f3f8752be38d953b77b797456e8e4c880e750dff9cf1fc30bb95f275",
+      "metrics": {
+        "peakL": 1,
+        "peakR": 1,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": null,
+        "t20LSec": 10.002,
+        "t30LSec": 10.4599,
+        "c50Db": 10.008,
+        "c80Db": 10.008,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "0cb2bf91a29a042575044fd0ef03f73380bea949c7195dd97fc549f78bbdbab9",
+        "scheduleSignature": "4d186a4af06760fe4c91add2647a5c43e0c60895231bb4939b27620c76588efe",
+        "graphSignature": "114c0cfaf09ca7c2"
+      },
+      "causalWavSha256": "c59e68286105e751066de3266fd6beda9da79384f3730fa65c765ebf6d01c32c",
+      "metrics": {
+        "peakL": 0.8,
+        "peakR": 0.8,
+        "firstNonZeroSampleL": 0,
+        "firstNonZeroSampleR": 0,
+        "edtLSec": 3.0197,
+        "t20LSec": 2.3738,
+        "t30LSec": 2.3816,
+        "c50Db": 2.149,
+        "c80Db": 3.73,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "compiledOk": true,
+      "preparedOk": true,
+      "diagnosticModeScheduleViolations": 0,
+      "diagnosticModeFaults": 0,
+      "offlineRenderFaults": 0,
+      "offlineNonFinite": false,
+      "irSignatures": {
+        "compilationSignature": "ccae5b26a94abcd458dd6ed2d024d943f8e63dbc8287dc2fe339957d99dca13e",
+        "scheduleSignature": "181d52da70d2b09e0bf041037df4c11bd62d2d6806fee8f20f97b5756bb88b66",
+        "graphSignature": "12b5c90210fba806"
+      },
+      "causalWavSha256": "2091333b991e329612ba4189cabf17ed8da8baf29e7b033ecc39307ebca260e2",
+      "metrics": {
+        "peakL": 0.878236,
+        "peakR": 0.878236,
+        "firstNonZeroSampleL": 5907,
+        "firstNonZeroSampleR": 5907,
+        "edtLSec": 3.1625,
+        "t20LSec": 2.674,
+        "t30LSec": 2.7511,
+        "c50Db": -4.012,
+        "c80Db": -3.912,
+        "mixingTimeMs": null,
+        "globalCorrelation": 1,
+        "stereoWidthIndex": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.2",
+  "reportName": "m2_2_stability_report",
+  "generatedAt": "2026-12-09T23:03:36.070Z",
+  "sampleRate": 48000,
+  "overallStatus": "PASS",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 1,
+          "rms": 0.005228,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 7.9e-7
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 1,
+          "rms": 0.002338,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 1,
+          "rms": 0.00135,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 1,
+          "rms": 0.000954,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 1,
+          "rms": 0.005657,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.35251203
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 1,
+          "rms": 0.002552,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 1.6e-7
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 1,
+          "rms": 0.001473,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 1,
+          "rms": 0.001042,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 1,
+          "rms": 0.00884,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.00006082
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 1,
+          "rms": 0.003953,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 1,
+          "rms": 0.002282,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 1,
+          "rms": 0.001614,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 0.7,
+          "rms": 0.004658,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 0.7,
+          "rms": 0.002083,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 0.7,
+          "rms": 0.001203,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 0.7,
+          "rms": 0.00085,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 0.7,
+          "rms": 0.003316,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 0.7,
+          "rms": 0.001483,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 0.7,
+          "rms": 0.000856,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 0.7,
+          "rms": 0.000605,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 0.8,
+          "rms": 0.005276,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 2.18552187
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 0.8,
+          "rms": 0.002486,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 0.8,
+          "rms": 0.001435,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 0.8,
+          "rms": 0.001015,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 1,
+          "rms": 0.004732,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.10855547
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 1,
+          "rms": 0.002141,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.00083901
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 1,
+          "rms": 0.001236,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 3e-8
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 1,
+          "rms": 0.000874,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 0.8,
+          "rms": 0.004667,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.01739942
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 0.8,
+          "rms": 0.002089,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 0.8,
+          "rms": 0.001206,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 0.8,
+          "rms": 0.000853,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "limiterMode": "off",
+      "passed": true,
+      "checkpoints": {
+        "1s": {
+          "samples": 48000,
+          "peak": 0.878236,
+          "rms": 0.016055,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0.15246956
+        },
+        "5s": {
+          "samples": 240000,
+          "peak": 0.878236,
+          "rms": 0.007229,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "15s": {
+          "samples": 720000,
+          "peak": 0.878236,
+          "rms": 0.004174,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        },
+        "30s": {
+          "samples": 1440000,
+          "peak": 0.878236,
+          "rms": 0.002951,
+          "faultCount": 0,
+          "nonFiniteDetected": false,
+          "internalBufferEnergy": 0
+        }
+      }
+    }
+  ],
+  "faultDetectionCheck": {
+    "nanInputFaultDetected": true,
+    "nanOutputRecoveredFinite": true,
+    "faultCount": 1
+  }
+}
