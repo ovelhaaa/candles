@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Check, Save, Upload, Trash2, List, Code2, FolderKanban, Download, FileUp, AlertTriangle } from 'lucide-react';
 import { useStore } from '../store';
 import { PRESETS } from '../config/presets';
+import { DIFFUSION_LAB_PRESETS, DiffusionLabPreset } from '../config/diffusionPresets';
 import { generateCpp } from '../utils/cppGenerator';
 import { audioEngine } from '../audio/AudioEngine';
 import {
@@ -29,6 +30,7 @@ export function PresetsPanel() {
     analysisConfig,
     analysisSnapshots,
     runtimeEngine,
+    setRuntimeEngine,
     conservativeCausality,
     setMigrationModalOpen,
   } = useStore();
@@ -37,7 +39,7 @@ export function PresetsPanel() {
   const [newPresetName, setNewPresetName] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'presets' | 'projects' | 'code'>('presets');
+  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'projects' | 'code'>('presets');
   const [projectStatus, setProjectStatus] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -79,6 +81,18 @@ export function PresetsPanel() {
     setNodes(preset.nodes);
     setEdges(preset.edges);
     setCurrentPresetName(preset.name || 'Preset');
+    useStore.getState().clearHistory();
+    setPresetsOpen(false);
+  };
+
+  const loadDiffusionLabPreset = (preset: DiffusionLabPreset) => {
+    audioEngine.requestStateResetOnNextSync();
+    if (runtimeEngine !== 'causal_topological_v1') {
+      setRuntimeEngine('causal_topological_v1');
+    }
+    setNodes(JSON.parse(JSON.stringify(preset.nodes)));
+    setEdges(JSON.parse(JSON.stringify(preset.edges)));
+    setCurrentPresetName(preset.name);
     useStore.getState().clearHistory();
     setPresetsOpen(false);
   };
@@ -225,29 +239,70 @@ export function PresetsPanel() {
         <div className="flex bg-slate-800/50 p-1 m-4 rounded-lg gap-1">
           <button
             onClick={() => setViewMode('presets')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            data-testid="presets-tab-classic"
+            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
-            Presets
+            Classic
+          </button>
+          <button
+            onClick={() => setViewMode('diffusionLab')}
+            data-testid="presets-tab-diffusion-lab"
+            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'diffusionLab' ? 'bg-indigo-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            Diffusion Lab
           </button>
           <button
             onClick={() => setViewMode('projects')}
             data-testid="presets-tab-projects"
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             <FolderKanban size={12} />
             <span>Projects</span>
           </button>
           <button
             onClick={() => setViewMode('code')}
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             <Code2 size={12} />
-            <span>C++ Code</span>
+            <span>C++</span>
           </button>
         </div>
 
         <div className="px-4 pb-4 flex-1 overflow-y-auto min-h-0 space-y-6 flex flex-col">
-          {viewMode === 'presets' ? (
+          {viewMode === 'diffusionLab' ? (
+            <div className="space-y-3">
+              <div className="text-xs text-slate-400 leading-relaxed bg-indigo-950/30 border border-indigo-800/40 rounded-lg p-2.5">
+                <strong className="text-indigo-200">Diffusion Lab (M3.1 Experimental)</strong> — 7 causal-only
+                presets built with specialized diffusion primitives. Loading any preset automatically activates{' '}
+                <span className="font-mono text-emerald-300">causal_topological_v1</span>. Historical classic presets
+                remain untouched.
+              </div>
+              <div className="space-y-2">
+                {DIFFUSION_LAB_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    data-testid={`diffusion-preset-${preset.id}`}
+                    onClick={() => loadDiffusionLabPreset(preset)}
+                    className="w-full text-left bg-slate-800/60 hover:bg-slate-800 border border-indigo-900/50 hover:border-indigo-500/60 p-3 rounded-xl transition-all group flex items-start space-x-3 cursor-pointer"
+                  >
+                    <div className="mt-0.5 bg-indigo-500/15 p-1.5 rounded-lg text-indigo-300 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                      <Upload size={15} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-100 text-sm truncate">{preset.name}</span>
+                        <span className="text-[10px] font-mono text-indigo-300 shrink-0">
+                          {preset.systemClassExpected}
+                          {preset.memoryTargetKiB ? ` · ≤${preset.memoryTargetKiB}K` : ''}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5 leading-snug">{preset.description}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : viewMode === 'presets' ? (
             <>
               <div className="space-y-3">
                 {!isSaving ? (

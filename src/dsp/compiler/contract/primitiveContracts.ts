@@ -112,6 +112,24 @@ function extractMathVariables(expr: string): { valid: boolean; vars: Set<string>
   return { valid: true, vars };
 }
 
+function pSpec(
+  name: string,
+  mutability: 'structural' | 'runtime_mutable' | 'conditional',
+  canAffectDirectFeedthrough: boolean,
+  canAffectBufferCapacity: boolean,
+  canAffectRoutingOrTopology: boolean,
+  conditionNote?: string,
+): ParameterMutabilitySpec {
+  return {
+    name,
+    mutability,
+    canAffectDirectFeedthrough,
+    canAffectBufferCapacity,
+    canAffectRoutingOrTopology,
+    ...(conditionNote ? { conditionNote } : {}),
+  };
+}
+
 export const PRIMITIVE_TEMPORAL_CONTRACTS: Record<DspNodeType, PrimitiveTemporalContract> = {
   audioIn: {
     nodeType: 'audioIn',
@@ -665,6 +683,96 @@ export const PRIMITIVE_TEMPORAL_CONTRACTS: Record<DspNodeType, PrimitiveTemporal
     parameters: [],
     mathematicalJustification: 'Diagnostic ping/return probe y[n] = x[n] (except single-sample ping override). Always instantaneous direct feedthrough.',
   },
+  diffuserBank: {
+    nodeType: 'diffuserBank',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['gain'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: true,
+    parameters: [
+      pSpec('stages', 'structural', false, true, true, 'Stage count determines internal delay layout'),
+      pSpec('strategy', 'structural', false, true, true, 'Distribution strategy determines stage lengths'),
+      pSpec('minDelayMs', 'structural', false, true, false, 'Minimum delay determines stage buffer lengths'),
+      pSpec('maxDelayMs', 'structural', false, true, false, 'Maximum delay determines stage buffer lengths'),
+      pSpec('gain', 'conditional', true, false, false, 'gain === 0 has zero feedthrough; gain !== 0 preserves direct feedthrough (-1)^K * prod(g_k) * x[n]'),
+      pSpec('pattern', 'structural', false, false, false, 'Coefficient sign/taper pattern'),
+      pSpec('seed', 'structural', false, true, false, 'PRNG seed for delay distribution'),
+      pSpec('stereoSpread', 'structural', false, true, false, 'L/R decorrelated delay spread'),
+    ],
+    mathematicalJustification: 'Causal K-stage Schroeder all-pass bank (2..8 stages). Preserves instantaneous direct feedthrough (-1)^K * prod(g_k) * x[n] whenever gain != 0; never breaks algebraic cycles when active with non-zero gain.',
+  },
+  nestedAllpass: {
+    nodeType: 'nestedAllpass',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['outerGain', 'midGain', 'innerGain'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: true,
+    parameters: [
+      pSpec('levels', 'structural', false, true, true, 'Nesting depth (2 or 3) determines buffer allocation'),
+      pSpec('outerDelayMs', 'structural', false, true, false, 'Outer loop delay (>=1 sample guarantees internal causality)'),
+      pSpec('outerGain', 'conditional', true, false, false, 'outerGain !== 0 preserves direct feedthrough -g_out * x[n]'),
+      pSpec('midDelayMs', 'structural', false, true, false, 'Middle level delay (3-level mode)'),
+      pSpec('midGain', 'runtime_mutable', false, false, false, 'Middle nested all-pass gain'),
+      pSpec('innerDelayMs', 'structural', false, true, false, 'Inner nested delay'),
+      pSpec('innerGain', 'runtime_mutable', false, false, false, 'Inner nested all-pass gain'),
+    ],
+    mathematicalJustification: 'Strictly causal Gardner-form 2/3-level nested all-pass: u_out[n] = v_out[n - D_out] -> A_inner -> y[n] = -g_out*x[n] + (1-g_out^2)*a_out[n]. Internally causal (D_out >= 1), preserves external direct feedthrough whenever outerGain != 0.',
+  },
+  modAllpass: {
+    nodeType: 'modAllpass',
+    category: 'modulation_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in-1', 'in-2'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['delayMs', 'gain', 'modRateHz', 'modDepthMs'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'independent_lr',
+    isStateful: true,
+    supportsStateSplit: false,
+    usesCircularBuffer: true,
+    parameters: [
+      pSpec('delayMs', 'conditional', false, true, false, 'Base delay affects circular buffer headroom'),
+      pSpec('gain', 'conditional', true, false, false, 'gain !== 0 preserves direct feedthrough -g * x[n]'),
+      pSpec('modRateHz', 'runtime_mutable', false, false, false, 'Internal stereo LFO rate'),
+      pSpec('modDepthMs', 'conditional', false, true, false, 'Modulation excursion affects required buffer headroom'),
+      pSpec('stereoPhaseDeg', 'runtime_mutable', false, false, false, 'R-channel LFO phase offset in degrees'),
+      pSpec('interpMode', 'runtime_mutable', false, false, false, '0=linear, 1=cubic fractional delay interpolation'),
+    ],
+    mathematicalJustification: 'Time-varying (LTV) modulated Schroeder all-pass with internal stereo-offset LFO and optional external in-2 modulation. Preserves instantaneous direct feedthrough -g*x[n] whenever gain != 0.',
+  },
+  stereoRotate: {
+    nodeType: 'stereoRotate',
+    category: 'matrix_memoryless',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['angleDeg'],
+    primaryFeedthroughClass: 'always',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'coupled_stereo',
+    isStateful: false,
+    supportsStateSplit: false,
+    usesCircularBuffer: false,
+    parameters: [
+      pSpec('angleDeg', 'runtime_mutable', false, false, false, 'Orthogonal 2x2 Givens rotation angle in degrees'),
+    ],
+    mathematicalJustification: 'Memoryless lossless 2x2 orthogonal rotation: yL = cos(theta)*xL - sin(theta)*xR, yR = sin(theta)*xL + cos(theta)*xR. Always coupled_stereo direct feedthrough.',
+  },
 };
 
 export function getPrimitiveContract(nodeType: string): PrimitiveTemporalContract | null {
@@ -1026,6 +1134,174 @@ export function resolveNodeTemporalBehavior(
         computeParams = [];
         writeStateParams = ['gain'];
       }
+      break;
+    }
+    case 'diffuserBank': {
+      const gainVal = getScalar(node.parameters, 'gain', 0.65);
+      const hasGainCv = cvSet.has('gain');
+      const hasPrimaryFt = conservative || hasGainCv || gainVal !== 0;
+      supportsStateSplit = false;
+      minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 2;
+      if (!hasPrimaryFt) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'gain',
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: 'Schedule assumes diffuserBank.gain === 0; changing gain to non-zero introduces direct feedthrough and requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Active diffuserBank with gain === 0 acts as pure multi-stage delay.',
+          },
+        );
+      }
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasPrimaryFt,
+        channelCoupling: 'independent_lr',
+        reason: hasPrimaryFt
+          ? `Causal diffuserBank preserves direct feedthrough (-1)^K * prod(g_k) * x[n] (gain=${gainVal}, gainCV=${hasGainCv}, conservative=${conservative}).`
+          : 'diffuserBank with static gain === 0 and no gain CV degenerates to a pure cascade delay.',
+        isConditional: true,
+      });
+      addCvPairs(['gain'], true, 'diffuserBank param-gain enters stage output instantaneously.');
+      computeInputPorts = ['in', ...(hasGainCv ? ['param-gain'] : [])];
+      computeParams = ['stages', 'strategy', 'minDelayMs', 'maxDelayMs', 'gain', 'pattern', 'seed', 'stereoSpread'];
+      break;
+    }
+    case 'nestedAllpass': {
+      const outerGainVal = getScalar(node.parameters, 'outerGain', 0.62);
+      const hasOuterCv = cvSet.has('outerGain');
+      const hasPrimaryFt = conservative || hasOuterCv || outerGainVal !== 0;
+      supportsStateSplit = false;
+      minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 1;
+      if (!hasPrimaryFt) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'outerGain',
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: 'Schedule assumes nestedAllpass.outerGain === 0; setting outerGain !== 0 introduces direct feedthrough.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Active nestedAllpass with outerGain === 0 has >= 1 sample outer delay.',
+          },
+        );
+      }
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasPrimaryFt,
+        channelCoupling: 'independent_lr',
+        reason: hasPrimaryFt
+          ? `Causal nestedAllpass preserves external direct feedthrough -g_out * x[n] (outerGain=${outerGainVal}, cv=${hasOuterCv}, conservative=${conservative}).`
+          : 'nestedAllpass with outerGain === 0 and no outerGain CV has >=1 sample outer delay.',
+        isConditional: true,
+      });
+      addCvPairs(['outerGain', 'midGain', 'innerGain'], true, 'nestedAllpass gain CV enters stage equations instantaneously.');
+      computeInputPorts = [
+        'in',
+        ...(cvSet.has('outerGain') ? ['param-outerGain'] : []),
+        ...(cvSet.has('midGain') ? ['param-midGain'] : []),
+        ...(cvSet.has('innerGain') ? ['param-innerGain'] : []),
+      ];
+      computeParams = ['levels', 'outerDelayMs', 'outerGain', 'midDelayMs', 'midGain', 'innerDelayMs', 'innerGain'];
+      break;
+    }
+    case 'modAllpass': {
+      const gainVal = getScalar(node.parameters, 'gain', 0.65);
+      const hasGainCv = cvSet.has('gain');
+      const hasPrimaryFt = conservative || hasGainCv || gainVal !== 0;
+      supportsStateSplit = false;
+      minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 1;
+      if (!hasPrimaryFt) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'gain',
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: 'Schedule assumes modAllpass.gain === 0; setting gain !== 0 introduces direct feedthrough.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Active modAllpass with gain === 0 acts as pure modulated delay.',
+          },
+        );
+      }
+      feedthroughPairs.push(
+        {
+          inputPortId: 'in-1',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: hasPrimaryFt,
+          channelCoupling: 'independent_lr',
+          reason: hasPrimaryFt
+            ? `Causal modAllpass preserves direct feedthrough -g * x[n] (gain=${gainVal}, gainCV=${hasGainCv}, conservative=${conservative}).`
+            : 'modAllpass with static gain === 0 degenerates to a pure modulated delay.',
+          isConditional: true,
+        },
+        {
+          inputPortId: 'in-2',
+          outputPortId: 'out',
+          isControlParam: false,
+          hasDirectFeedthrough: true,
+          channelCoupling: 'independent_lr',
+          reason: 'modAllpass external modulation port in-2 instantaneously shifts read tap delay.',
+          isConditional: false,
+        },
+      );
+      addCvPairs(['delayMs', 'modDepthMs'], true, 'modAllpass delay/depth CV shifts read tap instantaneously.');
+      addCvPairs(['gain'], true, 'modAllpass gain CV enters output instantaneously.');
+      addCvPairs(['modRateHz'], true, 'modAllpass rate CV shifts LFO phase increment.');
+      computeInputPorts = [
+        'in-1',
+        'in-2',
+        ...(cvSet.has('delayMs') ? ['param-delayMs'] : []),
+        ...(cvSet.has('gain') ? ['param-gain'] : []),
+        ...(cvSet.has('modRateHz') ? ['param-modRateHz'] : []),
+        ...(cvSet.has('modDepthMs') ? ['param-modDepthMs'] : []),
+      ];
+      computeParams = ['delayMs', 'gain', 'modRateHz', 'modDepthMs', 'stereoPhaseDeg', 'interpMode'];
+      break;
+    }
+    case 'stereoRotate': {
+      supportsStateSplit = false;
+      minIntrinsicDelaySamples = 0;
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: true,
+        channelCoupling: 'coupled_stereo',
+        reason: 'Memoryless orthogonal 2x2 stereo rotation always has coupled L/R direct feedthrough.',
+        isConditional: false,
+      });
+      addCvPairs(['angleDeg'], true, 'stereoRotate angleDeg CV instantaneously updates rotation angle.');
+      computeInputPorts = ['in', ...(cvSet.has('angleDeg') ? ['param-angleDeg'] : [])];
+      computeParams = ['angleDeg'];
       break;
     }
     case 'multitap': {
@@ -1482,18 +1758,21 @@ export function classifyParameterUpdateImpact(
       : prevNum;
 
   if (spec.canAffectDirectFeedthrough && !context.conservativeCausality) {
-    if (nodeType === 'allpass' && paramName === 'gain') {
-      const assumedZero = context.nodeAssumptions?.some((a) => a.paramName === 'gain' && a.kind === 'zero_gain');
+    if (
+      ((nodeType === 'allpass' || nodeType === 'diffuserBank' || nodeType === 'modAllpass') && paramName === 'gain') ||
+      (nodeType === 'nestedAllpass' && paramName === 'outerGain')
+    ) {
+      const assumedZero = context.nodeAssumptions?.some((a) => a.paramName === paramName && a.kind === 'zero_gain');
       if (assumedZero && nextNum !== 0) {
         return {
           action: 'recompile_required_causality_change',
-          reason: 'Allpass schedule assumed gain===0; setting non-zero gain introduces direct feedthrough and requires recompilation.',
+          reason: `${nodeType} schedule assumed ${paramName}===0; setting non-zero gain introduces direct feedthrough and requires recompilation.`,
         };
       }
       if ((prevNum === 0) !== (nextNum === 0) || (effPrev === 0) !== (nextNum === 0)) {
         return {
           action: 'recompile_required_causality_change',
-          reason: 'Allpass gain crossed 0 <-> non-zero boundary (including smoothing state), changing direct feedthrough.',
+          reason: `${nodeType}.${paramName} crossed 0 <-> non-zero boundary (including smoothing state), changing direct feedthrough.`,
         };
       }
     }

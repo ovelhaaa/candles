@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M2.3",
   "reportType": "browser_verification",
-  "generatedAtIso": "2026-12-10T17:53:47.902Z",
-  "elapsedMs": 41065,
+  "generatedAtIso": "2026-12-10T21:01:37.910Z",
+  "elapsedMs": 47114,
   "playwrightRuntime": {
     "driver": "playwright_node_api",
     "executableSource": "system_fallback",
@@ -27,7 +27,7 @@
     "ghPagesCausalWorkletOk": true,
     "causalPresetChecks": {
       "Tape Echo": {
-        "observedPeak": 0.739028,
+        "observedPeak": 0.739046,
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
         "faultCount": 0
@@ -71,13 +71,13 @@
   },
   "checks": {
     "publicRoot": {
-      "url": "http://127.0.0.1:65064/",
+      "url": "http://127.0.0.1:27722/",
       "publicBridgeHidden": true,
       "pageErrors": [],
       "consoleErrors": []
     },
     "githubPagesSubpath": {
-      "url": "http://127.0.0.1:65064/candles/",
+      "url": "http://127.0.0.1:27722/candles/",
       "workerAnalysisOk": true,
       "causalWorkletOk": true,
       "failedRequests": [],
@@ -98,7 +98,7 @@
         "4x4 FDN Reverb": {
           "nodeCount": 9,
           "edgeCount": 17,
-          "observedPeak": 0.765391
+          "observedPeak": 0.769134
         },
         "Shimmer Reverb": {
           "nodeCount": 9,

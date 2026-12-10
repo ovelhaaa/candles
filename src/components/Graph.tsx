@@ -45,6 +45,10 @@ const nodeTypes = {
   chorus: DSPNode,
   tremolo: DSPNode,
   phaser: DSPNode,
+  diffuserBank: DSPNode,
+  nestedAllpass: DSPNode,
+  modAllpass: DSPNode,
+  stereoRotate: DSPNode,
 };
 
 export function Graph() {

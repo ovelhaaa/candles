@@ -13,6 +13,7 @@ import {
   Cpu,
   Gauge,
   ArrowUpRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { audioEngine } from '../audio/AudioEngine';
@@ -30,6 +31,8 @@ export function TopBar() {
     setAnalysisOpen,
     isCompilerOpen,
     setCompilerOpen,
+    isDiffusionDesignerOpen,
+    setDiffusionDesignerOpen,
     algebraicCycleNodeIds,
     undo,
     redo,
@@ -108,15 +111,15 @@ export function TopBar() {
           : 'bg-slate-800/80 border-slate-700 text-slate-300';
 
   return (
-    <div className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 shadow-sm z-30 relative gap-2">
-      <div className="flex items-center space-x-2.5 shrink-0">
-        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-inner">
+    <div className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 shadow-sm z-30 relative gap-2 overflow-hidden">
+      <div className="flex items-center space-x-2 shrink-0">
+        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-inner shrink-0">
           <span className="font-bold text-white text-lg leading-none">C</span>
         </div>
-        <h1 className="text-sm sm:text-base font-bold text-slate-100 tracking-tight leading-tight hidden xl:block">
-          Candles<br />
-          <span className="text-[10px] text-blue-400 font-medium uppercase tracking-wider">
-            node based ambient dsp designer
+        <h1 className="text-sm font-bold text-slate-100 tracking-tight leading-tight hidden xl:block">
+          Candles
+          <span className="hidden 2xl:block text-[10px] text-blue-400 font-medium uppercase tracking-wider">
+            ambient dsp designer
           </span>
         </h1>
 
@@ -140,7 +143,7 @@ export function TopBar() {
 
           <span
             data-testid="runtime-status-badge"
-            className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-mono uppercase tracking-wide ${statusTone}`}
+            className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-mono uppercase tracking-wide whitespace-nowrap ${statusTone}`}
             title={
               runtimeStatus.lastRejectionReason
                 ? `Last rejection: ${runtimeStatus.lastRejectionReason}`
@@ -157,7 +160,7 @@ export function TopBar() {
             <button
               onClick={() => setMigrationModalOpen(true)}
               data-testid="topbar-upgrade-causal-btn"
-              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-700/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300 text-[11px] font-medium transition-colors cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-700/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap"
               title="Inspect compatibility, compare Legacy × Causal, and explicitly upgrade to Causal Execution"
             >
               <ArrowUpRight size={13} />
@@ -167,11 +170,11 @@ export function TopBar() {
         </div>
       </div>
 
-      <div className="flex items-center justify-end space-x-1.5 flex-1 min-w-0">
-        <div className="flex items-center space-x-1 mr-1 border-r border-slate-700/50 pr-2">
+      <div className="flex items-center justify-end gap-1.5 shrink-0">
+        <div className="flex items-center space-x-0.5 border-r border-slate-700/50 pr-1.5">
           <button
             onClick={toggleRecording}
-            className={`flex items-center space-x-1 p-1.5 rounded-lg transition-colors font-medium text-xs sm:px-2.5 ${isRecording ? 'text-red-400 bg-red-950/40 animate-pulse' : 'text-slate-400 hover:text-red-300 hover:bg-slate-800'}`}
+            className={`flex items-center space-x-1 p-1.5 rounded-lg transition-colors font-medium text-xs ${isRecording ? 'text-red-400 bg-red-950/40 animate-pulse' : 'text-slate-400 hover:text-red-300 hover:bg-slate-800'}`}
             title="Record Audio to WAV"
           >
             <Circle size={15} className={isRecording ? 'fill-red-400' : ''} />
@@ -179,7 +182,7 @@ export function TopBar() {
           </button>
           <button
             onClick={handlePanic}
-            className="flex items-center space-x-1 p-1.5 text-red-400 hover:text-red-300 hover:bg-red-950 rounded-lg transition-colors font-medium text-xs sm:px-2.5"
+            className="flex items-center space-x-1 p-1.5 text-red-400 hover:text-red-300 hover:bg-red-950 rounded-lg transition-colors font-medium text-xs"
             title="Stop Audio (Panic)"
           >
             <AlertOctagon size={15} />
@@ -187,7 +190,7 @@ export function TopBar() {
           </button>
           <button
             onClick={handleRestartAudio}
-            className="flex items-center space-x-1 p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 rounded-lg transition-colors font-medium text-xs sm:px-2.5"
+            className="flex items-center space-x-1 p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 rounded-lg transition-colors font-medium text-xs"
             title="Restart Audio Engine"
           >
             <RefreshCw size={15} />
@@ -195,20 +198,20 @@ export function TopBar() {
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center space-x-1 mr-1 border-r border-slate-700/50 pr-2">
+        <div className="hidden sm:flex items-center space-x-0.5 border-r border-slate-700/50 pr-1.5">
           <button
             onClick={() => setHideWarnings(!hideWarnings)}
             className={`p-1.5 rounded-lg transition-colors ${hideWarnings ? 'text-amber-400 hover:text-amber-300 hover:bg-amber-950/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
             title={hideWarnings ? 'Show Warnings' : 'Hide Warnings'}
           >
-            {hideWarnings ? <EyeOff size={17} /> : <Eye size={17} />}
+            {hideWarnings ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
           <button
             onClick={autoArrange}
             className="p-1.5 text-slate-400 hover:text-blue-400 hover:bg-slate-800 rounded-lg transition-colors"
             title="Auto-Arrange Nodes"
           >
-            <Wand2 size={17} />
+            <Wand2 size={16} />
           </button>
           <button
             onClick={undo}
@@ -216,7 +219,7 @@ export function TopBar() {
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent rounded-lg transition-colors"
             title="Undo"
           >
-            <Undo size={17} />
+            <Undo size={16} />
           </button>
           <button
             onClick={redo}
@@ -224,28 +227,28 @@ export function TopBar() {
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent rounded-lg transition-colors"
             title="Redo"
           >
-            <Redo size={17} />
+            <Redo size={16} />
           </button>
         </div>
 
         <button
           data-testid="topbar-perf-button"
           onClick={() => setPerfMonitorOpen(!isPerfMonitorOpen)}
-          className={`flex items-center space-x-1 border px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+          className={`flex items-center space-x-1 border px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             isPerfMonitorOpen
               ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200'
               : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
           }`}
           title="Runtime Performance Monitor"
         >
-          <Gauge size={15} className="text-cyan-400" />
-          <span className="hidden lg:inline">Perf</span>
+          <Gauge size={14} className="text-cyan-400" />
+          <span className="hidden 2xl:inline">Perf</span>
         </button>
 
         <button
           data-testid="topbar-compiler-button"
           onClick={() => setCompilerOpen(!isCompilerOpen)}
-          className={`flex items-center space-x-1.5 border px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+          className={`flex items-center space-x-1 border px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             isCompilerOpen
               ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200'
               : algebraicCycleNodeIds.length > 0
@@ -254,35 +257,49 @@ export function TopBar() {
           }`}
           title="Graph Compiler Inspector"
         >
-          <Cpu size={15} className={algebraicCycleNodeIds.length > 0 ? 'text-fuchsia-400' : 'text-cyan-400'} />
-          <span className="hidden sm:inline">Compiler</span>
+          <Cpu size={14} className={algebraicCycleNodeIds.length > 0 ? 'text-fuchsia-400' : 'text-cyan-400'} />
+          <span className="hidden lg:inline">Compiler</span>
+        </button>
+
+        <button
+          data-testid="topbar-diffusion-button"
+          onClick={() => setDiffusionDesignerOpen(!isDiffusionDesignerOpen)}
+          className={`flex items-center space-x-1 border px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            isDiffusionDesignerOpen
+              ? 'bg-indigo-950/70 border-indigo-500/70 text-indigo-200'
+              : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+          }`}
+          title="Diffusion Designer Lab (M3.1 Causal)"
+        >
+          <SlidersHorizontal size={14} className="text-indigo-400" />
+          <span className="hidden lg:inline">Diffusion</span>
         </button>
 
         <button
           onClick={() => setAnalysisOpen(true)}
-          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+          className="flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
           title="Acoustic Analysis"
         >
-          <Activity size={15} className="text-emerald-400" />
-          <span className="hidden sm:inline">Analysis</span>
+          <Activity size={14} className="text-emerald-400" />
+          <span className="hidden lg:inline">Analysis</span>
         </button>
 
         <button
           onClick={() => setPresetsOpen(true)}
-          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+          className="flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
           title="Presets"
         >
-          <List size={15} className="text-blue-400" />
-          <span className="hidden sm:inline">Presets</span>
+          <List size={14} className="text-blue-400" />
+          <span className="hidden lg:inline">Presets</span>
         </button>
 
         <button
           onClick={handleExport}
-          className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors shadow-sm cursor-pointer"
+          className="flex items-center space-x-1 bg-blue-600 hover:bg-blue-500 text-white px-2 py-1.5 rounded-lg text-xs font-medium transition-colors shadow-sm cursor-pointer whitespace-nowrap"
           title="Export C++"
         >
-          <Code size={15} />
-          <span className="hidden md:inline">Export</span>
+          <Code size={14} />
+          <span className="hidden xl:inline">Export</span>
         </button>
       </div>
     </div>

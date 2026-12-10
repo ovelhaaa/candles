@@ -1,21 +1,24 @@
 /**
- * Dual-Engine AudioWorklet Processor Core — Candles M2.3
+ * Dual-Engine AudioWorklet Processor Core — Candles M2.3 / M3.1 Hardened
  *
  * Pure TypeScript, zero DOM/React dependencies — shared directly between:
  *   1. Real browser `AudioWorkletProcessor` (`src/audio/dualEngineWorklet.ts`)
  *   2. Deterministic headless Node integration & parity tests (`tests/integration/`)
  *
- * Architectural guarantees:
- *   - Uses the EXACT frozen `ReverbDspKernel` for `legacy_jacobi_1sample`
- *   - Uses the EXACT authoritative `CandlesCausalExecutor` for `causal_topological_v1`
- *   - ZERO third DSP implementation, ZERO `eval`/`new Function`, ZERO silent fallback to legacy
- *   - Transactional candidate plan preparation with preflight memory check (never breaks active plan)
- *   - Atomic plan swap at render-quantum boundaries (128 samples)
- *   - Audibly safe transition strategies:
- *       * `state_preserving_swap` (causality-safe state transfer + atomic swap)
- *       * `linear_crossfade` (256-sample pre-allocated linear ramp, zero heap allocs in process)
- *       * `fade_out_swap_fade_in` (bounded fallback when memory/CPU budget prohibits dual-plan overlap)
- *   - Zero dynamic allocations inside `processQuantum()` hot path
+ * M3.1.0 Foundation Hardening guarantees:
+ *   - M3.1.0-B: Honest peak memory accounting across active, outgoing, prepared, queued,
+ *     audio assets, pre-allocated scratch buffers, and state-transfer temporary overhead.
+ *     NEVER passes `activePlanBytes: 0` while an active plan is still resident.
+ *   - M3.1.0-C: Real 5-state `fade_out_swap_fade_in` state machine
+ *     (`ACTIVE_OLD -> FADE_OUT -> SWAP at 0 gain -> FADE_IN -> ACTIVE_NEW`), keeping the old
+ *     engine alive through fade-out and swapping cleanly at exact zero gain.
+ *   - M3.1.0-D: Strict revision validation on `UPDATE_PARAMETERS` (`engineType`, `planRevision`,
+ *     monotonic `graphRevision`) with honest `PARAMETERS_APPLIED` / `PARAMETERS_REJECTED`.
+ *   - M3.1.0-E: Arbitrary block sizes (16, 32, 64, 100, 128, 173, 192, 256, 512, ...) via
+ *     zero-allocation `QUANTUM_SIZE` sub-block chunking over pre-allocated scratch buffers.
+ *   - M3.1.0-G: Honest `prepareTimeMs: number | null` (`null` when clock unavailable, never `0`)
+ *     and conservative preparation complexity bounds (`maxPreparedNodes`, `maxPreparedOperations`,
+ *     `maxStateTransferBufferBytes`).
  */
 
 import { TemporalSemantics } from '../dsp/compiler';
@@ -31,9 +34,11 @@ import {
   PreparePlanOptions,
   RUNTIME_PROTOCOL_VERSION,
   RuntimeEngineState,
+  TransitionReport,
   TransitionStrategy,
   WorkletDiagnosticsPayload,
   WorkletInboundMessage,
+  WorkletMemoryBreakdown,
   WorkletOutboundMessage,
   WorkletPerformanceSnapshot,
 } from './protocol';
@@ -44,8 +49,17 @@ const QUANTUM_SIZE = 128;
 const CROSSFADE_SAMPLES = 256; // ~5.33 ms @ 48 kHz (2 render quanta)
 const FADE_OUT_IN_SAMPLES = 128; // ~2.67 ms @ 48 kHz (1 quantum out + 1 quantum in)
 const PEAK_REPORT_INTERVAL_SAMPLES = 1440; // ~30 ms @ 48 kHz
+const SCRATCH_BUFFER_COUNT = 10; // 10 pre-allocated Float32Array(128)
+const SCRATCH_BUFFER_BYTES = SCRATCH_BUFFER_COUNT * QUANTUM_SIZE * 4;
 
-function getNowMs(): number | null {
+const DEFAULT_MAX_PREPARED_NODES = 512;
+const DEFAULT_MAX_PREPARED_OPERATIONS = 4096;
+const DEFAULT_MAX_STATE_TRANSFER_BYTES = 32 * 1024 * 1024;
+
+function getNowMs(clockOverride?: (() => number | null) | null): number | null {
+  if (clockOverride !== undefined) {
+    return clockOverride ? clockOverride() : null;
+  }
   if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
     return performance.now();
   }
@@ -72,6 +86,7 @@ interface PendingCausalCandidate {
   transitionStrategy: TransitionStrategy;
   preserveState: boolean;
   resetState: boolean;
+  stateTransferTempBytes: number;
 }
 
 interface PendingLegacyCandidate {
@@ -89,22 +104,32 @@ export interface DualEngineCoreOptions {
   sampleRate: number;
   onPostMessage: (msg: WorkletOutboundMessage) => void;
   defaultMemoryBudgetBytes?: number;
+  maxPreparedNodes?: number;
+  maxPreparedOperations?: number;
+  maxStateTransferBufferBytes?: number;
+  clockOverride?: (() => number | null) | null;
 }
 
 export class DualEngineProcessorCore {
   private readonly sampleRate: number;
   private readonly postMessage: (msg: WorkletOutboundMessage) => void;
   private readonly defaultMemoryBudgetBytes: number;
+  private readonly maxPreparedNodes: number;
+  private readonly maxPreparedOperations: number;
+  private readonly maxStateTransferBufferBytes: number;
+  private readonly clockOverride?: (() => number | null) | null;
 
   // Dual engines (exact authoritative implementations — NO third DSP engine!)
   private legacyKernel: InstanceType<typeof ReverbDspKernel>;
   private activeCausal: CandlesCausalExecutor | null = null;
   private outgoingCausal: CandlesCausalExecutor | null = null;
 
-  // Pending prepared plans awaiting quantum-boundary activation
+  // Pending prepared plans awaiting quantum-boundary activation or fade-out completion
   private preparedCausal: PendingCausalCandidate | null = null;
   private queuedCausalActivation: PendingCausalCandidate | null = null;
   private queuedLegacyActivation: PendingLegacyCandidate | null = null;
+  private fadeOutPendingCausal: PendingCausalCandidate | null = null;
+  private fadeOutPendingLegacy: PendingLegacyCandidate | null = null;
 
   // Engine & lifecycle state
   private activeEngine: TemporalSemantics = 'legacy_jacobi_1sample';
@@ -121,11 +146,10 @@ export class DualEngineProcessorCore {
   private fadePhase: FadePhase = 'none';
   private fadeSamplesElapsed = 0;
   private fadeTotalSamples = CROSSFADE_SAMPLES;
-  private pendingFadeSwapStrategy: TransitionStrategy = 'state_preserving_swap';
   private transitionCount = 0;
   private lastTransitionStrategy: TransitionStrategy | null = null;
 
-  // Pre-allocated 128-sample scratch buffers for zero-allocation crossfading
+  // Pre-allocated 128-sample scratch buffers for zero-allocation sub-block chunking & crossfading
   private readonly scratchOutL = new Float32Array(QUANTUM_SIZE);
   private readonly scratchOutR = new Float32Array(QUANTUM_SIZE);
   private readonly scratchNewL = new Float32Array(QUANTUM_SIZE);
@@ -134,6 +158,8 @@ export class DualEngineProcessorCore {
   private readonly scratchZeroR = new Float32Array(QUANTUM_SIZE);
   private readonly scratchInL = new Float32Array(QUANTUM_SIZE);
   private readonly scratchInR = new Float32Array(QUANTUM_SIZE);
+  private readonly scratchBlockL = new Float32Array(QUANTUM_SIZE);
+  private readonly scratchBlockR = new Float32Array(QUANTUM_SIZE);
 
   // Retained audio assets across plan swaps & engine switches
   private audioAssets = new Map<string, StoredAudioAsset>();
@@ -162,7 +188,12 @@ export class DualEngineProcessorCore {
     this.sampleRate = Number.isFinite(options.sampleRate) && options.sampleRate > 0 ? options.sampleRate : 48000;
     this.postMessage = options.onPostMessage;
     this.defaultMemoryBudgetBytes = options.defaultMemoryBudgetBytes ?? 64 * 1024 * 1024;
-    this.clockAvailable = getNowMs() !== null;
+    this.maxPreparedNodes = options.maxPreparedNodes ?? DEFAULT_MAX_PREPARED_NODES;
+    this.maxPreparedOperations = options.maxPreparedOperations ?? DEFAULT_MAX_PREPARED_OPERATIONS;
+    this.maxStateTransferBufferBytes =
+      options.maxStateTransferBufferBytes ?? DEFAULT_MAX_STATE_TRANSFER_BYTES;
+    this.clockOverride = options.clockOverride;
+    this.clockAvailable = getNowMs(this.clockOverride) !== null;
     this.legacyKernel = new ReverbDspKernel({
       sampleRate: this.sampleRate,
       memoryProfile: 'flexible',
@@ -187,6 +218,10 @@ export class DualEngineProcessorCore {
     return this.legacyKernel;
   }
 
+  getFadePhase(): FadePhase {
+    return this.fadePhase;
+  }
+
   private getCurrentActiveMemoryBytes(): number {
     if (this.activeEngine === 'causal_topological_v1' && this.activeCausal) {
       return this.activeCausal.getMemoryStats().totalTypedArrayBytes;
@@ -201,6 +236,47 @@ export class DualEngineProcessorCore {
       total += a.left.byteLength + (a.right && a.right !== a.left ? a.right.byteLength : 0);
     }
     return total;
+  }
+
+  /**
+   * M3.1.0-B: Honest accounting of ALL resident memory in the Worklet core during transitions.
+   */
+  computeResidentMemoryBreakdown(
+    stateTransferTempBytes = 0,
+    budgetBytes = this.defaultMemoryBudgetBytes,
+    options: { excludePreparedCausal?: boolean } = {},
+  ): WorkletMemoryBreakdown {
+    const activePlanBytes = this.getCurrentActiveMemoryBytes();
+    const outgoingPlanBytes = this.outgoingCausal
+      ? this.outgoingCausal.getMemoryStats().totalTypedArrayBytes
+      : 0;
+    const preparedPlanBytes =
+      !options.excludePreparedCausal && this.preparedCausal ? this.preparedCausal.memoryBytes : 0;
+    const queuedPlanBytes =
+      (this.queuedCausalActivation ? this.queuedCausalActivation.memoryBytes : 0) +
+      (this.fadeOutPendingCausal ? this.fadeOutPendingCausal.memoryBytes : 0);
+    const audioAssetBytes = this.getAudioAssetsTotalBytes();
+    const scratchBufferBytes = SCRATCH_BUFFER_BYTES;
+    const totalResidentBytes =
+      activePlanBytes +
+      outgoingPlanBytes +
+      preparedPlanBytes +
+      queuedPlanBytes +
+      audioAssetBytes +
+      scratchBufferBytes +
+      stateTransferTempBytes;
+
+    return {
+      activePlanBytes,
+      outgoingPlanBytes,
+      preparedPlanBytes,
+      queuedPlanBytes,
+      audioAssetBytes,
+      scratchBufferBytes,
+      stateTransferTempBytes,
+      totalResidentBytes,
+      budgetBytes,
+    };
   }
 
   private syncAssetsToCausalExecutor(exec: CandlesCausalExecutor): void {
@@ -230,6 +306,7 @@ export class DualEngineProcessorCore {
     const causalBufLimits = causalDiag
       ? causalDiag.bufferLimitEvents.reduce((s, e) => s + e.count, 0)
       : 0;
+    const memoryBreakdown = this.computeResidentMemoryBreakdown(0, this.defaultMemoryBudgetBytes);
 
     return {
       protocolVersion: RUNTIME_PROTOCOL_VERSION,
@@ -252,14 +329,18 @@ export class DualEngineProcessorCore {
       activeGraphRevision: this.activeGraphRevision,
       activePlanRevision: this.activePlanRevision,
       pendingPlanRevision:
+        this.fadeOutPendingCausal?.planRevision ??
+        this.fadeOutPendingLegacy?.planRevision ??
         this.queuedCausalActivation?.planRevision ??
         this.preparedCausal?.planRevision ??
         this.queuedLegacyActivation?.planRevision ??
         null,
       activeCompilationSignature: this.activeCompilationSignature,
       activeScheduleSignature: this.activeScheduleSignature,
-      memoryBytes: this.getCurrentActiveMemoryBytes(),
-      audioAssetBytes: this.getAudioAssetsTotalBytes(),
+      memoryBytes: memoryBreakdown.activePlanBytes,
+      totalResidentMemoryBytes: memoryBreakdown.totalResidentBytes,
+      audioAssetBytes: memoryBreakdown.audioAssetBytes,
+      memoryBreakdown,
       faultCount:
         this.activeEngine === 'causal_topological_v1'
           ? (causalDiag?.faultCount ?? 0)
@@ -396,7 +477,7 @@ export class DualEngineProcessorCore {
     const requestedStrategy: TransitionStrategy = opts.transitionStrategy ?? 'state_preserving_swap';
     const preserveState = opts.preserveState !== false && !opts.resetState;
     const resetState = Boolean(opts.resetState);
-    const t0 = getNowMs();
+    const t0 = getNowMs(this.clockOverride);
 
     if (msg.engineType === 'legacy_jacobi_1sample') {
       if (!msg.legacyGraph) {
@@ -415,7 +496,7 @@ export class DualEngineProcessorCore {
       }
 
       this.highestSeenPlanRevision = msg.planRevision;
-      const t1 = getNowMs();
+      const t1 = getNowMs(this.clockOverride);
       this.lastPrepareMs = t0 !== null && t1 !== null ? Number((t1 - t0).toFixed(3)) : null;
 
       this.postMessage({
@@ -425,8 +506,9 @@ export class DualEngineProcessorCore {
         graphRevision: msg.graphRevision,
         planRevision: msg.planRevision,
         engineType: 'legacy_jacobi_1sample',
-        prepareTimeMs: this.lastPrepareMs ?? 0,
+        prepareTimeMs: this.lastPrepareMs,
         planSummary: null,
+        memoryBreakdown: this.computeResidentMemoryBreakdown(0, opts.memoryBudgetBytes ?? this.defaultMemoryBudgetBytes),
         compilationSignature: null,
         scheduleSignature: null,
       });
@@ -477,16 +559,70 @@ export class DualEngineProcessorCore {
       return;
     }
 
+    // M3.1.0-G: Conservative Worklet preparation complexity guards
+    const maxNodes = opts.maxPreparedNodes ?? this.maxPreparedNodes;
+    const maxOps = opts.maxPreparedOperations ?? this.maxPreparedOperations;
+    const maxTransferBytes = opts.maxStateTransferBufferBytes ?? this.maxStateTransferBufferBytes;
+    const irNodeCount = msg.ir.nodeTemporalResolutions.length;
+    const irOpCount = msg.ir.operations.length;
+
+    if (irNodeCount > maxNodes || irOpCount > maxOps) {
+      this.postMessage({
+        type: 'PLAN_REJECTED',
+        schemaVersion: RUNTIME_PROTOCOL_VERSION,
+        requestId: msg.requestId,
+        graphRevision: msg.graphRevision,
+        planRevision: msg.planRevision,
+        engineType: 'causal_topological_v1',
+        reason: `Candidate plan exceeds Worklet complexity limits (nodes=${irNodeCount}/${maxNodes}, operations=${irOpCount}/${maxOps}).`,
+        code: 'PLAN_COMPLEXITY_LIMIT_EXCEEDED',
+        activePlanPreserved: true,
+      });
+      return;
+    }
+
     const prevState = this.runtimeState;
     if (this.runtimeState !== 'ACTIVE') {
       this.runtimeState = 'PREPARING';
     }
 
-    const activeBytes = this.activeCausal ? this.activeCausal.getMemoryStats().totalTypedArrayBytes : 0;
     const budgetBytes = opts.memoryBudgetBytes ?? this.defaultMemoryBudgetBytes;
 
-    // First attempt with requested transition mode; if crossfade exceeds transition peak budget,
-    // downgrade transition strategy explicitly to `fade_out_swap_fade_in` (releasing old plan before peak overlap)
+    // Conservative state-transfer temporary workspace accounting (small metadata/mapping buffers)
+    const activeCausalBytes = this.activeCausal
+      ? this.activeCausal.getMemoryStats().totalTypedArrayBytes
+      : 0;
+    const stateTransferTempBytes =
+      preserveState && !resetState && this.activeCausal
+        ? Math.min(4096, Math.max(256, Math.ceil(activeCausalBytes * 0.005)))
+        : 0;
+
+    if (preserveState && !resetState && activeCausalBytes > maxTransferBytes) {
+      this.runtimeState = prevState === 'ACTIVE' ? 'ACTIVE' : 'REJECTED';
+      this.postMessage({
+        type: 'PLAN_REJECTED',
+        schemaVersion: RUNTIME_PROTOCOL_VERSION,
+        requestId: msg.requestId,
+        graphRevision: msg.graphRevision,
+        planRevision: msg.planRevision,
+        engineType: 'causal_topological_v1',
+        reason: `State transfer active buffer footprint (${activeCausalBytes} B) exceeds maxStateTransferBufferBytes (${maxTransferBytes} B).`,
+        code: 'STATE_TRANSFER_LIMIT_EXCEEDED',
+        activePlanPreserved: true,
+      });
+      return;
+    }
+
+    // M3.1.0-B: Honest resident memory accounting during preparation.
+    // All currently resident structures (active plan, outgoing crossfade plan, existing prepared
+    // candidate, queued/fade-out plans, audio assets, scratch buffers, state-transfer temp overhead)
+    // are strictly included. NEVER lie `activePlanBytes: 0` while `activeCausal` is still allocated!
+    const residentBreakdown = this.computeResidentMemoryBreakdown(
+      stateTransferTempBytes,
+      budgetBytes,
+      { excludePreparedCausal: false },
+    );
+
     let effectiveStrategy = requestedStrategy;
     const candidate = new CandlesCausalExecutor();
     let prep = candidate.prepare(msg.ir, {
@@ -494,24 +630,26 @@ export class DualEngineProcessorCore {
       enableParamSmoothing: opts.enableParamSmoothing !== false,
       diagnosticLevel: opts.diagnosticLevel ?? this.diagnosticLevel,
       memoryBudgetBytes: budgetBytes,
-      activePlanBytes: activeBytes,
+      activePlanBytes: residentBreakdown.totalResidentBytes,
       transitionMode: effectiveStrategy === 'linear_crossfade' ? 'crossfade' : 'state_transfer',
     });
 
+    // If `linear_crossfade` exceeds peak budget due to crossfade transition overhead,
+    // downgrade transition strategy explicitly to `fade_out_swap_fade_in`, STILL accounting
+    // honestly for ALL currently resident bytes (`residentBreakdown.totalResidentBytes`)!
     if (!prep.ok && effectiveStrategy === 'linear_crossfade') {
-      // Retry without crossfade scratch overhead (fade_out_swap_fade_in frees outgoing before activating)
       effectiveStrategy = 'fade_out_swap_fade_in';
       prep = candidate.prepare(msg.ir, {
         interpolationMode: opts.interpolationMode ?? 'cubic',
         enableParamSmoothing: opts.enableParamSmoothing !== false,
         diagnosticLevel: opts.diagnosticLevel ?? this.diagnosticLevel,
         memoryBudgetBytes: budgetBytes,
-        activePlanBytes: 0,
-        transitionMode: 'replace',
+        activePlanBytes: residentBreakdown.totalResidentBytes,
+        transitionMode: 'state_transfer',
       });
     }
 
-    const t1 = getNowMs();
+    const t1 = getNowMs(this.clockOverride);
     this.lastPrepareMs = t0 !== null && t1 !== null ? Number((t1 - t0).toFixed(3)) : null;
 
     if (!prep.ok || !prep.planSummary) {
@@ -525,16 +663,41 @@ export class DualEngineProcessorCore {
         graphRevision: msg.graphRevision,
         planRevision: msg.planRevision,
         engineType: 'causal_topological_v1',
-        reason: prep.diagnostics.map((d) => `[${d.code}] ${d.message}`).join('; ') || 'Candidate plan preparation failed.',
+        reason:
+          prep.diagnostics.map((d) => `[${d.code}] ${d.message}`).join('; ') ||
+          'Candidate plan preparation failed.',
         code: prep.diagnostics[0]?.code ?? 'PREPARE_FAILED',
         diagnostics: prep.diagnostics,
         preflight: prep.preflight,
+        memoryBreakdown: residentBreakdown,
         activePlanPreserved: true,
       });
       return;
     }
 
-    // Dispose any previously prepared (unactivated) candidate before storing new candidate
+    // Final exact post-allocation verification against peak memory budget
+    const peakResidentAfterPrepare =
+      residentBreakdown.totalResidentBytes + prep.planSummary.totalTypedArrayBytes;
+    if (peakResidentAfterPrepare > budgetBytes) {
+      candidate.dispose();
+      this.runtimeState = prevState === 'ACTIVE' ? 'ACTIVE' : 'REJECTED';
+      this.postMessage({
+        type: 'PLAN_REJECTED',
+        schemaVersion: RUNTIME_PROTOCOL_VERSION,
+        requestId: msg.requestId,
+        graphRevision: msg.graphRevision,
+        planRevision: msg.planRevision,
+        engineType: 'causal_topological_v1',
+        reason: `Candidate plan peak resident memory (${peakResidentAfterPrepare} B) exceeds budget (${budgetBytes} B) while active plan remains resident.`,
+        code: 'MEMORY_BUDGET_EXCEEDED',
+        preflight: prep.preflight,
+        memoryBreakdown: residentBreakdown,
+        activePlanPreserved: true,
+      });
+      return;
+    }
+
+    // Dispose any previously prepared (unactivated) candidate now that new candidate is verified
     if (this.preparedCausal) {
       this.preparedCausal.executor.dispose();
       this.preparedCausal = null;
@@ -554,6 +717,7 @@ export class DualEngineProcessorCore {
       transitionStrategy: effectiveStrategy,
       preserveState,
       resetState,
+      stateTransferTempBytes,
     };
 
     this.preparedCausal = pending;
@@ -568,9 +732,10 @@ export class DualEngineProcessorCore {
       graphRevision: msg.graphRevision,
       planRevision: msg.planRevision,
       engineType: 'causal_topological_v1',
-      prepareTimeMs: this.lastPrepareMs ?? 0,
+      prepareTimeMs: this.lastPrepareMs,
       planSummary: prep.planSummary,
       preflight: prep.preflight,
+      memoryBreakdown: this.computeResidentMemoryBreakdown(stateTransferTempBytes, budgetBytes),
       compilationSignature: pending.compilationSignature,
       scheduleSignature: pending.scheduleSignature,
     });
@@ -632,6 +797,16 @@ export class DualEngineProcessorCore {
   }
 
   private queueCausalActivation(candidate: PendingCausalCandidate): void {
+    // If we are already fading out toward a swap, safely replace the pending swap target
+    if (this.fadePhase === 'fade_out_then_swap') {
+      if (this.fadeOutPendingCausal) {
+        this.fadeOutPendingCausal.executor.dispose();
+      }
+      this.fadeOutPendingLegacy = null;
+      this.fadeOutPendingCausal = candidate;
+      return;
+    }
+
     if (this.queuedCausalActivation) {
       this.queuedCausalActivation.executor.dispose();
     }
@@ -642,10 +817,26 @@ export class DualEngineProcessorCore {
   }
 
   private scheduleLegacyActivation(candidate: PendingLegacyCandidate): void {
+    if (this.fadePhase === 'fade_out_then_swap') {
+      if (this.fadeOutPendingCausal) {
+        this.fadeOutPendingCausal.executor.dispose();
+        this.fadeOutPendingCausal = null;
+      }
+      this.fadeOutPendingLegacy = candidate;
+      return;
+    }
+
     this.queuedLegacyActivation = candidate;
     if (this.runtimeState === 'ACTIVE') {
       this.runtimeState = 'TRANSITIONING';
     }
+  }
+
+  private hasActiveAudioPlan(): boolean {
+    if (this.activeEngine === 'causal_topological_v1') {
+      return this.activeCausal !== null;
+    }
+    return this.activePlanRevision > 0;
   }
 
   private commitQueuedSwapAtQuantumBoundary(): void {
@@ -655,81 +846,28 @@ export class DualEngineProcessorCore {
       this.queuedCausalActivation = null;
 
       const switchingEngine = this.activeEngine !== 'causal_topological_v1';
+      const hadActivePlan = this.hasActiveAudioPlan();
       let actualStrategy: TransitionStrategy = next.transitionStrategy;
-      let transferReport: StateTransferReport | null = null;
 
-      if (this.outgoingCausal) {
-        this.outgoingCausal.dispose();
-        this.outgoingCausal = null;
-      }
-
-      if (!this.activeCausal || switchingEngine) {
-        // Switching from IDLE or from legacy -> causal: fade_out_swap_fade_in or direct activation
-        if (this.activeCausal) {
-          this.activeCausal.dispose();
-        }
-        this.activeCausal = next.executor;
-        this.activeEngine = 'causal_topological_v1';
-        this.syncAssetsToCausalExecutor(this.activeCausal);
-        if (switchingEngine && actualStrategy !== 'state_preserving_swap') {
-          this.fadePhase = 'fade_in';
-          this.fadeSamplesElapsed = 0;
-          this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
-          actualStrategy = 'fade_out_swap_fade_in';
-        } else {
-          this.fadePhase = 'none';
-        }
-      } else if (actualStrategy === 'state_preserving_swap' && next.preserveState && !next.resetState) {
-        transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
-        this.activeCausal.dispose();
-        this.activeCausal = next.executor;
-        this.fadePhase = 'none';
-      } else if (actualStrategy === 'linear_crossfade') {
-        if (next.preserveState && !next.resetState) {
-          transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
-        }
-        this.outgoingCausal = this.activeCausal;
-        this.activeCausal = next.executor;
-        this.fadePhase = 'crossfade';
-        this.fadeSamplesElapsed = 0;
-        this.fadeTotalSamples = CROSSFADE_SAMPLES;
-      } else {
-        // fade_out_swap_fade_in: dispose previous cleanly and fade incoming in
-        if (next.preserveState && !next.resetState) {
-          transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
-        }
-        this.activeCausal.dispose();
-        this.activeCausal = next.executor;
-        this.fadePhase = 'fade_in';
-        this.fadeSamplesElapsed = 0;
-        this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
+      if (switchingEngine && hadActivePlan && actualStrategy !== 'state_preserving_swap') {
         actualStrategy = 'fade_out_swap_fade_in';
       }
 
-      this.activeGraphRevision = next.graphRevision;
-      this.activePlanRevision = next.planRevision;
-      this.activeCompilationSignature = next.compilationSignature;
-      this.activeScheduleSignature = next.scheduleSignature;
-      this.transitionCount++;
-      this.lastTransitionStrategy = actualStrategy;
-      this.runtimeState = this.fadePhase === 'none' ? 'ACTIVE' : 'TRANSITIONING';
-      this.lastReportedFaultCount = 0;
-      this.lastReportedBufferLimitHits = 0;
+      // M3.1.0-C: Real fade_out -> swap at 0 gain -> fade_in state machine when an old plan is active!
+      if (actualStrategy === 'fade_out_swap_fade_in' && hadActivePlan) {
+        if (this.fadeOutPendingCausal) {
+          this.fadeOutPendingCausal.executor.dispose();
+        }
+        this.fadeOutPendingLegacy = null;
+        this.fadeOutPendingCausal = next;
+        this.fadePhase = 'fade_out_then_swap';
+        this.fadeSamplesElapsed = 0;
+        this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
+        this.runtimeState = 'TRANSITIONING';
+        return;
+      }
 
-      this.postMessage({
-        type: 'PLAN_ACTIVATED',
-        schemaVersion: RUNTIME_PROTOCOL_VERSION,
-        requestId: next.requestId,
-        graphRevision: next.graphRevision,
-        planRevision: next.planRevision,
-        engineType: 'causal_topological_v1',
-        transitionStrategy: next.transitionStrategy,
-        actualTransitionStrategy: actualStrategy,
-        stateTransfer: transferReport,
-        compilationSignature: next.compilationSignature,
-        scheduleSignature: next.scheduleSignature,
-        memoryBytes: next.memoryBytes,
-      });
+      this.finalizeCausalActivation(next, actualStrategy, false);
       return;
     }
 
@@ -739,57 +877,226 @@ export class DualEngineProcessorCore {
       this.queuedLegacyActivation = null;
 
       const switchingEngine = this.activeEngine !== 'legacy_jacobi_1sample';
-      if (this.outgoingCausal) {
-        this.outgoingCausal.dispose();
-        this.outgoingCausal = null;
-      }
-      if (switchingEngine && this.activeCausal) {
-        this.activeCausal.dispose();
-        this.activeCausal = null;
-      }
+      const hadActivePlan = this.hasActiveAudioPlan();
+      const actualStrategy: TransitionStrategy =
+        switchingEngine && hadActivePlan ? 'fade_out_swap_fade_in' : next.transitionStrategy;
 
-      this.activeEngine = 'legacy_jacobi_1sample';
-      this.legacyKernel.setGraph(next.graph, this.sampleRate, { resetState: next.resetState });
-      this.syncAssetsToLegacyKernel();
-
-      this.activeGraphRevision = next.graphRevision;
-      this.activePlanRevision = next.planRevision;
-      this.activeCompilationSignature = null;
-      this.activeScheduleSignature = null;
-      this.transitionCount++;
-      this.lastTransitionStrategy = switchingEngine ? 'fade_out_swap_fade_in' : next.transitionStrategy;
-      if (switchingEngine) {
-        this.fadePhase = 'fade_in';
+      if (actualStrategy === 'fade_out_swap_fade_in' && hadActivePlan) {
+        if (this.fadeOutPendingCausal) {
+          this.fadeOutPendingCausal.executor.dispose();
+          this.fadeOutPendingCausal = null;
+        }
+        this.fadeOutPendingLegacy = next;
+        this.fadePhase = 'fade_out_then_swap';
         this.fadeSamplesElapsed = 0;
         this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
         this.runtimeState = 'TRANSITIONING';
-      } else {
-        this.fadePhase = 'none';
-        this.runtimeState = 'ACTIVE';
+        return;
       }
-      this.lastReportedFaultCount = this.legacyKernel.totalFaultCount || 0;
 
-      this.postMessage({
-        type: 'PLAN_ACTIVATED',
-        schemaVersion: RUNTIME_PROTOCOL_VERSION,
-        requestId: next.requestId,
-        graphRevision: next.graphRevision,
-        planRevision: next.planRevision,
-        engineType: 'legacy_jacobi_1sample',
-        transitionStrategy: next.transitionStrategy,
-        actualTransitionStrategy: this.lastTransitionStrategy,
-        stateTransfer: null,
-        compilationSignature: null,
-        scheduleSignature: null,
-        memoryBytes: this.getCurrentActiveMemoryBytes(),
-      });
+      this.finalizeLegacyActivation(next, actualStrategy, false);
     }
+  }
+
+  /**
+   * M3.1.0-C: Executes the atomic swap strictly at the zero-gain boundary after fade-out completes,
+   * then enters `fade_in` from 0 -> 1 over FADE_OUT_IN_SAMPLES.
+   */
+  private completeFadeOutSwapAtZeroGain(): void {
+    if (this.fadeOutPendingCausal) {
+      const next = this.fadeOutPendingCausal;
+      this.fadeOutPendingCausal = null;
+      this.finalizeCausalActivation(next, 'fade_out_swap_fade_in', true);
+      return;
+    }
+    if (this.fadeOutPendingLegacy) {
+      const next = this.fadeOutPendingLegacy;
+      this.fadeOutPendingLegacy = null;
+      this.finalizeLegacyActivation(next, 'fade_out_swap_fade_in', true);
+      return;
+    }
+    this.fadePhase = 'none';
+    this.runtimeState = 'ACTIVE';
+  }
+
+  private finalizeCausalActivation(
+    next: PendingCausalCandidate,
+    actualStrategy: TransitionStrategy,
+    completedFadeOut: boolean,
+  ): void {
+    const switchingEngine = this.activeEngine !== 'causal_topological_v1';
+    let transferReport: StateTransferReport | null = null;
+
+    if (this.outgoingCausal) {
+      this.outgoingCausal.dispose();
+      this.outgoingCausal = null;
+    }
+
+    let transitionDetails: TransitionReport = {
+      fadeOutSamples: completedFadeOut ? FADE_OUT_IN_SAMPLES : 0,
+      fadeInSamples: 0,
+      swapBoundaryGain: completedFadeOut ? 0 : 1,
+      stateTransferTempBytes: next.stateTransferTempBytes,
+    };
+
+    if (completedFadeOut) {
+      // Old engine has just faded linearly to 0.0; swap cleanly at zero gain, then fade in
+      if (!switchingEngine && this.activeCausal && next.preserveState && !next.resetState) {
+        transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
+      }
+      if (this.activeCausal) {
+        this.activeCausal.dispose();
+      }
+      this.activeCausal = next.executor;
+      this.activeEngine = 'causal_topological_v1';
+      this.syncAssetsToCausalExecutor(this.activeCausal);
+      this.fadePhase = 'fade_in';
+      this.fadeSamplesElapsed = 0;
+      this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
+      transitionDetails = {
+        fadeOutSamples: FADE_OUT_IN_SAMPLES,
+        fadeInSamples: FADE_OUT_IN_SAMPLES,
+        swapBoundaryGain: 0,
+        stateTransferTempBytes: next.stateTransferTempBytes,
+      };
+    } else if (!this.activeCausal || switchingEngine) {
+      if (this.activeCausal) {
+        this.activeCausal.dispose();
+      }
+      this.activeCausal = next.executor;
+      this.activeEngine = 'causal_topological_v1';
+      this.syncAssetsToCausalExecutor(this.activeCausal);
+      this.fadePhase = 'none';
+    } else if (actualStrategy === 'state_preserving_swap' && next.preserveState && !next.resetState) {
+      transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
+      this.activeCausal.dispose();
+      this.activeCausal = next.executor;
+      this.fadePhase = 'none';
+    } else if (actualStrategy === 'linear_crossfade') {
+      if (next.preserveState && !next.resetState) {
+        transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
+      }
+      this.outgoingCausal = this.activeCausal;
+      this.activeCausal = next.executor;
+      this.fadePhase = 'crossfade';
+      this.fadeSamplesElapsed = 0;
+      this.fadeTotalSamples = CROSSFADE_SAMPLES;
+      transitionDetails = {
+        fadeOutSamples: CROSSFADE_SAMPLES,
+        fadeInSamples: CROSSFADE_SAMPLES,
+        swapBoundaryGain: 1,
+        stateTransferTempBytes: next.stateTransferTempBytes,
+      };
+    } else {
+      if (next.preserveState && !next.resetState) {
+        transferReport = next.executor.transferCompatibleStateFrom(this.activeCausal);
+      }
+      this.activeCausal.dispose();
+      this.activeCausal = next.executor;
+      this.fadePhase = 'none';
+    }
+
+    this.activeGraphRevision = next.graphRevision;
+    this.activePlanRevision = next.planRevision;
+    this.activeCompilationSignature = next.compilationSignature;
+    this.activeScheduleSignature = next.scheduleSignature;
+    this.transitionCount++;
+    this.lastTransitionStrategy = actualStrategy;
+    this.runtimeState = this.fadePhase === 'none' ? 'ACTIVE' : 'TRANSITIONING';
+    this.lastReportedFaultCount = 0;
+    this.lastReportedBufferLimitHits = 0;
+
+    this.postMessage({
+      type: 'PLAN_ACTIVATED',
+      schemaVersion: RUNTIME_PROTOCOL_VERSION,
+      requestId: next.requestId,
+      graphRevision: next.graphRevision,
+      planRevision: next.planRevision,
+      engineType: 'causal_topological_v1',
+      transitionStrategy: next.transitionStrategy,
+      actualTransitionStrategy: actualStrategy,
+      stateTransfer: transferReport,
+      transitionDetails,
+      compilationSignature: next.compilationSignature,
+      scheduleSignature: next.scheduleSignature,
+      memoryBytes: next.memoryBytes,
+      memoryBreakdown: this.computeResidentMemoryBreakdown(0, this.defaultMemoryBudgetBytes),
+    });
+  }
+
+  private finalizeLegacyActivation(
+    next: PendingLegacyCandidate,
+    actualStrategy: TransitionStrategy,
+    completedFadeOut: boolean,
+  ): void {
+    const switchingEngine = this.activeEngine !== 'legacy_jacobi_1sample';
+    if (this.outgoingCausal) {
+      this.outgoingCausal.dispose();
+      this.outgoingCausal = null;
+    }
+    if (switchingEngine && this.activeCausal) {
+      this.activeCausal.dispose();
+      this.activeCausal = null;
+    }
+
+    this.activeEngine = 'legacy_jacobi_1sample';
+    this.legacyKernel.setGraph(next.graph, this.sampleRate, { resetState: next.resetState });
+    this.syncAssetsToLegacyKernel();
+
+    this.activeGraphRevision = next.graphRevision;
+    this.activePlanRevision = next.planRevision;
+    this.activeCompilationSignature = null;
+    this.activeScheduleSignature = null;
+    this.transitionCount++;
+    this.lastTransitionStrategy = actualStrategy;
+
+    let transitionDetails: TransitionReport;
+    if (completedFadeOut) {
+      this.fadePhase = 'fade_in';
+      this.fadeSamplesElapsed = 0;
+      this.fadeTotalSamples = FADE_OUT_IN_SAMPLES;
+      this.runtimeState = 'TRANSITIONING';
+      transitionDetails = {
+        fadeOutSamples: FADE_OUT_IN_SAMPLES,
+        fadeInSamples: FADE_OUT_IN_SAMPLES,
+        swapBoundaryGain: 0,
+        stateTransferTempBytes: 0,
+      };
+    } else {
+      this.fadePhase = 'none';
+      this.runtimeState = 'ACTIVE';
+      transitionDetails = {
+        fadeOutSamples: 0,
+        fadeInSamples: 0,
+        swapBoundaryGain: 1,
+        stateTransferTempBytes: 0,
+      };
+    }
+
+    this.lastReportedFaultCount = this.legacyKernel.totalFaultCount || 0;
+
+    this.postMessage({
+      type: 'PLAN_ACTIVATED',
+      schemaVersion: RUNTIME_PROTOCOL_VERSION,
+      requestId: next.requestId,
+      graphRevision: next.graphRevision,
+      planRevision: next.planRevision,
+      engineType: 'legacy_jacobi_1sample',
+      transitionStrategy: next.transitionStrategy,
+      actualTransitionStrategy: actualStrategy,
+      stateTransfer: null,
+      transitionDetails,
+      compilationSignature: null,
+      scheduleSignature: null,
+      memoryBytes: this.getCurrentActiveMemoryBytes(),
+      memoryBreakdown: this.computeResidentMemoryBreakdown(0, this.defaultMemoryBudgetBytes),
+    });
   }
 
   private handleUpdateParameters(
     msg: Extract<WorkletInboundMessage, { type: 'UPDATE_PARAMETERS' }>,
   ): void {
-    const t0 = getNowMs();
+    const t0 = getNowMs(this.clockOverride);
     if (msg.engineType !== this.activeEngine) {
       this.postMessage({
         type: 'PARAMETERS_REJECTED',
@@ -799,6 +1106,47 @@ export class DualEngineProcessorCore {
         planRevision: msg.planRevision,
         engineType: this.activeEngine,
         reason: `Parameter update targeted '${msg.engineType}' while active engine is '${this.activeEngine}'.`,
+        code: 'ENGINE_MISMATCH',
+        stale: false,
+        results: [],
+        requiresRecompile: false,
+        requiresBufferResize: false,
+        sentAtMs: msg.sentAtMs,
+      });
+      return;
+    }
+
+    // M3.1.0-D: Strict planRevision & graphRevision validation
+    if (this.activePlanRevision > 0 && msg.planRevision !== this.activePlanRevision) {
+      this.postMessage({
+        type: 'PARAMETERS_REJECTED',
+        schemaVersion: RUNTIME_PROTOCOL_VERSION,
+        requestId: msg.requestId,
+        graphRevision: msg.graphRevision,
+        planRevision: msg.planRevision,
+        engineType: this.activeEngine,
+        reason: `Parameter update targeted planRevision ${msg.planRevision} while active planRevision is ${this.activePlanRevision}.`,
+        code: 'STALE_PLAN_REVISION',
+        stale: true,
+        results: [],
+        requiresRecompile: false,
+        requiresBufferResize: false,
+        sentAtMs: msg.sentAtMs,
+      });
+      return;
+    }
+
+    if (msg.graphRevision < this.activeGraphRevision) {
+      this.postMessage({
+        type: 'PARAMETERS_REJECTED',
+        schemaVersion: RUNTIME_PROTOCOL_VERSION,
+        requestId: msg.requestId,
+        graphRevision: msg.graphRevision,
+        planRevision: msg.planRevision,
+        engineType: this.activeEngine,
+        reason: `Out-of-order parameter update graphRevision ${msg.graphRevision} < activeGraphRevision ${this.activeGraphRevision}.`,
+        code: 'STALE_GRAPH_REVISION',
+        stale: true,
         results: [],
         requiresRecompile: false,
         requiresBufferResize: false,
@@ -811,14 +1159,15 @@ export class DualEngineProcessorCore {
       if (msg.legacyGraph) {
         this.legacyKernel.updateParameters(msg.legacyGraph.nodes);
       }
-      const t1 = getNowMs();
+      this.activeGraphRevision = Math.max(this.activeGraphRevision, msg.graphRevision);
+      const t1 = getNowMs(this.clockOverride);
       this.lastParamUpdateApplyMs = t0 !== null && t1 !== null ? Number((t1 - t0).toFixed(4)) : null;
       this.postMessage({
         type: 'PARAMETERS_APPLIED',
         schemaVersion: RUNTIME_PROTOCOL_VERSION,
         requestId: msg.requestId,
-        graphRevision: msg.graphRevision,
-        planRevision: msg.planRevision,
+        graphRevision: this.activeGraphRevision,
+        planRevision: this.activePlanRevision,
         engineType: 'legacy_jacobi_1sample',
         results: [],
         sentAtMs: msg.sentAtMs,
@@ -835,6 +1184,8 @@ export class DualEngineProcessorCore {
         planRevision: msg.planRevision,
         engineType: 'causal_topological_v1',
         reason: 'No active causal plan prepared.',
+        code: 'NO_ACTIVE_PLAN',
+        stale: false,
         results: [],
         requiresRecompile: true,
         requiresBufferResize: false,
@@ -862,16 +1213,17 @@ export class DualEngineProcessorCore {
       }
     }
 
-    const t1 = getNowMs();
+    const t1 = getNowMs(this.clockOverride);
     this.lastParamUpdateApplyMs = t0 !== null && t1 !== null ? Number((t1 - t0).toFixed(4)) : null;
 
     if (allApplied) {
+      this.activeGraphRevision = Math.max(this.activeGraphRevision, msg.graphRevision);
       this.postMessage({
         type: 'PARAMETERS_APPLIED',
         schemaVersion: RUNTIME_PROTOCOL_VERSION,
         requestId: msg.requestId,
-        graphRevision: msg.graphRevision,
-        planRevision: msg.planRevision,
+        graphRevision: this.activeGraphRevision,
+        planRevision: this.activePlanRevision,
         engineType: 'causal_topological_v1',
         results,
         sentAtMs: msg.sentAtMs,
@@ -889,6 +1241,12 @@ export class DualEngineProcessorCore {
             .filter((r) => !r.applied)
             .map((r) => r.reason)
             .join('; ') || 'One or more parameter updates could not be hot-applied.',
+        code: requiresRecompile
+          ? 'RECOMPILE_REQUIRED'
+          : requiresBufferResize
+            ? 'BUFFER_RESIZE_REQUIRED'
+            : 'PARAMETER_UPDATE_REJECTED',
+        stale: false,
         results,
         requiresRecompile,
         requiresBufferResize,
@@ -919,6 +1277,11 @@ export class DualEngineProcessorCore {
       this.outgoingCausal.dispose();
       this.outgoingCausal = null;
     }
+    if (this.fadeOutPendingCausal) {
+      this.fadeOutPendingCausal.executor.dispose();
+      this.fadeOutPendingCausal = null;
+    }
+    this.fadeOutPendingLegacy = null;
     this.fadePhase = 'none';
     if (this.activeEngine === 'causal_topological_v1' && !this.activeCausal) {
       this.runtimeState = 'IDLE';
@@ -968,6 +1331,11 @@ export class DualEngineProcessorCore {
       this.outgoingCausal.dispose();
       this.outgoingCausal = null;
     }
+    if (this.fadeOutPendingCausal) {
+      this.fadeOutPendingCausal.executor.dispose();
+      this.fadeOutPendingCausal = null;
+    }
+    this.fadeOutPendingLegacy = null;
     if (this.activeCausal) {
       this.activeCausal.panic();
     }
@@ -1049,7 +1417,8 @@ export class DualEngineProcessorCore {
   }
 
   /**
-   * Processes one audio render quantum (typically 128 frames) with zero heap allocations.
+   * M3.1.0-E: Processes arbitrary audio block sizes (16, 32, 64, 100, 128, 173, 192, 256, 512, ...)
+   * via zero-allocation `QUANTUM_SIZE` sub-block chunking over pre-allocated scratch buffers.
    */
   processQuantum(
     inL: Float32Array | null,
@@ -1058,10 +1427,12 @@ export class DualEngineProcessorCore {
     outR: Float32Array,
     numSamples = outL.length,
   ): void {
-    const t0 = this.diagnosticLevel !== 'off' ? getNowMs() : null;
-    const count = Math.min(numSamples, QUANTUM_SIZE);
+    const totalSamples = Math.max(0, Math.min(numSamples, outL.length, outR.length));
+    if (totalSamples === 0) return;
 
-    // 1. Atomic plan swap strictly at render-quantum boundary
+    const t0 = this.diagnosticLevel !== 'off' ? getNowMs(this.clockOverride) : null;
+
+    // 1. Commit any queued swap at the start of the render block
     if (this.queuedCausalActivation || this.queuedLegacyActivation) {
       this.commitQueuedSwapAtQuantumBoundary();
     }
@@ -1069,91 +1440,37 @@ export class DualEngineProcessorCore {
     // 2. Panic immediate silence window
     if (this.panicMuteQuantaRemaining > 0) {
       this.panicMuteQuantaRemaining--;
-      outL.fill(0, 0, count);
-      outR.fill(0, 0, count);
+      outL.fill(0, 0, totalSamples);
+      outR.fill(0, 0, totalSamples);
       this.quantaProcessed++;
-      this.samplesProcessed += count;
+      this.samplesProcessed += totalSamples;
       return;
     }
 
-    // 3. Apply input gain into pre-allocated scratch buffers (zero allocations)
-    const gain = this.inputGain;
-    let srcL: Float32Array;
-    let srcR: Float32Array;
-    if (!inL) {
-      srcL = this.scratchZeroL;
-      srcR = this.scratchZeroR;
-    } else if (gain === 1.0) {
-      srcL = inL;
-      srcR = inR ?? inL;
-    } else {
-      for (let i = 0; i < count; i++) {
-        this.scratchInL[i] = inL[i] * gain;
-        this.scratchInR[i] = (inR ? inR[i] : inL[i]) * gain;
+    // 3. Process full block in <= QUANTUM_SIZE sub-blocks with ZERO heap allocations
+    let offset = 0;
+    while (offset < totalSamples) {
+      let chunk = Math.min(QUANTUM_SIZE, totalSamples - offset);
+
+      // Split chunk cleanly at exact fade phase completion boundary so fade_out -> swap(0) -> fade_in
+      // lands on the exact zero-gain sample regardless of caller block size!
+      if (
+        this.fadePhase === 'fade_out_then_swap' ||
+        this.fadePhase === 'fade_in' ||
+        this.fadePhase === 'crossfade'
+      ) {
+        const remainingPhase = Math.max(1, this.fadeTotalSamples - this.fadeSamplesElapsed);
+        if (remainingPhase < chunk) {
+          chunk = remainingPhase;
+        }
       }
-      srcL = this.scratchInL;
-      srcR = this.scratchInR;
+
+      this.processSubBlock(inL, inR, outL, outR, offset, chunk);
+      offset += chunk;
     }
 
-    // 4. Process through selected active engine
-    if (this.activeEngine === 'causal_topological_v1') {
-      if (!this.activeCausal) {
-        outL.fill(0, 0, count);
-        outR.fill(0, 0, count);
-      } else if (this.fadePhase === 'crossfade' && this.outgoingCausal) {
-        // Linear correlated crossfade between outgoing and incoming causal plans
-        this.outgoingCausal.processBlock(srcL, srcR, this.scratchOutL, this.scratchOutR, count);
-        this.activeCausal.processBlock(srcL, srcR, this.scratchNewL, this.scratchNewR, count);
-        const total = this.fadeTotalSamples;
-        for (let i = 0; i < count; i++) {
-          const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
-          const oneMinusW = 1.0 - w;
-          outL[i] = this.scratchOutL[i] * oneMinusW + this.scratchNewL[i] * w;
-          outR[i] = this.scratchOutR[i] * oneMinusW + this.scratchNewR[i] * w;
-        }
-        this.fadeSamplesElapsed += count;
-        if (this.fadeSamplesElapsed >= total) {
-          this.outgoingCausal.dispose();
-          this.outgoingCausal = null;
-          this.fadePhase = 'none';
-          this.runtimeState = 'ACTIVE';
-        }
-      } else {
-        this.activeCausal.processBlock(srcL, srcR, outL, outR, count);
-        if (this.fadePhase === 'fade_in') {
-          const total = this.fadeTotalSamples;
-          for (let i = 0; i < count; i++) {
-            const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
-            outL[i] *= w;
-            outR[i] *= w;
-          }
-          this.fadeSamplesElapsed += count;
-          if (this.fadeSamplesElapsed >= total) {
-            this.fadePhase = 'none';
-            this.runtimeState = 'ACTIVE';
-          }
-        }
-      }
-    } else {
-      // Legacy Jacobi 1-sample engine (exact frozen ReverbDspKernel)
-      this.legacyKernel.processBlock(srcL, srcR, outL, outR, count);
-      if (this.fadePhase === 'fade_in') {
-        const total = this.fadeTotalSamples;
-        for (let i = 0; i < count; i++) {
-          const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
-          outL[i] *= w;
-          outR[i] *= w;
-        }
-        this.fadeSamplesElapsed += count;
-        if (this.fadeSamplesElapsed >= total) {
-          this.fadePhase = 'none';
-          this.runtimeState = 'ACTIVE';
-        }
-      }
-    }
-
-    // 5. Peak tracking & timing telemetry
-    for (let i = 0; i < count; i++) {
+    // 4. Peak tracking & timing telemetry across full processed block
+    for (let i = 0; i < totalSamples; i++) {
       const aL = Math.abs(outL[i]);
       const aR = Math.abs(outR[i]);
       if (aL > this.peakAccL) this.peakAccL = aL;
@@ -1161,11 +1478,11 @@ export class DualEngineProcessorCore {
     }
 
     this.quantaProcessed++;
-    this.samplesProcessed += count;
-    this.samplesSincePeakReport += count;
+    this.samplesProcessed += totalSamples;
+    this.samplesSincePeakReport += totalSamples;
 
     if (t0 !== null) {
-      const t1 = getNowMs();
+      const t1 = getNowMs(this.clockOverride);
       if (t1 !== null) {
         const dt = t1 - t0;
         this.lastQuantumDurationMs = dt;
@@ -1180,7 +1497,7 @@ export class DualEngineProcessorCore {
       }
     }
 
-    // 6. Periodic outbound metering & fault reporting (~30 ms interval, never per-sample)
+    // 5. Periodic outbound metering & fault reporting (~30 ms interval, never per-sample)
     if (this.samplesSincePeakReport >= PEAK_REPORT_INTERVAL_SAMPLES) {
       this.samplesSincePeakReport = 0;
       this.postMessage({
@@ -1197,6 +1514,123 @@ export class DualEngineProcessorCore {
       if (this.diagnosticLevel !== 'off') {
         this.reportNewFaultsAndLimits();
       }
+    }
+  }
+
+  private processSubBlock(
+    inL: Float32Array | null,
+    inR: Float32Array | null,
+    outL: Float32Array,
+    outR: Float32Array,
+    offset: number,
+    count: number,
+  ): void {
+    // Prepare pre-allocated input scratch slice (zero TypedArray allocations)
+    const gain = this.inputGain;
+    let srcL: Float32Array;
+    let srcR: Float32Array;
+    if (!inL) {
+      srcL = this.scratchZeroL;
+      srcR = this.scratchZeroR;
+    } else if (offset === 0 && gain === 1.0 && inL.length >= count && (!inR || inR.length >= count)) {
+      srcL = inL;
+      srcR = inR ?? inL;
+    } else {
+      for (let i = 0; i < count; i++) {
+        const idx = offset + i;
+        const lVal = idx < inL.length ? inL[idx] : 0;
+        const rVal = inR ? (idx < inR.length ? inR[idx] : 0) : lVal;
+        this.scratchInL[i] = lVal * gain;
+        this.scratchInR[i] = rVal * gain;
+      }
+      srcL = this.scratchInL;
+      srcR = this.scratchInR;
+    }
+
+    const dstL = this.scratchBlockL;
+    const dstR = this.scratchBlockR;
+
+    if (this.activeEngine === 'causal_topological_v1') {
+      if (!this.activeCausal) {
+        dstL.fill(0, 0, count);
+        dstR.fill(0, 0, count);
+      } else if (this.fadePhase === 'crossfade' && this.outgoingCausal) {
+        this.outgoingCausal.processBlock(srcL, srcR, this.scratchOutL, this.scratchOutR, count);
+        this.activeCausal.processBlock(srcL, srcR, this.scratchNewL, this.scratchNewR, count);
+        const total = this.fadeTotalSamples;
+        for (let i = 0; i < count; i++) {
+          const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
+          const oneMinusW = 1.0 - w;
+          dstL[i] = this.scratchOutL[i] * oneMinusW + this.scratchNewL[i] * w;
+          dstR[i] = this.scratchOutR[i] * oneMinusW + this.scratchNewR[i] * w;
+        }
+        this.fadeSamplesElapsed += count;
+        if (this.fadeSamplesElapsed >= total) {
+          this.outgoingCausal.dispose();
+          this.outgoingCausal = null;
+          this.fadePhase = 'none';
+          this.runtimeState = 'ACTIVE';
+        }
+      } else if (this.fadePhase === 'fade_out_then_swap') {
+        this.activeCausal.processBlock(srcL, srcR, dstL, dstR, count);
+        const total = this.fadeTotalSamples;
+        for (let i = 0; i < count; i++) {
+          const w = Math.max(0.0, 1.0 - (this.fadeSamplesElapsed + i + 1) / total);
+          dstL[i] *= w;
+          dstR[i] *= w;
+        }
+        this.fadeSamplesElapsed += count;
+        if (this.fadeSamplesElapsed >= total) {
+          this.completeFadeOutSwapAtZeroGain();
+        }
+      } else {
+        this.activeCausal.processBlock(srcL, srcR, dstL, dstR, count);
+        if (this.fadePhase === 'fade_in') {
+          const total = this.fadeTotalSamples;
+          for (let i = 0; i < count; i++) {
+            const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
+            dstL[i] *= w;
+            dstR[i] *= w;
+          }
+          this.fadeSamplesElapsed += count;
+          if (this.fadeSamplesElapsed >= total) {
+            this.fadePhase = 'none';
+            this.runtimeState = 'ACTIVE';
+          }
+        }
+      }
+    } else {
+      // Legacy Jacobi 1-sample engine (exact frozen ReverbDspKernel)
+      this.legacyKernel.processBlock(srcL, srcR, dstL, dstR, count);
+      if (this.fadePhase === 'fade_out_then_swap') {
+        const total = this.fadeTotalSamples;
+        for (let i = 0; i < count; i++) {
+          const w = Math.max(0.0, 1.0 - (this.fadeSamplesElapsed + i + 1) / total);
+          dstL[i] *= w;
+          dstR[i] *= w;
+        }
+        this.fadeSamplesElapsed += count;
+        if (this.fadeSamplesElapsed >= total) {
+          this.completeFadeOutSwapAtZeroGain();
+        }
+      } else if (this.fadePhase === 'fade_in') {
+        const total = this.fadeTotalSamples;
+        for (let i = 0; i < count; i++) {
+          const w = Math.min(1.0, (this.fadeSamplesElapsed + i + 1) / total);
+          dstL[i] *= w;
+          dstR[i] *= w;
+        }
+        this.fadeSamplesElapsed += count;
+        if (this.fadeSamplesElapsed >= total) {
+          this.fadePhase = 'none';
+          this.runtimeState = 'ACTIVE';
+        }
+      }
+    }
+
+    for (let i = 0; i < count; i++) {
+      outL[offset + i] = dstL[i];
+      outR[offset + i] = dstR[i];
     }
   }
 

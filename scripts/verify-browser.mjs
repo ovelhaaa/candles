@@ -96,9 +96,9 @@ function startStaticServer(distDir) {
 async function selectPreset(page, presetName) {
   await page.locator('button[title="Presets"]').click();
   await page.waitForTimeout(150);
-  const presetsTabBtn = page.locator('button:has-text("Presets")').last();
-  if (await presetsTabBtn.isVisible().catch(() => false)) {
-    await presetsTabBtn.click().catch(() => {});
+  const classicTabBtn = page.locator('[data-testid="presets-tab-classic"]');
+  if (await classicTabBtn.isVisible().catch(() => false)) {
+    await classicTabBtn.click().catch(() => {});
   }
   await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
   const presetBtn = page
@@ -156,8 +156,16 @@ async function main() {
       if (msg.type() === 'error') publicConsoleErrors.push(msg.text());
     });
 
+    const publicFailedRequests = [];
+    publicPage.on('response', (res) => {
+      if (res.status() >= 400) publicFailedRequests.push(`${res.status()} ${res.url()}`);
+    });
     await publicPage.goto(publicUrl, { waitUntil: 'networkidle' });
     await publicPage.waitForSelector('.react-flow', { timeout: 15000 });
+    const rootFaviconStatus = await publicPage.evaluate(async () => {
+      const r = await fetch('/favicon.svg');
+      return r.status;
+    });
     const publicBridgeHidden = await publicPage.evaluate(() => typeof window.__candlesRuntime === 'undefined');
     await publicCtx.close();
 
@@ -187,6 +195,10 @@ async function main() {
 
     await ghPage.goto(`${ghPagesUrl}?testBridge=1`, { waitUntil: 'networkidle' });
     await ghPage.waitForSelector('.react-flow', { timeout: 15000 });
+    const ghFaviconStatus = await ghPage.evaluate(async () => {
+      const r = await fetch('/candles/favicon.svg');
+      return r.status;
+    });
 
     // Verify real Causal AudioWorklet + Compiler Worker under `/candles/`
     await selectPreset(ghPage, '4x4 FDN Reverb');
@@ -777,6 +789,130 @@ async function main() {
       cycleItemVisible &&
       canvasCycleTagCount > 0;
 
+    // ------------------------------------------------------------------
+    // 4h. M3.1 Diffusion Designer & Diffusion Lab Presets Qualification
+    // ------------------------------------------------------------------
+    const nodeCountBeforeDesigner = await page.evaluate(
+      () => window.__candlesRuntime.useStore.getState().nodes.length,
+    );
+    await page.locator('[data-testid="topbar-diffusion-button"]').click();
+    await page.waitForSelector('[data-testid="diffusion-designer-panel"]', { timeout: 10000 });
+    await page.locator('[data-testid="diffusion-generate-btn"]').click();
+    await page.waitForTimeout(250);
+    const nodeCountAfterGenerate = await page.evaluate(
+      () => window.__candlesRuntime.useStore.getState().nodes.length,
+    );
+    const designerNonMutatingOnGenerate = nodeCountAfterGenerate === nodeCountBeforeDesigner;
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-1-diffusion-designer.png') });
+
+    // Equal-Memory Lab tab
+    await page.locator('[data-testid="diffusion-tab-equalMemory"]').click();
+    await page.waitForTimeout(400);
+    const eqMemText = (await page.locator('[data-testid="diffusion-designer-panel"]').textContent()) || '';
+    const eqMemRendered = eqMemText.includes('KiB') && eqMemText.includes('Delay RAM');
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-1-diffusion-eqmem.png') });
+
+    // Bounded Parameter Sweep & Pareto tab
+    await page.locator('[data-testid="diffusion-tab-sweep"]').click();
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="diffusion-sweep-run-btn"]').click();
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="diffusion-designer-panel"]');
+      const txt = el?.textContent || '';
+      return txt.includes('FRONT') && txt.includes('JSON') && txt.includes('CSV');
+    }, { timeout: 30000 });
+    await page.waitForTimeout(200);
+    const sweepText = (await page.locator('[data-testid="diffusion-designer-panel"]').textContent()) || '';
+    const sweepParetoRendered = sweepText.includes('FRONT') && sweepText.includes('JSON') && sweepText.includes('CSV');
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-1-diffusion-sweep.png') });
+
+    // Return to Generator tab & explicitly Insert into Graph + Undo check
+    await page.locator('[data-testid="diffusion-tab-generator"]').click();
+    await page.waitForTimeout(150);
+    await page.locator('[data-testid="diffusion-insert-graph-btn"]').click();
+    await page.waitForTimeout(250);
+    const afterInsert = await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      return { nodeCount: st.nodes.length, engine: st.runtimeEngine };
+    });
+    const insertSubgraphOk =
+      afterInsert.nodeCount > nodeCountBeforeDesigner && afterInsert.engine === 'causal_topological_v1';
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      st.undo();
+      st.setDiffusionDesignerOpen(false);
+    });
+    await page.waitForTimeout(200);
+
+    // Diffusion Lab 7 Experimental Presets tab + real Causal AudioWorklet check
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-diffusion-lab"]', { timeout: 5000 });
+    await page.locator('[data-testid="presets-tab-diffusion-lab"]').click();
+    await page.waitForTimeout(200);
+    const diffusionLabPresetCount = await page.locator('[data-testid^="diffusion-preset-"]').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-1-diffusion-lab-drawer.png') });
+
+    const diffusionLabChecks = {};
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.resumeContext();
+    });
+    for (const presetId of ['m31-memory-constrained-reverb', 'm31-fdn4-diffusion-lab']) {
+      if (!(await page.locator(`[data-testid="diffusion-preset-${presetId}"]`).isVisible().catch(() => false))) {
+        await page.locator('button[title="Presets"]').click();
+        await page.waitForSelector('[data-testid="presets-tab-diffusion-lab"]', { timeout: 5000 });
+        await page.locator('[data-testid="presets-tab-diffusion-lab"]').click();
+        await page.waitForTimeout(150);
+      }
+      await page.locator(`[data-testid="diffusion-preset-${presetId}"]`).click();
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const check = await page.evaluate(async () => {
+        const { audioEngine, useStore } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(350);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          presetName: useStore.getState().currentPresetName,
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          observedPeak: Number(observedPeak.toFixed(6)),
+          faultCount: diag?.performance?.faultCount ?? status.performance?.faultCount ?? 0,
+          memoryBytes: diag?.performance?.memoryBytes ?? status.performance?.memoryBytes ?? 0,
+        };
+      });
+      diffusionLabChecks[presetId] = check;
+    }
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+    });
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-1-diffusion-lab-preset.png') });
+
+    const allDiffusionLabAudioOk = Object.values(diffusionLabChecks).every(
+      (c) => c.activeEngine === 'causal_topological_v1' && c.runtimeState === 'ACTIVE' && c.observedPeak > 0 && c.faultCount === 0,
+    );
+    const m31BrowserOk =
+      rootFaviconStatus === 200 &&
+      ghFaviconStatus === 200 &&
+      publicFailedRequests.length === 0 &&
+      ghFailedRequests.length === 0 &&
+      designerNonMutatingOnGenerate &&
+      eqMemRendered &&
+      sweepParetoRendered &&
+      insertSubgraphOk &&
+      diffusionLabPresetCount === 7 &&
+      allDiffusionLabAudioOk;
+
     await ctx.close();
 
     const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -830,7 +966,8 @@ async function main() {
       validImportReloadOk &&
       preM23LoadedStrictlyAsLegacy &&
       explicitMigrationModalOk &&
-      compilerInspectorOk;
+      compilerInspectorOk &&
+      m31BrowserOk;
 
     const report = {
       schemaVersion: 1,
@@ -949,16 +1086,52 @@ async function main() {
       presets: browserBenchmarks,
     };
 
+    const m31BrowserReport = {
+      schemaVersion: 1,
+      milestone: 'M3.1',
+      reportType: 'browser_qualification',
+      generatedAtIso: startedAt,
+      elapsedMs: Date.now() - t0,
+      ok: m31BrowserOk && ok,
+      overallStatus: m31BrowserOk && ok ? 'PASS' : 'FAIL',
+      faviconChecks: {
+        rootFaviconStatus,
+        ghPagesFaviconStatus: ghFaviconStatus,
+        publicFailedRequests,
+        ghFailedRequests,
+      },
+      diffusionDesigner: {
+        nonMutatingOnGenerate: designerNonMutatingOnGenerate,
+        equalMemoryTabRendered: eqMemRendered,
+        boundedSweepAndParetoRendered: sweepParetoRendered,
+        explicitInsertIntoGraphOk: insertSubgraphOk,
+      },
+      diffusionLabPresets: {
+        listedPresetCount: diffusionLabPresetCount,
+        liveCausalWorkletChecks: diffusionLabChecks,
+        allDiffusionLabAudioOk,
+      },
+      historicalM23BrowserGateOk: ok,
+      screenshots: [
+        'reports/screenshots/m3-1-diffusion-designer.png',
+        'reports/screenshots/m3-1-diffusion-eqmem.png',
+        'reports/screenshots/m3-1-diffusion-sweep.png',
+        'reports/screenshots/m3-1-diffusion-lab-drawer.png',
+        'reports/screenshots/m3-1-diffusion-lab-preset.png',
+      ],
+    };
+
     fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m23DualEngineQualification: report.m23DualEngineQualification, benchSummary: benchReport }, null, 2));
+    fs.writeFileSync(path.resolve(cwd, 'reports/m3_1_browser_qualification.json'), JSON.stringify(m31BrowserReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m31BrowserReport }, null, 2));
 
-    if (!ok) {
-      console.error('M2.3 browser qualification FAILED.');
+    if (!ok || !m31BrowserOk) {
+      console.error('M2.3 / M3.1 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M2.3 dual-engine browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 + M3.1 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

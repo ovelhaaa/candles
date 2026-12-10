@@ -148,7 +148,8 @@ test('M2.3 atomic quantum-boundary transitions: state_preserving_swap, linear_cr
   assert.equal(activated2.actualTransitionStrategy, 'linear_crossfade');
 
   const singlePlanBytes = core.buildPerformanceSnapshot().memoryBytes;
-  const tightBudget = Math.floor(singlePlanBytes * 1.45);
+  // M3.1.0-B: 1.45x singlePlanBytes CANNOT hold active + candidate concurrently -> MUST be rejected while preserving plan 2!
+  const impossibleTightBudget = Math.floor(singlePlanBytes * 1.45);
   core.handleMessage({
     type: 'PREPARE_PLAN',
     schemaVersion: RUNTIME_PROTOCOL_VERSION,
@@ -159,14 +160,37 @@ test('M2.3 atomic quantum-boundary transitions: state_preserving_swap, linear_cr
     ir: compiled1.ir,
     options: {
       transitionStrategy: 'linear_crossfade',
-      memoryBudgetBytes: tightBudget,
+      memoryBudgetBytes: impossibleTightBudget,
     },
     autoActivate: true,
   });
+  const rejected3 = messages.find((m) => m.type === 'PLAN_REJECTED' && m.planRevision === 3);
+  assert.ok(rejected3 && rejected3.type === 'PLAN_REJECTED');
+  assert.equal(rejected3.activePlanPreserved, true);
+  assert.equal(core.buildPerformanceSnapshot().activePlanRevision, 2);
+
+  // Explicit fade_out_swap_fade_in within honest concurrent budget succeeds cleanly via FADE_OUT -> SWAP(0) -> FADE_IN
+  const honestConcurrentBudget = Math.floor(singlePlanBytes * 2.5) + 65536;
+  core.handleMessage({
+    type: 'PREPARE_PLAN',
+    schemaVersion: RUNTIME_PROTOCOL_VERSION,
+    requestId: 4,
+    graphRevision: 4,
+    planRevision: 4,
+    engineType: 'causal_topological_v1',
+    ir: compiled1.ir,
+    options: {
+      transitionStrategy: 'fade_out_swap_fade_in',
+      memoryBudgetBytes: honestConcurrentBudget,
+    },
+    autoActivate: true,
+  });
+  // Quantum 1: fade_out -> swap at 0; Quantum 2: fade_in -> ACTIVE
   runQuanta(core, 2, false);
-  const activated3 = messages.find((m) => m.type === 'PLAN_ACTIVATED' && m.planRevision === 3);
-  assert.ok(activated3 && activated3.type === 'PLAN_ACTIVATED');
-  assert.equal(activated3.actualTransitionStrategy, 'fade_out_swap_fade_in');
+  const activated4 = messages.find((m) => m.type === 'PLAN_ACTIVATED' && m.planRevision === 4);
+  assert.ok(activated4 && activated4.type === 'PLAN_ACTIVATED');
+  assert.equal(activated4.actualTransitionStrategy, 'fade_out_swap_fade_in');
+  assert.equal(activated4.transitionDetails?.swapBoundaryGain, 0);
   assert.equal(core.getRuntimeState(), 'ACTIVE');
 });
 

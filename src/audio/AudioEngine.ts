@@ -14,6 +14,7 @@
 import dualEngineWorkletUrl from './dualEngineWorklet?worker&url';
 import type { CompilerWorkerResponse } from './compilerWorker';
 import {
+  ParameterSyncState,
   PreparePlanOptions,
   RUNTIME_PROTOCOL_VERSION,
   RuntimeEngineState,
@@ -171,6 +172,9 @@ export class AudioEngine {
 
   private requestCounter = 0;
   private editingGraphRevision = 0;
+  private requestedGraphRevision = 0;
+  private confirmedGraphRevision = 0;
+  private paramSyncState: ParameterSyncState = 'idle';
   private planRevisionCounter = 0;
   private activeGraphRevision = 0;
   private activePlanRevision = 0;
@@ -246,6 +250,9 @@ export class AudioEngine {
       diagnosticLevel: this.diagnosticLevel,
       conservativeCausality: this.conservativeCausality,
       editingGraphRevision: this.editingGraphRevision,
+      requestedGraphRevision: this.requestedGraphRevision,
+      confirmedGraphRevision: this.confirmedGraphRevision,
+      paramSyncState: this.paramSyncState,
       activeGraphRevision: this.activeGraphRevision,
       activePlanRevision: this.activePlanRevision,
       pendingPlanRevision: this.pendingPlanRevision,
@@ -452,7 +459,9 @@ export class AudioEngine {
       case 'PLAN_ACTIVATED':
         this.activeEngine = data.engineType;
         this.activeGraphRevision = data.graphRevision;
+        this.confirmedGraphRevision = data.graphRevision;
         this.activePlanRevision = data.planRevision;
+        this.paramSyncState = 'confirmed';
         if (this.pendingPlanRevision === data.planRevision) {
           this.pendingPlanRevision = null;
         }
@@ -478,7 +487,19 @@ export class AudioEngine {
         this.runtimeState = data.activePlanPreserved && this.activePlanRevision > 0 ? 'REJECTED' : 'ERROR';
         this.emitRuntimeStatus();
         break;
+      case 'PARAMETERS_APPLIED':
+        if (data.engineType === this.activeEngine && data.planRevision === this.activePlanRevision) {
+          this.activeGraphRevision = Math.max(this.activeGraphRevision, data.graphRevision);
+          this.confirmedGraphRevision = this.activeGraphRevision;
+          if (this.confirmedGraphRevision >= this.requestedGraphRevision) {
+            this.paramSyncState = 'confirmed';
+          }
+          this.emitRuntimeStatus();
+        }
+        break;
       case 'PARAMETERS_REJECTED':
+        if (data.stale) return;
+        this.paramSyncState = 'rejected';
         if (
           this.selectedEngine === 'causal_topological_v1' &&
           (data.requiresRecompile || data.requiresBufferResize) &&
@@ -490,6 +511,8 @@ export class AudioEngine {
             resetState: false,
             transitionStrategy: this.defaultTransitionStrategy,
           });
+        } else {
+          this.emitRuntimeStatus();
         }
         break;
       case 'ENGINE_CHANGED':
@@ -895,14 +918,20 @@ export class AudioEngine {
   private flushCoalescedParamUpdates(): void {
     this.paramFlushScheduled = false;
     if (!this.workletNode || this.pendingParamUpdates.size === 0) return;
+    if (this.activeEngine !== 'causal_topological_v1' || this.activePlanRevision <= 0) {
+      this.pendingParamUpdates.clear();
+      return;
+    }
     const updates = Array.from(this.pendingParamUpdates.values());
     this.pendingParamUpdates.clear();
     const sentAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    this.requestedGraphRevision = this.editingGraphRevision;
+    this.paramSyncState = 'pending';
     this.postToWorklet({
       type: 'UPDATE_PARAMETERS',
       schemaVersion: RUNTIME_PROTOCOL_VERSION,
       requestId: this.nextRequestId(),
-      graphRevision: this.editingGraphRevision,
+      graphRevision: this.requestedGraphRevision,
       planRevision: this.activePlanRevision,
       engineType: 'causal_topological_v1',
       updates,
@@ -967,33 +996,35 @@ export class AudioEngine {
       this.syncStats.parametricUpdates++;
       if (this.selectedEngine === 'legacy_jacobi_1sample') {
         const sentAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        this.requestedGraphRevision = this.editingGraphRevision;
+        this.paramSyncState = 'pending';
         this.postToWorklet({
           type: 'UPDATE_PARAMETERS',
           schemaVersion: RUNTIME_PROTOCOL_VERSION,
           requestId: this.nextRequestId(),
-          graphRevision: this.editingGraphRevision,
+          graphRevision: this.requestedGraphRevision,
           planRevision: this.activePlanRevision,
           engineType: 'legacy_jacobi_1sample',
           updates: [],
           legacyGraph: normalized.graph,
           sentAtMs,
         });
-        this.activeGraphRevision = this.editingGraphRevision;
         return { applied: true, changeKind, normalized };
       }
 
-      // Causal hot-parameter update path with main-thread coalescing
+      // Causal hot-parameter update path with main-thread coalescing (never optimistically advances activeGraphRevision!)
       if (this.activePlanRevision > 0 && this.runtimeState === 'ACTIVE') {
         const diffs = extractParamDiff(prevValid?.graph ?? null, normalized.graph);
         if (diffs.length > 0) {
           for (const d of diffs) {
             this.pendingParamUpdates.set(`${d.nodeId}::${d.paramName}`, d);
           }
+          this.requestedGraphRevision = this.editingGraphRevision;
+          this.paramSyncState = 'pending';
           if (!this.paramFlushScheduled) {
             this.paramFlushScheduled = true;
             queueMicrotask(() => this.flushCoalescedParamUpdates());
           }
-          this.activeGraphRevision = this.editingGraphRevision;
           return { applied: true, changeKind, normalized };
         }
       }

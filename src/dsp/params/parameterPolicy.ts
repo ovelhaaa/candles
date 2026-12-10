@@ -503,6 +503,79 @@ export const PARAMETER_POLICIES: Record<string, Record<string, ParameterPolicyRu
       outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
     },
   },
+  diffuserBank: {
+    gain: {
+      paramName: 'gain', unit: 'linear', defaultValue: 0.65, nominalMin: -0.95, nominalMax: 0.95,
+      safeMin: -0.9899, safeMax: 0.9899, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    stages: {
+      paramName: 'stages', unit: 'count', defaultValue: 4, nominalMin: 2, nominalMax: 8,
+      safeMin: 2, safeMax: 8, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    minDelayMs: {
+      paramName: 'minDelayMs', unit: 'ms', defaultValue: 3.2, nominalMin: 0.5, nominalMax: 50,
+      safeMin: (sr) => (1 / sr) * 1000, safeMax: 50, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    maxDelayMs: {
+      paramName: 'maxDelayMs', unit: 'ms', defaultValue: 18.5, nominalMin: 1.0, nominalMax: 100,
+      safeMin: (sr) => (2 / sr) * 1000, safeMax: 100, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+  },
+  nestedAllpass: {
+    outerGain: {
+      paramName: 'outerGain', unit: 'linear', defaultValue: 0.62, nominalMin: -0.95, nominalMax: 0.95,
+      safeMin: -0.9899, safeMax: 0.9899, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    midGain: {
+      paramName: 'midGain', unit: 'linear', defaultValue: 0.55, nominalMin: -0.95, nominalMax: 0.95,
+      safeMin: -0.9899, safeMax: 0.9899, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    innerGain: {
+      paramName: 'innerGain', unit: 'linear', defaultValue: 0.68, nominalMin: -0.95, nominalMax: 0.95,
+      safeMin: -0.9899, safeMax: 0.9899, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+  },
+  modAllpass: {
+    delayMs: {
+      paramName: 'delayMs', unit: 'ms', defaultValue: 11.7, nominalMin: 1.0, nominalMax: 100,
+      safeMin: (sr) => (2 / sr) * 1000, safeMax: 100, uiSmoothing: 'delay-glide', smoothingMs: 10,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    gain: {
+      paramName: 'gain', unit: 'linear', defaultValue: 0.65, nominalMin: -0.95, nominalMax: 0.95,
+      safeMin: -0.9899, safeMax: 0.9899, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    modRateHz: {
+      paramName: 'modRateHz', unit: 'Hz', defaultValue: 0.55, nominalMin: 0, nominalMax: 10,
+      safeMin: 0, safeMax: 20, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modDepthMs: {
+      paramName: 'modDepthMs', unit: 'ms', defaultValue: 0.65, nominalMin: 0, nominalMax: 8,
+      safeMin: 0, safeMax: 8, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    stereoPhaseDeg: {
+      paramName: 'stereoPhaseDeg', unit: 'deg', defaultValue: 90, nominalMin: 0, nominalMax: 360,
+      safeMin: -360, safeMax: 360, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+  },
+  stereoRotate: {
+    angleDeg: {
+      paramName: 'angleDeg', unit: 'deg', defaultValue: 35, nominalMin: -180, nominalMax: 180,
+      safeMin: -360, safeMax: 360, uiSmoothing: 'exponential', smoothingMs: 6,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+  },
 };
 
 export function evaluateParameterPostCV(

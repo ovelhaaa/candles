@@ -229,7 +229,10 @@ export interface StateSlot {
     | 'phaser_allpass_bank'
     | 'diagnostic_ring_buffer'
     | 'latency_probe_state'
-    | 'audio_file_cursor';
+    | 'audio_file_cursor'
+    | 'diffuser_bank_state'
+    | 'nested_allpass_state'
+    | 'mod_allpass_state';
   scalarFieldCount: number;
   logicalBytes: number;
   /** Explicit deterministic typed state field layout for M2.2 executor & future C++ codegen */

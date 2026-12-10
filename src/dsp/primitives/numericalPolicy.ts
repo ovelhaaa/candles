@@ -34,6 +34,9 @@ export const DSP_POLICY = {
   phaserFeedback: [-0.98, 0.98] as const,
   mixerGain: [-4, 4] as const,
   audioOutGain: [0, 4] as const,
+  diffusionGain: [-0.9899, 0.9899] as const,
+  modAllpassRateHz: [0, 20] as const,
+  modAllpassDepthMs: [0, 8] as const,
   smoothingConvergenceEps: 1e-7,
   maxFaultLogEntries: 256,
   maxBufferLimitEvents: 64,
@@ -60,6 +63,10 @@ export const SMOOTHING_MS_BY_NODE_TYPE: Partial<Record<DspNodeType, Readonly<Rec
   tremolo: { depth: 6 },
   stereoWidth: { width: 6 },
   panner: { pan: 6 },
+  diffuserBank: { gain: 8 },
+  nestedAllpass: { outerGain: 8, midGain: 8, innerGain: 8 },
+  modAllpass: { delayMs: 10, gain: 8, modDepthMs: 8 },
+  stereoRotate: { angleDeg: 6 },
 };
 
 export function clampVal(v: number, lo: number, hi: number): number {

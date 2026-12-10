@@ -625,6 +625,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
     if (bufRuntime) {
       const isDelaySizingParam =
         paramName === 'delayMs' ||
+        paramName === 'modDepthMs' ||
         paramName === 'windowMs' ||
         paramName === 't1' ||
         paramName === 't2' ||
@@ -633,8 +634,24 @@ export class CandlesCausalExecutor implements CausalExecutor {
 
       if (isDelaySizingParam) {
         const marginMs = bufRuntime.modulationMarginMs > 0 ? bufRuntime.modulationMarginMs : 0;
+        let requestedTotalMs = effectiveNumeric + marginMs;
+        if (node.nodeType === 'modAllpass') {
+          const baseMs =
+            paramName === 'delayMs'
+              ? effectiveNumeric
+              : node.pDelayMs >= 0
+                ? node.paramTargets[node.pDelayMs]
+                : 11.7;
+          const depthMs =
+            paramName === 'modDepthMs'
+              ? effectiveNumeric
+              : node.pModDepthMs >= 0
+                ? node.paramTargets[node.pModDepthMs]
+                : 0.65;
+          requestedTotalMs = baseMs + depthMs + marginMs;
+        }
         const neededSamples =
-          Math.ceil((effectiveNumeric + marginMs) * 0.001 * plan.sampleRate) +
+          Math.ceil(requestedTotalMs * 0.001 * plan.sampleRate) +
           DSP_POLICY.interpolatorGuardSamples +
           16;
 
@@ -2432,6 +2449,210 @@ export class CandlesCausalExecutor implements CausalExecutor {
             st.i32[1] = 0;
           }
         }
+      } else if (t === 'diffuserBank') {
+        const buf = buffers[node.bufferIdx];
+        const st = states[node.stateIdx];
+        const bufL = buf.bufferL;
+        const bufR = buf.bufferR;
+        const i32 = st.i32;
+        const f = st.f64;
+        const stages = i32[40];
+        const xOff = inst.inPrimarySlot >= 0 ? inst.inPrimarySlot << 1 : -1;
+        let sL = xOff >= 0 ? sig[xOff] : 0;
+        let sR = xOff >= 0 ? sig[xOff + 1] : 0;
+        let baseG = node.pGain >= 0 ? pc[node.pGain] : 0.65;
+        if (node.cvGain >= 0) baseG += sig[node.cvGain << 1];
+        baseG = clampVal(baseG, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+        for (let k = 0; k < stages; k++) {
+          const off = i32[k];
+          const lenL = i32[8 + k];
+          const lenR = i32[16 + k];
+          const pL = i32[24 + k];
+          const pR = i32[32 + k];
+          const gk = clampVal(baseG * f[k], DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+          const dL = bufL[off + pL];
+          const vL = sL + gk * dL;
+          sL = dL - gk * vL;
+          bufL[off + pL] = vL;
+          i32[24 + k] = pL + 1 >= lenL ? 0 : pL + 1;
+
+          const dR = bufR[off + pR];
+          const vR = sR + gk * dR;
+          sR = dR - gk * vR;
+          bufR[off + pR] = vR;
+          i32[32 + k] = pR + 1 >= lenR ? 0 : pR + 1;
+        }
+        yL = sL;
+        yR = sR;
+      } else if (t === 'nestedAllpass') {
+        const buf = buffers[node.bufferIdx];
+        const st = states[node.stateIdx];
+        const bufL = buf.bufferL;
+        const bufR = buf.bufferR;
+        const i32 = st.i32;
+        const levels = i32[0];
+        const offOut = i32[1];
+        const lenOut = i32[2];
+        const ptrOut = i32[3];
+        const offMid = i32[4];
+        const lenMid = i32[5];
+        const ptrMid = i32[6];
+        const offIn = i32[7];
+        const lenIn = i32[8];
+        const ptrIn = i32[9];
+
+        const xOff = inst.inPrimarySlot >= 0 ? inst.inPrimarySlot << 1 : -1;
+        const xL = xOff >= 0 ? sig[xOff] : 0;
+        const xR = xOff >= 0 ? sig[xOff + 1] : 0;
+
+        let gOut = node.pOuterGain >= 0 ? pc[node.pOuterGain] : 0.62;
+        if (node.cvOuterGain >= 0) gOut += sig[node.cvOuterGain << 1];
+        gOut = clampVal(gOut, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+        let gIn = node.pInnerGain >= 0 ? pc[node.pInnerGain] : 0.68;
+        if (node.cvInnerGain >= 0) gIn += sig[node.cvInnerGain << 1];
+        gIn = clampVal(gIn, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+        const uOutL = bufL[offOut + ptrOut];
+        const uOutR = bufR[offOut + ptrOut];
+
+        let aOutL: number;
+        let aOutR: number;
+
+        if (levels === 3 && lenMid > 0) {
+          let gMid = node.pMidGain >= 0 ? pc[node.pMidGain] : 0.55;
+          if (node.cvMidGain >= 0) gMid += sig[node.cvMidGain << 1];
+          gMid = clampVal(gMid, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+          const uMidL = bufL[offMid + ptrMid];
+          const uMidR = bufR[offMid + ptrMid];
+
+          const dInL = bufL[offIn + ptrIn];
+          const vInL = uMidL + gIn * dInL;
+          const aInL = dInL - gIn * vInL;
+          bufL[offIn + ptrIn] = vInL;
+
+          const dInR = bufR[offIn + ptrIn];
+          const vInR = uMidR + gIn * dInR;
+          const aInR = dInR - gIn * vInR;
+          bufR[offIn + ptrIn] = vInR;
+
+          const vMidL = uOutL + gMid * aInL;
+          aOutL = aInL - gMid * vMidL;
+          bufL[offMid + ptrMid] = vMidL;
+
+          const vMidR = uOutR + gMid * aInR;
+          aOutR = aInR - gMid * vMidR;
+          bufR[offMid + ptrMid] = vMidR;
+
+          i32[6] = ptrMid + 1 >= lenMid ? 0 : ptrMid + 1;
+        } else {
+          const dInL = bufL[offIn + ptrIn];
+          const vInL = uOutL + gIn * dInL;
+          aOutL = dInL - gIn * vInL;
+          bufL[offIn + ptrIn] = vInL;
+
+          const dInR = bufR[offIn + ptrIn];
+          const vInR = uOutR + gIn * dInR;
+          aOutR = dInR - gIn * vInR;
+          bufR[offIn + ptrIn] = vInR;
+        }
+
+        const vOutL = xL + gOut * aOutL;
+        yL = aOutL - gOut * vOutL;
+        bufL[offOut + ptrOut] = vOutL;
+
+        const vOutR = xR + gOut * aOutR;
+        yR = aOutR - gOut * vOutR;
+        bufR[offOut + ptrOut] = vOutR;
+
+        i32[3] = ptrOut + 1 >= lenOut ? 0 : ptrOut + 1;
+        i32[9] = ptrIn + 1 >= lenIn ? 0 : ptrIn + 1;
+      } else if (t === 'modAllpass') {
+        const buf = buffers[node.bufferIdx];
+        const st = states[node.stateIdx];
+        const bufL = buf.bufferL;
+        const bufR = buf.bufferR;
+        const len = buf.capacitySamples;
+        const maxD = len - 1;
+        const ptr = buf.ptr;
+        const f = st.f64;
+
+        const xOff = inst.inPrimarySlot >= 0 ? inst.inPrimarySlot << 1 : -1;
+        const xL = xOff >= 0 ? sig[xOff] : 0;
+        const xR = xOff >= 0 ? sig[xOff + 1] : 0;
+        const modOff = inst.inModSlot >= 0 ? inst.inModSlot << 1 : -1;
+        const modInL = modOff >= 0 ? sig[modOff] : 0;
+        const modInR = modOff >= 0 ? sig[modOff + 1] : 0;
+
+        let baseMs = node.pDelayMs >= 0 ? pc[node.pDelayMs] : 11.7;
+        if (node.cvDelayMs >= 0) baseMs += sig[node.cvDelayMs << 1];
+        let g = node.pGain >= 0 ? pc[node.pGain] : 0.65;
+        if (node.cvGain >= 0) g += sig[node.cvGain << 1];
+        g = clampVal(g, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
+
+        let rate = node.pModRateHz >= 0 ? pc[node.pModRateHz] : 0.55;
+        if (node.cvModRateHz >= 0) rate += sig[node.cvModRateHz << 1];
+        rate = clampVal(rate, DSP_POLICY.modAllpassRateHz[0], DSP_POLICY.modAllpassRateHz[1]);
+
+        let depthMs = node.pModDepthMs >= 0 ? pc[node.pModDepthMs] : 0.65;
+        if (node.cvModDepthMs >= 0) depthMs += sig[node.cvModDepthMs << 1];
+        depthMs = clampVal(depthMs, DSP_POLICY.modAllpassDepthMs[0], DSP_POLICY.modAllpassDepthMs[1]);
+
+        const phaseDeg = node.pStereoPhaseDeg >= 0 ? pc[node.pStereoPhaseDeg] : 90;
+        const interp = Math.round(node.pInterpMode >= 0 ? pc[node.pInterpMode] : 1);
+
+        const lfoL = Math.sin(f[0] * TWO_PI);
+        const phaseR = f[0] + phaseDeg / 360.0;
+        const lfoR = Math.sin((phaseR - Math.floor(phaseR)) * TWO_PI);
+
+        f[0] += rate * invSr;
+        f[0] -= Math.floor(f[0]);
+
+        let dL = (baseMs + lfoL * depthMs + modInL) * srMs;
+        let dR = (baseMs + lfoR * depthMs + modInR) * srMs;
+        if (!Number.isFinite(dL) || dL < 1) dL = 1;
+        else if (dL > maxD) {
+          this.recordBufferLimitHit(node.nodeId, t, 'delayMs', dL, len);
+          dL = maxD;
+        }
+        if (!Number.isFinite(dR) || dR < 1) dR = 1;
+        else if (dR > maxD) {
+          this.recordBufferLimitHit(node.nodeId, t, 'delayMs', dR, len);
+          dR = maxD;
+        }
+
+        const tapL =
+          interp === 0 || useLinear
+            ? readDelayLinearRaw(bufL, len, ptr, dL)
+            : readDelayCubicSafeRaw(bufL, len, ptr, dL, false);
+        const tapR =
+          interp === 0 || useLinear
+            ? readDelayLinearRaw(bufR, len, ptr, dR)
+            : readDelayCubicSafeRaw(bufR, len, ptr, dR, false);
+
+        const vL = xL + g * tapL;
+        yL = tapL - g * vL;
+        bufL[ptr] = vL;
+
+        const vR = xR + g * tapR;
+        yR = tapR - g * vR;
+        bufR[ptr] = vR;
+
+        buf.ptr = ptr + 1 >= len ? 0 : ptr + 1;
+      } else if (t === 'stereoRotate') {
+        const xOff = inst.inPrimarySlot >= 0 ? inst.inPrimarySlot << 1 : -1;
+        const xL = xOff >= 0 ? sig[xOff] : 0;
+        const xR = xOff >= 0 ? sig[xOff + 1] : 0;
+        let angleDeg = node.pAngleDeg >= 0 ? pc[node.pAngleDeg] : 35;
+        if (node.cvAngleDeg >= 0) angleDeg += sig[node.cvAngleDeg << 1];
+        const theta = angleDeg * 0.017453292519943295;
+        const c = Math.cos(theta);
+        const s = Math.sin(theta);
+        yL = c * xL - s * xR;
+        yR = s * xL + c * xR;
       }
 
       // Numerical safety guard per COMPUTE output

@@ -417,6 +417,24 @@ function inspectStaticDelayBounds(
       nodeDelayMs = 20 + Math.max(0, getScalarParam(node, 'depth', 3));
     } else if (node.type === 'pitchShift') {
       nodeDelayMs = Math.max(2, getScalarParam(node, 'windowMs', 50));
+    } else if (node.type === 'diffuserBank') {
+      const stages = Math.max(2, Math.min(8, Math.round(getScalarParam(node, 'stages', 4))));
+      const maxD = Math.max(1, getScalarParam(node, 'maxDelayMs', 18.5));
+      nodeDelayMs = stages * maxD;
+    } else if (node.type === 'nestedAllpass') {
+      const levels = getScalarParam(node, 'levels', 2) >= 3 ? 3 : 2;
+      nodeDelayMs =
+        Math.max(0.5, getScalarParam(node, 'outerDelayMs', 14.3)) +
+        (levels === 3 ? Math.max(0.5, getScalarParam(node, 'midDelayMs', 7.7)) : 0) +
+        Math.max(0.5, getScalarParam(node, 'innerDelayMs', 4.1));
+    } else if (node.type === 'modAllpass') {
+      const depth = Math.max(0, getScalarParam(node, 'modDepthMs', 0.65));
+      const rate = Math.max(0, getScalarParam(node, 'modRateHz', 0.55));
+      if (depth > 0 && rate > 0) {
+        hasDynamicOrUnknownDelay = true;
+        dynamicDelayReason = `Node '${node.id}' (modAllpass) has active internal LFO delay modulation.`;
+      }
+      nodeDelayMs = Math.max(1, getScalarParam(node, 'delayMs', 11.7)) + depth;
     }
 
     if (nodeDelayMs > 0) {

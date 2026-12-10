@@ -18,6 +18,7 @@ import {
   validateGraphIRForExecution,
 } from '../../compiler';
 import { DspNodeType } from '../../contract/types';
+import { computeDiffuserBankLayout, computeNestedAllpassLayout } from '../../diffusion/nodeLayout';
 import { MemoryProfile } from '../../memory/bufferPolicy';
 import { computeBiquadCoeffsInto, computeOnePoleHpfAlpha, computeOnePoleLpfAlpha } from '../../primitives/filters';
 import { DelayInterpolationMode } from '../../primitives/interpolation';
@@ -150,6 +151,26 @@ export interface NodeRuntimeDescriptor {
   pT4: number;
   pG4: number;
   pLimiter: number;
+  /** M3.1 causal diffusion fast param indices */
+  pStages: number;
+  pStrategy: number;
+  pMinDelayMs: number;
+  pMaxDelayMs: number;
+  pPattern: number;
+  pSeed: number;
+  pStereoSpread: number;
+  pLevels: number;
+  pOuterDelayMs: number;
+  pOuterGain: number;
+  pMidDelayMs: number;
+  pMidGain: number;
+  pInnerDelayMs: number;
+  pInnerGain: number;
+  pModRateHz: number;
+  pModDepthMs: number;
+  pStereoPhaseDeg: number;
+  pInterpMode: number;
+  pAngleDeg: number;
   /** Fixed CV signal slot indices by role (-1 if unconnected) */
   cvDelayMs: number;
   cvFeedback: number;
@@ -187,6 +208,12 @@ export interface NodeRuntimeDescriptor {
   cvG3: number;
   cvT4: number;
   cvG4: number;
+  cvOuterGain: number;
+  cvMidGain: number;
+  cvInnerGain: number;
+  cvModRateHz: number;
+  cvModDepthMs: number;
+  cvAngleDeg: number;
   /** Pre-classified FDN matrix (fdn4/fdn8 only) */
   matrix: ClassifiedMatrix | null;
   /** Pre-compiled safe math AST (math only) */
@@ -355,6 +382,45 @@ export function recomputeNodeCachedCoeffs(
   } else if (t === 'clamp') {
     f[1] = 1.0 - Math.exp(-1.0 / (0.002 * sampleRate)); // ~2ms attack
     f[2] = 1.0 - Math.exp(-1.0 / (0.04 * sampleRate));  // ~40ms release
+  } else if (t === 'diffuserBank') {
+    const layout = computeDiffuserBankLayout(
+      {
+        stages: getP(node.pStages, 4),
+        strategy: getP(node.pStrategy, 2),
+        minDelayMs: getP(node.pMinDelayMs, 3.2),
+        maxDelayMs: getP(node.pMaxDelayMs, 18.5),
+        pattern: getP(node.pPattern, 2),
+        seed: getP(node.pSeed, 1337),
+        stereoSpread: getP(node.pStereoSpread, 0),
+      },
+      sampleRate,
+    );
+    const i32 = state.i32;
+    i32[40] = layout.stages;
+    for (let k = 0; k < layout.stages; k++) {
+      i32[k] = layout.stageOffsets[k];
+      i32[8 + k] = layout.stageLenL[k];
+      i32[16 + k] = layout.stageLenR[k];
+      f[k] = layout.stageMults[k];
+    }
+  } else if (t === 'nestedAllpass') {
+    const layout = computeNestedAllpassLayout(
+      {
+        levels: getP(node.pLevels, 2),
+        outerDelayMs: getP(node.pOuterDelayMs, 14.3),
+        midDelayMs: getP(node.pMidDelayMs, 7.7),
+        innerDelayMs: getP(node.pInnerDelayMs, 4.1),
+      },
+      sampleRate,
+    );
+    const i32 = state.i32;
+    i32[0] = layout.levels;
+    i32[1] = layout.offOut;
+    i32[2] = layout.lenOut;
+    i32[4] = layout.offMid;
+    i32[5] = layout.lenMid;
+    i32[7] = layout.offIn;
+    i32[8] = layout.lenIn;
   }
 }
 
@@ -364,6 +430,8 @@ function getF64StateSize(nodeType: DspNodeType): number {
       return 16; // [0..7]=x1L,x2L,y1L,y2L,x1R,x2R,y1R,y2R, [8..12]=b0,b1,b2,a1,a2
     case 'phaser':
       return 18; // [0]=phase, [2..9]=zL[8], [10..17]=zR[8]
+    case 'diffuserBank':
+      return 8; // [0..7]=stageMult[k]
     case 'lpf':
       return 4;  // [0]=z1L, [1]=z1R, [2]=alpha, [3]=cutoff
     case 'hpf':
@@ -375,6 +443,10 @@ function getF64StateSize(nodeType: DspNodeType): number {
       return 4;  // [0]=phase, [1]=cachedWinSamp, [2]=cachedPhaseInc
     case 'chorus':
       return 4;  // [0]=phase1, [1]=phase2, [2]=phase3
+    case 'modAllpass':
+      return 4;  // [0]=lfoPhase
+    case 'nestedAllpass':
+      return 2;
     case 'lfo':
     case 'tremolo':
       return 2;  // [0]=phase
@@ -388,6 +460,17 @@ function getF64StateSize(nodeType: DspNodeType): number {
       return 2;  // [0]=lastPostTime
     default:
       return 2;
+  }
+}
+
+function getI32StateSize(nodeType: DspNodeType): number {
+  switch (nodeType) {
+    case 'diffuserBank':
+      return 42;
+    case 'nestedAllpass':
+      return 12;
+    default:
+      return 4;
   }
 }
 
@@ -524,7 +607,7 @@ export function estimatePlanMemoryPreflight(
   for (let i = 0; i < ir.stateSlots.length; i++) {
     const stSlot = ir.stateSlots[i];
     const f64Bytes = safeMulBytes(getF64StateSize(stSlot.nodeType), 8, overflowed);
-    const i32Bytes = 16; // Int32Array(4)
+    const i32Bytes = safeMulBytes(getI32StateSize(stSlot.nodeType), 4, overflowed);
     scalarStateBytes = safeAddBytes(scalarStateBytes, f64Bytes, overflowed);
     scalarStateBytes = safeAddBytes(scalarStateBytes, i32Bytes, overflowed);
     if (stSlot.nodeType === 'oscilloscope' || stSlot.nodeType === 'spectrum') {
@@ -786,7 +869,7 @@ export function prepareCausalPlan(
     if (stSlot) {
       stateIdx = states.length;
       const f64 = new Float64Array(getF64StateSize(res.nodeType));
-      const i32 = new Int32Array(4);
+      const i32 = new Int32Array(getI32StateSize(res.nodeType));
       const vizBuffer =
         res.nodeType === 'oscilloscope' || res.nodeType === 'spectrum'
           ? new Float32Array(1024)
@@ -903,6 +986,25 @@ export function prepareCausalPlan(
       pT4: pIdx('t4'),
       pG4: pIdx('g4'),
       pLimiter: pIdx('limiter'),
+      pStages: pIdx('stages'),
+      pStrategy: pIdx('strategy'),
+      pMinDelayMs: pIdx('minDelayMs'),
+      pMaxDelayMs: pIdx('maxDelayMs'),
+      pPattern: pIdx('pattern'),
+      pSeed: pIdx('seed'),
+      pStereoSpread: pIdx('stereoSpread'),
+      pLevels: pIdx('levels'),
+      pOuterDelayMs: pIdx('outerDelayMs'),
+      pOuterGain: pIdx('outerGain'),
+      pMidDelayMs: pIdx('midDelayMs'),
+      pMidGain: pIdx('midGain'),
+      pInnerDelayMs: pIdx('innerDelayMs'),
+      pInnerGain: pIdx('innerGain'),
+      pModRateHz: pIdx('modRateHz'),
+      pModDepthMs: pIdx('modDepthMs'),
+      pStereoPhaseDeg: pIdx('stereoPhaseDeg'),
+      pInterpMode: pIdx('interpMode'),
+      pAngleDeg: pIdx('angleDeg'),
       cvDelayMs: cvIdx('delayMs'),
       cvFeedback: cvIdx('feedback'),
       cvDamping: cvIdx('damping'),
@@ -939,6 +1041,12 @@ export function prepareCausalPlan(
       cvG3: cvIdx('g3'),
       cvT4: cvIdx('t4'),
       cvG4: cvIdx('g4'),
+      cvOuterGain: cvIdx('outerGain'),
+      cvMidGain: cvIdx('midGain'),
+      cvInnerGain: cvIdx('innerGain'),
+      cvModRateHz: cvIdx('modRateHz'),
+      cvModDepthMs: cvIdx('modDepthMs'),
+      cvAngleDeg: cvIdx('angleDeg'),
       matrix,
       mathAst,
       isFilterDynamic,

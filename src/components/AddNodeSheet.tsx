@@ -45,7 +45,11 @@ export function AddNodeSheet() {
     stereoWidth: "Usually placed at the end to artificially widen the diffuse tail.",
     panner: "Auto-panning discrete echoes across the stereo field creates a wider perceptual space.",
     chorus: "Often placed in the tank to simulate Lexicon-style modulated tails.",
-    clamp: "Essential safety valve. Prevents volume explosions or runaway feedback when building experimental reverbs."
+    clamp: "Essential safety valve. Prevents volume explosions or runaway feedback when building experimental reverbs.",
+    diffuserBank: "Causal multi-stage Schroeder all-pass bank (2-8 stages) with controlled delay distributions and coefficient patterns.",
+    nestedAllpass: "Strictly causal Gardner-form 2/3-level nested all-pass maximizing echo density per sample of delay memory.",
+    modAllpass: "Time-varying modulated all-pass (LTV) with stereo phase offset and cubic/linear interpolation to reduce metallic ringing.",
+    stereoRotate: "Lossless 2x2 orthogonal stereo rotation matrix for cross-channel diffusion and stereo image decorrelation.",
   };
 
   const handleNodeClick = (type: string) => {
@@ -203,6 +207,7 @@ export function AddNodeSheet() {
               { title: 'Filters & EQ', icon: <Blocks size={14} />, nodes: ['lpf', 'hpf', 'biquad', 'damping'] },
               { title: 'Modulation', icon: <Blocks size={14} />, nodes: ['chorus', 'tremolo', 'phaser', 'pitchShift'] },
               { title: 'Reverb Blocks', icon: <Blocks size={14} />, nodes: ['allpass', 'comb', 'fdn4', 'fdn8'] },
+              { title: 'Diffusion (Causal M3.1)', icon: <Blocks size={14} />, nodes: ['diffuserBank', 'nestedAllpass', 'modAllpass', 'stereoRotate'] },
               { title: 'Dynamics', icon: <Blocks size={14} />, nodes: ['clamp'] },
               { title: 'Analysis', icon: <Blocks size={14} />, nodes: ['oscilloscope', 'spectrum', 'latency'] },
               { title: 'Macros & Math', icon: <Blocks size={14} />, nodes: ['knob', 'math'] }
@@ -216,7 +221,7 @@ export function AddNodeSheet() {
                 </h3>
                 <div className="flex flex-col gap-3">
                   {nodes.map(type => {
-                    const def = NODE_TYPES[type as keyof typeof NODE_TYPES];
+                    const def = NODE_TYPES[type as keyof typeof NODE_TYPES] as any;
                     if (!def) return null;
                     const tooltipText = REVERB_ROLES[type];
 
@@ -228,8 +233,15 @@ export function AddNodeSheet() {
                           onMouseEnter={() => setHoveredNode(type)}
                           onMouseLeave={() => setHoveredNode(null)}
                         >
-                          <div className="font-semibold text-sm text-slate-200 group-hover:text-blue-400 transition-colors uppercase tracking-wide flex justify-between items-center">
-                            {def.label}
+                          <div className="font-semibold text-sm text-slate-200 group-hover:text-blue-400 transition-colors uppercase tracking-wide flex justify-between items-center gap-2">
+                            <span className="flex items-center gap-2">
+                              {def.label}
+                              {def.causalOnly && (
+                                <span className="text-[10px] font-mono font-semibold text-cyan-300 border border-cyan-500/40 bg-cyan-950/50 px-1.5 py-0.5 rounded-sm">
+                                  CAUSAL
+                                </span>
+                              )}
+                            </span>
                             {tooltipText && (
                               <div className="w-4 h-4 rounded-full border border-slate-600 text-slate-500 flex items-center justify-center text-[10px] font-bold group-hover:border-blue-500/50 group-hover:text-blue-400 transition-colors pointer-events-none">?</div>
                             )}

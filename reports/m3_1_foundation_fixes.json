@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.1",
+  "reportType": "foundation_fixes",
+  "generatedAt": "2026-12-10T21:02:51.180Z",
+  "gitMetadataAvailable": false,
+  "commitSha": null,
+  "branch": null,
+  "fixes": [
+    {
+      "id": "M3.1.0-A",
+      "title": "Honest M2.3 Validation Reporting & Gate Failure Attribution",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "scripts/generate-m2-3-reports.ts",
+        "tests/integration/m31FoundationFixes.test.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-B",
+      "title": "Honest Dual-Engine Resident Memory Accounting (Old + New Plan Overlap)",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "src/audio/dualEngineProcessorCore.ts",
+        "tests/integration/workletProtocolAndSwap.test.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-C",
+      "title": "Strict 5-State fade_out_swap_fade_in Transition Machine",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "src/audio/dualEngineProcessorCore.ts",
+        "tests/integration/m31FoundationFixes.test.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-D",
+      "title": "Strict planRevision / graphRevision / engineType Parameter Confirmation",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "src/audio/protocol.ts",
+        "src/audio/dualEngineProcessorCore.ts",
+        "src/audio/AudioEngine.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-E",
+      "title": "Arbitrary AudioWorklet Block-Size Support via Internal Sub-Block Chunking",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "src/audio/dualEngineProcessorCore.ts",
+        "tests/integration/m31FoundationFixes.test.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-F",
+      "title": "Honest Nullable prepareTimeMs & Causal Baseline UNVERIFIED_HASH_MISMATCH",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "src/audio/dualEngineProcessorCore.ts",
+        "scripts/baseline-causal.ts"
+      ]
+    },
+    {
+      "id": "M3.1.0-G",
+      "title": "Favicon Asset Serving on / and /candles/ Without 404",
+      "status": "IMPLEMENTED_AND_VERIFIED",
+      "files": [
+        "public/favicon.svg",
+        "index.html"
+      ]
+    }
+  ]
+}

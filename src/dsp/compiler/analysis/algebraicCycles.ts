@@ -235,10 +235,13 @@ export function analyzeDependenciesAndCycles(
         'Break the instantaneous CV feedback path or insert a >=1-sample Delay node in the modulation loop.',
       );
     }
-    const allpassInCycle = scc.nodeIds.filter((nid) => resMap.get(nid)?.nodeType === 'allpass');
+    const allpassInCycle = scc.nodeIds.filter((nid) => {
+      const t = resMap.get(nid)?.nodeType;
+      return t === 'allpass' || t === 'diffuserBank' || t === 'nestedAllpass' || t === 'modAllpass';
+    });
     if (allpassInCycle.length > 0) {
       suggestions.push(
-        `Allpass node(s) [${allpassInCycle.join(', ')}] have direct feedthrough (y[n] = -g*x[n] + (1-g^2)*d[n]) when gain != 0; insert an explicit Delay (>=1 sample) in the external feedback loop.`,
+        `Allpass/diffuser node(s) [${allpassInCycle.join(', ')}] have direct feedthrough (y[n] = -g*x[n] + (1-g^2)*d[n]) when gain != 0; insert an explicit Delay (>=1 sample) in the external feedback loop.`,
       );
     }
     const dryBlendInCycle = scc.nodeIds.filter((nid) => {

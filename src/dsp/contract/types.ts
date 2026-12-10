@@ -37,7 +37,11 @@ export type DspNodeType =
   | 'phaser'
   | 'oscilloscope'
   | 'spectrum'
-  | 'latency';
+  | 'latency'
+  | 'diffuserBank'
+  | 'nestedAllpass'
+  | 'modAllpass'
+  | 'stereoRotate';
 
 export type NodeCategory =
   | 'io'

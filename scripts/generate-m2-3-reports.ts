@@ -567,6 +567,13 @@ function main() {
         ? 'NOT_RUN'
         : 'PASS';
 
+  const failedGates = Object.entries(gates)
+    .filter(([, status]) => status === 'FAIL')
+    .map(([name]) => name);
+  const notRunGates = Object.entries(gates)
+    .filter(([, status]) => status === 'NOT_RUN')
+    .map(([name]) => name);
+
   const validationReport = {
     schemaVersion: 1,
     milestone: 'M2.3',
@@ -575,12 +582,14 @@ function main() {
     gitMetadataAvailable,
     overallStatus,
     gates,
+    failedGates,
+    notRunGates,
     notes:
-      overallStatus === 'NOT_RUN'
-        ? 'Headless qualification gates complete; awaiting real Chromium browser qualification (`npm run test:browser:causal`).'
-        : overallStatus === 'PASS'
-          ? 'All headless, acoustic, stability, frozen baseline, and real browser AudioWorklet qualification gates PASSED.'
-          : 'One or more mandatory M2.3 qualification gates FAILED.',
+      overallStatus === 'PASS'
+        ? 'All headless, acoustic, stability, frozen baseline, and real browser AudioWorklet qualification gates PASSED.'
+        : overallStatus === 'FAIL'
+          ? `Qualification FAILED on gates: ${failedGates.join(', ')}${notRunGates.length > 0 ? `; NOT_RUN gates: ${notRunGates.join(', ')}` : ''}.`
+          : `Qualification incomplete (NOT_RUN gates: ${notRunGates.join(', ')}).`,
   };
   writeJson('reports/m2_3_validation_report.json', validationReport);
   console.log(JSON.stringify(validationReport, null, 2));

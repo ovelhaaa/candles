@@ -65,7 +65,32 @@ export interface PreparePlanOptions {
   transitionStrategy?: TransitionStrategy;
   preserveState?: boolean;
   resetState?: boolean;
+  allowLowMemoryReplace?: boolean;
+  maxPreparedNodes?: number;
+  maxPreparedOperations?: number;
+  maxStateTransferBufferBytes?: number;
 }
+
+export interface WorkletMemoryBreakdown {
+  activePlanBytes: number;
+  outgoingPlanBytes: number;
+  preparedPlanBytes: number;
+  queuedPlanBytes: number;
+  audioAssetBytes: number;
+  scratchBufferBytes: number;
+  stateTransferTempBytes: number;
+  totalResidentBytes: number;
+  budgetBytes: number;
+}
+
+export interface TransitionReport {
+  fadeOutSamples: number;
+  fadeInSamples: number;
+  swapBoundaryGain: number;
+  stateTransferTempBytes: number;
+}
+
+export type ParameterSyncState = 'idle' | 'pending' | 'confirmed' | 'rejected';
 
 export type WorkletInboundMessage =
   | (ProtocolEnvelope & {
@@ -152,7 +177,9 @@ export interface WorkletPerformanceSnapshot {
   activeCompilationSignature: string | null;
   activeScheduleSignature: string | null;
   memoryBytes: number;
+  totalResidentMemoryBytes?: number;
   audioAssetBytes: number;
+  memoryBreakdown?: WorkletMemoryBreakdown;
   faultCount: number;
   bufferLimitCount: number;
   transitionCount: number;
@@ -181,9 +208,10 @@ export interface WorkletDiagnosticsPayload {
 export type WorkletOutboundMessage =
   | (ProtocolEnvelope & {
       type: 'PLAN_READY';
-      prepareTimeMs: number;
+      prepareTimeMs: number | null;
       planSummary: PreparedPlanSummary | null;
       preflight?: MemoryPreflightEstimate;
+      memoryBreakdown?: WorkletMemoryBreakdown;
       compilationSignature: string | null;
       scheduleSignature: string | null;
     })
@@ -192,9 +220,11 @@ export type WorkletOutboundMessage =
       transitionStrategy: TransitionStrategy;
       actualTransitionStrategy: TransitionStrategy;
       stateTransfer: StateTransferReport | null;
+      transitionDetails?: TransitionReport;
       compilationSignature: string | null;
       scheduleSignature: string | null;
       memoryBytes: number;
+      memoryBreakdown?: WorkletMemoryBreakdown;
     })
   | (ProtocolEnvelope & {
       type: 'PLAN_REJECTED';
@@ -203,6 +233,7 @@ export type WorkletOutboundMessage =
       stale?: boolean;
       diagnostics?: CompilerDiagnostic[];
       preflight?: MemoryPreflightEstimate;
+      memoryBreakdown?: WorkletMemoryBreakdown;
       activePlanPreserved: boolean;
     })
   | (ProtocolEnvelope & {
@@ -213,6 +244,8 @@ export type WorkletOutboundMessage =
   | (ProtocolEnvelope & {
       type: 'PARAMETERS_REJECTED';
       reason: string;
+      code?: string;
+      stale?: boolean;
       results: ParameterUpdateResult[];
       requiresRecompile: boolean;
       requiresBufferResize: boolean;
@@ -274,6 +307,9 @@ export interface RuntimeStatusSnapshot {
   diagnosticLevel: DiagnosticLevel;
   conservativeCausality: boolean;
   editingGraphRevision: number;
+  requestedGraphRevision?: number;
+  confirmedGraphRevision?: number;
+  paramSyncState?: ParameterSyncState;
   activeGraphRevision: number;
   activePlanRevision: number;
   pendingPlanRevision: number | null;

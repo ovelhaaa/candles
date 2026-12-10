@@ -774,6 +774,109 @@ export const PRIMITIVE_SPECS: Record<DspNodeType, PrimitiveSpec> = {
     internalStateFields: ['outL', 'outR', 'pingTriggered', 'pingActive', 'pingTimer'],
     cppExportStatus: 'partial',
   }),
+
+  diffuserBank: buildSpec({
+    type: 'diffuserBank',
+    label: 'Diffuser Bank (Causal)',
+    category: 'delay',
+    baseInputs: [audioInPort('in', 0, 'IN')],
+    outputs: [audioOutPort('out', 0, 'OUT')],
+    params: {
+      stages: { kind: 'scalar', defaultValue: 4, min: 2, max: 8, cvModulatable: false, structural: true },
+      strategy: { kind: 'scalar', defaultValue: 2, min: 0, max: 4, cvModulatable: false, structural: true },
+      minDelayMs: { kind: 'scalar', defaultValue: 3.2, min: 0.5, max: 50, unit: 'ms', cvModulatable: false, structural: true },
+      maxDelayMs: { kind: 'scalar', defaultValue: 18.5, min: 1.0, max: 100, unit: 'ms', cvModulatable: false, structural: true },
+      gain: { kind: 'scalar', defaultValue: 0.65, min: -0.95, max: 0.95, cvModulatable: true },
+      pattern: { kind: 'scalar', defaultValue: 2, min: 0, max: 4, cvModulatable: false, structural: true },
+      seed: { kind: 'scalar', defaultValue: 1337, min: 1, max: 99999, cvModulatable: false, structural: true },
+      stereoSpread: { kind: 'scalar', defaultValue: 0, min: 0, max: 1, cvModulatable: false, structural: true },
+    },
+    hasDirectFeedthrough: (params) => {
+      const g = params.gain;
+      return !(g && g.kind === 'scalar' && g.value === 0);
+    },
+    hasCausalDelay: true,
+    supportsModulation: true,
+    bypassPolicy: 'passthrough',
+    bypassStatePolicy: 'freeze',
+    bufferSecondsPerChannel: 0.8,
+    internalStateFields: ['bufferL[]', 'bufferR[]', 'stageOffset[8]', 'stageLenL[8]', 'stageLenR[8]', 'stagePtrL[8]', 'stagePtrR[8]', 'stageMult[8]'],
+    cppExportStatus: 'unsupported',
+  }),
+
+  nestedAllpass: buildSpec({
+    type: 'nestedAllpass',
+    label: 'Nested All-Pass (Causal)',
+    category: 'delay',
+    baseInputs: [audioInPort('in', 0, 'IN')],
+    outputs: [audioOutPort('out', 0, 'OUT')],
+    params: {
+      levels: { kind: 'scalar', defaultValue: 2, min: 2, max: 3, cvModulatable: false, structural: true },
+      outerDelayMs: { kind: 'scalar', defaultValue: 14.3, min: 0.5, max: 100, unit: 'ms', cvModulatable: false, structural: true },
+      outerGain: { kind: 'scalar', defaultValue: 0.62, min: -0.95, max: 0.95, cvModulatable: true },
+      midDelayMs: { kind: 'scalar', defaultValue: 7.7, min: 0.5, max: 80, unit: 'ms', cvModulatable: false, structural: true },
+      midGain: { kind: 'scalar', defaultValue: 0.55, min: -0.95, max: 0.95, cvModulatable: true },
+      innerDelayMs: { kind: 'scalar', defaultValue: 4.1, min: 0.5, max: 60, unit: 'ms', cvModulatable: false, structural: true },
+      innerGain: { kind: 'scalar', defaultValue: 0.68, min: -0.95, max: 0.95, cvModulatable: true },
+    },
+    hasDirectFeedthrough: (params) => {
+      const g = params.outerGain;
+      return !(g && g.kind === 'scalar' && g.value === 0);
+    },
+    hasCausalDelay: true,
+    supportsModulation: true,
+    bypassPolicy: 'passthrough',
+    bypassStatePolicy: 'freeze',
+    bufferSecondsPerChannel: 0.25,
+    internalStateFields: ['bufferL[]', 'bufferR[]', 'levels', 'ptrOut', 'ptrMid', 'ptrIn'],
+    cppExportStatus: 'unsupported',
+  }),
+
+  modAllpass: buildSpec({
+    type: 'modAllpass',
+    label: 'Modulated All-Pass (Causal)',
+    category: 'modulation',
+    baseInputs: [audioInPort('in-1', 0, 'IN'), modInPort('in-2', 1, 'MOD')],
+    outputs: [audioOutPort('out', 0, 'OUT')],
+    params: {
+      delayMs: { kind: 'scalar', defaultValue: 11.7, min: 1.0, max: 100, unit: 'ms', cvModulatable: true },
+      gain: { kind: 'scalar', defaultValue: 0.65, min: -0.95, max: 0.95, cvModulatable: true },
+      modRateHz: { kind: 'scalar', defaultValue: 0.55, min: 0, max: 10, unit: 'Hz', cvModulatable: true },
+      modDepthMs: { kind: 'scalar', defaultValue: 0.65, min: 0, max: 8, unit: 'ms', cvModulatable: true },
+      stereoPhaseDeg: { kind: 'scalar', defaultValue: 90, min: 0, max: 360, unit: 'deg', cvModulatable: false },
+      interpMode: { kind: 'scalar', defaultValue: 1, min: 0, max: 1, cvModulatable: false },
+    },
+    hasDirectFeedthrough: (params) => {
+      const g = params.gain;
+      return !(g && g.kind === 'scalar' && g.value === 0);
+    },
+    hasCausalDelay: true,
+    supportsModulation: true,
+    bypassPolicy: 'passthrough',
+    bypassStatePolicy: 'freeze',
+    bufferSecondsPerChannel: 0.12,
+    internalStateFields: ['bufferL[]', 'bufferR[]', 'ptr', 'lfoPhase'],
+    cppExportStatus: 'unsupported',
+  }),
+
+  stereoRotate: buildSpec({
+    type: 'stereoRotate',
+    label: 'Stereo Rotate (Causal)',
+    category: 'spatial',
+    baseInputs: [audioInPort('in', 0, 'IN')],
+    outputs: [audioOutPort('out', 0, 'OUT')],
+    params: {
+      angleDeg: { kind: 'scalar', defaultValue: 35, min: -180, max: 180, unit: 'deg', cvModulatable: true },
+    },
+    hasDirectFeedthrough: true,
+    hasCausalDelay: false,
+    supportsModulation: true,
+    bypassPolicy: 'passthrough',
+    bypassStatePolicy: 'none',
+    bufferSecondsPerChannel: 0,
+    internalStateFields: ['outL', 'outR'],
+    cppExportStatus: 'unsupported',
+  }),
 };
 
 export function isDspNodeType(value: unknown): value is DspNodeType {

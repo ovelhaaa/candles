@@ -55,11 +55,14 @@ type AppState = {
   isPresetsOpen: boolean;
   isAnalysisOpen: boolean;
   isCompilerOpen: boolean;
+  isDiffusionDesignerOpen: boolean;
   setAddNodeOpen: (isOpen: boolean) => void;
   setPropertiesOpen: (isOpen: boolean) => void;
   setPresetsOpen: (isOpen: boolean) => void;
   setAnalysisOpen: (isOpen: boolean) => void;
   setCompilerOpen: (isOpen: boolean) => void;
+  setDiffusionDesignerOpen: (isOpen: boolean) => void;
+  insertDiffusionSubgraph: (subNodes: AppNode[], subEdges: Edge[], switchToCausal?: boolean) => void;
 
   // M2.1/M2.3 Graph Compiler Inspector & Dual-Engine Runtime state
   compilerSampleRate: number;
@@ -405,17 +408,20 @@ export const useStore = create<AppState>((set, get) => ({
   isPresetsOpen: false,
   isAnalysisOpen: false,
   isCompilerOpen: false,
+  isDiffusionDesignerOpen: false,
   setAddNodeOpen: (isOpen) => set({ isAddNodeOpen: isOpen }),
   setPropertiesOpen: (isOpen) => set({ isPropertiesOpen: isOpen }),
   setPresetsOpen: (isOpen) => set({ isPresetsOpen: isOpen }),
   setAnalysisOpen: (isOpen) => set((state) => ({
     isAnalysisOpen: isOpen,
     isCompilerOpen: isOpen ? false : state.isCompilerOpen,
+    isDiffusionDesignerOpen: isOpen ? false : state.isDiffusionDesignerOpen,
   })),
   setCompilerOpen: (isOpen) => {
     set((state) => ({
       isCompilerOpen: isOpen,
       isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
+      isDiffusionDesignerOpen: isOpen ? false : state.isDiffusionDesignerOpen,
     }));
     if (isOpen) {
       const st = get();
@@ -423,6 +429,56 @@ export const useStore = create<AppState>((set, get) => ({
         st.compileActiveGraph();
       }
     }
+  },
+  setDiffusionDesignerOpen: (isOpen) => set((state) => ({
+    isDiffusionDesignerOpen: isOpen,
+    isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
+    isCompilerOpen: isOpen ? false : state.isCompilerOpen,
+  })),
+  insertDiffusionSubgraph: (subNodes, subEdges, switchToCausal = true) => {
+    if (!subNodes || subNodes.length === 0) return;
+    get().pushHistory();
+    const stamp = Date.now();
+    const idMap = new Map<string, string>();
+    const existing = get().nodes;
+    const maxY = existing.reduce((acc, n) => Math.max(acc, n.position?.y ?? 120), 120);
+    const offsetY = maxY + 130;
+
+    const clonedNodes: AppNode[] = subNodes.map((n, idx) => {
+      const newId = `${n.type}_diff_${stamp}_${idx}`;
+      idMap.set(n.id, newId);
+      return {
+        ...JSON.parse(JSON.stringify(n)),
+        id: newId,
+        selected: true,
+        position: {
+          x: (n.position?.x ?? 220) + 40,
+          y: offsetY,
+        },
+      };
+    });
+
+    const clonedEdges: Edge[] = subEdges
+      .filter((e) => idMap.has(e.source) && idMap.has(e.target))
+      .map((e, idx) => ({
+        ...JSON.parse(JSON.stringify(e)),
+        id: `e_diff_${stamp}_${idx}`,
+        source: idMap.get(e.source)!,
+        target: idMap.get(e.target)!,
+        selected: true,
+      }));
+
+    if (switchToCausal && get().runtimeEngine !== 'causal_topological_v1') {
+      audioEngine.setExecutionEngine('causal_topological_v1');
+    }
+
+    set((state) => ({
+      nodes: [...state.nodes.map((n) => ({ ...n, selected: false })), ...clonedNodes],
+      edges: [...state.edges.map((e) => ({ ...e, selected: false })), ...clonedEdges],
+      runtimeEngine: switchToCausal ? 'causal_topological_v1' : state.runtimeEngine,
+      runtimeStatus: audioEngine.getRuntimeStatus(),
+      compilerStale: true,
+    }));
   },
   compilerSampleRate: 48000,
   compilerMemoryProfile: 'flexible',

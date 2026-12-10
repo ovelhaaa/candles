@@ -145,6 +145,10 @@ function findTimeVaryingDerivedNodes(graph: DspGraph, nodeMap: Map<string, DspNo
       const mix = effectiveScalar(n, 'mix', 1);
       const semi = effectiveScalar(n, 'semitones', 12);
       if (Math.abs(mix) > 0 && Math.abs(semi) > 0) seeds.push(n.id);
+    } else if (n.type === 'modAllpass') {
+      const rate = effectiveScalar(n, 'modRateHz', 0.55);
+      const depth = effectiveScalar(n, 'modDepthMs', 0.65);
+      if (Math.abs(rate) > 0 && Math.abs(depth) > 0) seeds.push(n.id);
     }
   }
 
@@ -166,13 +170,13 @@ function findTimeVaryingDerivedNodes(graph: DspGraph, nodeMap: Map<string, DspNo
 
 function isAudioSignalPort(nodeType: DspNode['type'], portId: string): boolean {
   if (portId.startsWith('param-')) return false;
-  if (nodeType === 'modDelay' && portId === 'in-2') return false;
+  if ((nodeType === 'modDelay' || nodeType === 'modAllpass') && portId === 'in-2') return false;
   return true;
 }
 
 function isModulationControlPort(nodeType: DspNode['type'], portId: string): boolean {
   if (portId.startsWith('param-')) return true;
-  if (nodeType === 'modDelay' && portId === 'in-2') return true;
+  if ((nodeType === 'modDelay' || nodeType === 'modAllpass') && portId === 'in-2') return true;
   return false;
 }
 
@@ -411,6 +415,7 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         node.type === 'phaser' ||
         node.type === 'tremolo' ||
         node.type === 'pitchShift' ||
+        node.type === 'modAllpass' ||
         node.type === 'envelope' ||
         node.type === 'math' ||
         node.type === 'audioFile' ||
@@ -652,10 +657,28 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         }
         break;
       }
+      case 'modAllpass': {
+        let rate = getScalar(node, 'modRateHz', 0.55);
+        let depth = getScalar(node, 'modDepthMs', 0.65);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-modRateHz') rate += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-modDepthMs') depth += getScalar(src, 'value', 0);
+        }
+        if (Math.abs(rate) > 0 && Math.abs(depth) > 0) {
+          activeTimeVaryingNodes.push(`${node.id} (modAllpass rate=${rate}Hz, depth=${depth}ms)`);
+          reasons.push(`Active '${node.id}' (modAllpass) modulates all-pass delay over time (LTV).`);
+        }
+        break;
+      }
       case 'audioIn':
       case 'delay':
       case 'modDelay':
       case 'allpass':
+      case 'diffuserBank':
+      case 'nestedAllpass':
+      case 'stereoRotate':
       case 'comb':
       case 'lpf':
       case 'hpf':

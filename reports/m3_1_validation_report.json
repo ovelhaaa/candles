@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.1",
+  "reportType": "consolidated_validation",
+  "generatedAt": "2026-12-10T21:02:54.086Z",
+  "gitMetadataAvailable": false,
+  "commitSha": null,
+  "branch": null,
+  "overallStatus": "PASS",
+  "listeningQualificationStatus": "LISTENING_QUALIFICATION_PENDING",
+  "historicalBaselinesUntouched": true,
+  "gates": {
+    "foundationFixesPartA": "PASS",
+    "diffusionLab7PresetsMatrix": "PASS",
+    "isolatedAndStereoDiffusionExperiments": "PASS",
+    "equalMemoryExperiments": "PASS",
+    "fdn4DensityInvestigation": "PASS",
+    "headlessDiffusionBenchmarks": "PASS",
+    "realBrowserQualification": "PASS"
+  },
+  "failedGates": [],
+  "notRunGates": [],
+  "summary": {
+    "diffusionLabPresetCount": 7,
+    "memoryConstrainedDelayBytesFlexible": 51448,
+    "memoryConstrainedDelayBytesCompact": 33016,
+    "equalMemoryRowCount": 30,
+    "fdn4ParetoOptimalIds": [
+      "hist_delays",
+      "prime_tight",
+      "prime_wide",
+      "prime_plus_indiff"
+    ],
+    "benchmarkRunCount": 42
+  }
+}

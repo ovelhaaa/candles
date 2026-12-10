@@ -11,6 +11,7 @@
  */
 
 import { DspEdge, DspGraph, DspNode, DspNodeType, DspParameterValue } from '../contract/types';
+import { computeDiffuserBankLayout, computeNestedAllpassLayout } from '../diffusion/nodeLayout';
 
 export type MemoryProfile = 'flexible' | 'compact';
 
@@ -174,6 +175,73 @@ export function computeNodeBufferRequirements(
     requestedDelayMs = 20 + depthMs;
     modulationMarginMs = profile === 'compact' ? (isModulated ? 15 : 2) : 25;
     reason = `${profile} chorus: base(20ms) + depth(${depthMs.toFixed(1)}ms) + margin(${modulationMarginMs.toFixed(1)}ms)`;
+  } else if (node.type === 'diffuserBank') {
+    const layout = computeDiffuserBankLayout(
+      {
+        stages: getScalar(node.parameters, 'stages', 4),
+        strategy: getScalar(node.parameters, 'strategy', 2),
+        minDelayMs: getScalar(node.parameters, 'minDelayMs', 3.2),
+        maxDelayMs: getScalar(node.parameters, 'maxDelayMs', 18.5),
+        pattern: getScalar(node.parameters, 'pattern', 2),
+        seed: getScalar(node.parameters, 'seed', 1337),
+        stereoSpread: getScalar(node.parameters, 'stereoSpread', 0),
+      },
+      sr,
+    );
+    const channels = 2;
+    const capacitySamples = layout.totalCapacitySamples;
+    const allocatedBytes = capacitySamples * channels * 4;
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      channels,
+      requestedDelayMs: Number(Math.max(layout.totalDelayMsL, layout.totalDelayMsR).toFixed(2)),
+      modulationMarginMs: 0,
+      requiredSamples: capacitySamples,
+      interpolationGuardSamples: 0,
+      capacitySamples,
+      allocatedBytes,
+      profile,
+      reason: `${profile} diffuserBank (${layout.stages} stages, ${layout.strategy}): contiguous stereo buffer (${capacitySamples} samples/ch)`,
+    };
+  } else if (node.type === 'nestedAllpass') {
+    const layout = computeNestedAllpassLayout(
+      {
+        levels: getScalar(node.parameters, 'levels', 2),
+        outerDelayMs: getScalar(node.parameters, 'outerDelayMs', 14.3),
+        midDelayMs: getScalar(node.parameters, 'midDelayMs', 7.7),
+        innerDelayMs: getScalar(node.parameters, 'innerDelayMs', 4.1),
+      },
+      sr,
+    );
+    const channels = 2;
+    const capacitySamples = layout.totalCapacitySamples;
+    const allocatedBytes = capacitySamples * channels * 4;
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      channels,
+      requestedDelayMs: Number(layout.totalDelayMs.toFixed(2)),
+      modulationMarginMs: 0,
+      requiredSamples: capacitySamples,
+      interpolationGuardSamples: 0,
+      capacitySamples,
+      allocatedBytes,
+      profile,
+      reason: `${profile} nestedAllpass (${layout.levels}-level): contiguous stereo buffer (${capacitySamples} samples/ch)`,
+    };
+  } else if (node.type === 'modAllpass') {
+    const baseMs = Math.max(1.0, Math.min(100, getScalar(node.parameters, 'delayMs', 11.7)));
+    const depthMs = Math.max(0, Math.min(8, getScalar(node.parameters, 'modDepthMs', 0.65)));
+    requestedDelayMs = baseMs + depthMs;
+    if (profile === 'compact') {
+      modulationMarginMs = isModulated ? 8 : 2;
+      reason = `Compact modAllpass: base(${baseMs.toFixed(1)}ms) + depth(${depthMs.toFixed(2)}ms) + ${modulationMarginMs}ms guard`;
+    } else {
+      const targetMs = Math.min(115, Math.max(requestedDelayMs + (isModulated ? 20 : 12), 25));
+      modulationMarginMs = Math.max(2, targetMs - requestedDelayMs);
+      reason = `Flexible modAllpass: base(${baseMs.toFixed(1)}ms) + depth(${depthMs.toFixed(2)}ms) + headroom(${modulationMarginMs.toFixed(1)}ms)`;
+    }
   } else {
     return null;
   }

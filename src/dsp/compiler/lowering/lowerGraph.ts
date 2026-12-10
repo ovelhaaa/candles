@@ -266,6 +266,37 @@ function getStateSpecForNode(nodeType: DspNodeType): {
           { name: 'lastPostTime', format: 'float64', length: 1, initialValue: 0 },
         ],
       };
+    case 'diffuserBank':
+      return {
+        stateKind: 'diffuser_bank_state',
+        scalarFieldCount: 50,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'stageMults', format: 'float64', length: 8, initialValue: 1 },
+          { name: 'stageMeta', format: 'int32', length: 42, initialValue: 0 },
+        ],
+      };
+    case 'nestedAllpass':
+      return {
+        stateKind: 'nested_allpass_state',
+        scalarFieldCount: 14,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'reserved', format: 'float64', length: 2, initialValue: 0 },
+          { name: 'levelMeta', format: 'int32', length: 12, initialValue: 0 },
+        ],
+      };
+    case 'modAllpass':
+      return {
+        stateKind: 'mod_allpass_state',
+        scalarFieldCount: 5,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'lfoPhase', format: 'float64', length: 1, initialValue: 0 },
+          { name: 'reserved', format: 'float64', length: 3, initialValue: 0 },
+          { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
+        ],
+      };
     case 'latency':
       return {
         stateKind: 'latency_probe_state',

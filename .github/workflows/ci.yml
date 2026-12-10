@@ -1,4 +1,4 @@
-name: CI — Candles M2.3 Dual-Engine Runtime & Acoustic Qualification Pipeline
+name: CI — Candles M3.1 Diffusion, Dual-Engine Runtime & Acoustic Qualification Pipeline
 
 on:
   push:
@@ -57,16 +57,29 @@ jobs:
       - name: M2.2 Extended 15s & 30s Limiter-OFF Stability Suite (Causal)
         run: npm run test:executor:stability:extended
 
-      - name: Generate M2.3 Headless Qualification Reports
-        run: npm run report:m2-3
+      - name: M3.1 Advanced Diffusion & Echo Density Test Suite (7 sub-suites)
+        run: npm run test:diffusion
 
-      - name: Upload M2.3 Verification Reports Artifact
+      - name: M3.1 Controlled Diffusion & Equal-Memory Experiments
+        run: npm run experiment:diffusion
+
+      - name: M3.1 FDN-4 Echo Density & Diffusion Placement Investigation
+        run: npm run experiment:fdn4-density
+
+      - name: M3.1 Headless Diffusion Benchmarks
+        run: npm run benchmark:diffusion
+
+      - name: Generate M2.3 & M3.1 Headless Qualification Reports
+        run: npm run report:m2-3 && npm run report:m3-1
+
+      - name: Upload M2.3 & M3.1 Verification Reports Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: m2-3-verification-reports
           path: |
             reports/m2_3_*.json
+            reports/m3_1_*.json
             reports/baselines/m2_3_causal/manifest.json
           if-no-files-found: ignore
 
@@ -104,6 +117,7 @@ jobs:
             reports/m1_3_1_browser_verification.json
             reports/m2_3_browser_parity.json
             reports/m2_3_browser_benchmarks.json
+            reports/m3_1_browser_qualification.json
             reports/screenshots/*.png
           if-no-files-found: ignore
 

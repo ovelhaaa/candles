@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.1",
+  "reportType": "browser_qualification",
+  "generatedAtIso": "2026-12-10T21:01:37.910Z",
+  "elapsedMs": 47114,
+  "ok": true,
+  "overallStatus": "PASS",
+  "faviconChecks": {
+    "rootFaviconStatus": 200,
+    "ghPagesFaviconStatus": 200,
+    "publicFailedRequests": [],
+    "ghFailedRequests": []
+  },
+  "diffusionDesigner": {
+    "nonMutatingOnGenerate": true,
+    "equalMemoryTabRendered": true,
+    "boundedSweepAndParetoRendered": true,
+    "explicitInsertIntoGraphOk": true
+  },
+  "diffusionLabPresets": {
+    "listedPresetCount": 7,
+    "liveCausalWorkletChecks": {
+      "m31-memory-constrained-reverb": {
+        "presetName": "Memory-Constrained Reverb",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.515667,
+        "faultCount": 0,
+        "memoryBytes": 48711
+      },
+      "m31-fdn4-diffusion-lab": {
+        "presetName": "FDN-4 Diffusion Lab",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.564945,
+        "faultCount": 0,
+        "memoryBytes": 150481
+      }
+    },
+    "allDiffusionLabAudioOk": true
+  },
+  "historicalM23BrowserGateOk": true,
+  "screenshots": [
+    "reports/screenshots/m3-1-diffusion-designer.png",
+    "reports/screenshots/m3-1-diffusion-eqmem.png",
+    "reports/screenshots/m3-1-diffusion-sweep.png",
+    "reports/screenshots/m3-1-diffusion-lab-drawer.png",
+    "reports/screenshots/m3-1-diffusion-lab-preset.png"
+  ]
+}

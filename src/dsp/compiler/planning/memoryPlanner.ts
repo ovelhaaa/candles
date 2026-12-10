@@ -180,6 +180,56 @@ function estimateNodePerSampleOps(node: DspNode, paramSlots: ParameterSlot[]): N
       return { addSub: 1, mul: 0, bufRead: 0, bufWrite: 1, interp: 0, matrixMul: 0, transcendental: 0, dynamicCoeff: 0 };
     case 'latency':
       return { addSub: 1, mul: 0, bufRead: 0, bufWrite: 0, interp: 0, matrixMul: 0, transcendental: 0, dynamicCoeff: 0, dataDependent: true };
+    case 'diffuserBank': {
+      const stEntry = node.parameters.stages;
+      const stages = Math.max(2, Math.min(8, Math.round(stEntry && stEntry.kind === 'scalar' ? stEntry.value : 4)));
+      return {
+        addSub: stages * 4,
+        mul: stages * 4,
+        bufRead: stages * 2,
+        bufWrite: stages * 2,
+        interp: 0,
+        matrixMul: 0,
+        transcendental: 0,
+        dynamicCoeff: 0,
+      };
+    }
+    case 'nestedAllpass': {
+      const lvlEntry = node.parameters.levels;
+      const levels = lvlEntry && lvlEntry.kind === 'scalar' && lvlEntry.value >= 3 ? 3 : 2;
+      return {
+        addSub: levels * 4,
+        mul: levels * 4,
+        bufRead: levels * 2,
+        bufWrite: levels * 2,
+        interp: 0,
+        matrixMul: 0,
+        transcendental: 0,
+        dynamicCoeff: 0,
+      };
+    }
+    case 'modAllpass':
+      return {
+        addSub: 10,
+        mul: 10,
+        bufRead: 2,
+        bufWrite: 2,
+        interp: 2,
+        matrixMul: 0,
+        transcendental: 2,
+        dynamicCoeff: 0,
+      };
+    case 'stereoRotate':
+      return {
+        addSub: 2,
+        mul: 4,
+        bufRead: 0,
+        bufWrite: 0,
+        interp: 0,
+        matrixMul: 4,
+        transcendental: hasCv('angleDeg') ? 2 : 0,
+        dynamicCoeff: hasCv('angleDeg') ? 1 : 0,
+      };
   }
 }
 

@@ -214,9 +214,14 @@ export function DSPNode({ id, data, isConnectable, selected }: any) {
       )}
       
       <div className="font-bold text-sm mb-4 border-b border-slate-700/50 pb-2 text-slate-100 flex flex-col relative h-8 justify-center mt-[-4px]">
-        <div className="flex justify-between items-center z-10">
-          <span className={`text-xs uppercase tracking-wide ${data.bypassed ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
+        <div className="flex justify-between items-center z-10 gap-1.5">
+          <span className={`text-xs uppercase tracking-wide flex items-center gap-1.5 ${data.bypassed ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
             {data.label}
+            {(data.causalOnly || data.type === 'diffuserBank' || data.type === 'nestedAllpass' || data.type === 'modAllpass' || data.type === 'stereoRotate') && (
+              <span className="text-[9px] font-mono text-cyan-300 border border-cyan-500/40 bg-cyan-950/60 px-1 py-0.5 rounded-sm">
+                CAUSAL
+              </span>
+            )}
           </span>
           <div className="flex bg-slate-800 rounded-md">
             {id !== 'in' && id !== 'out' && data.type !== 'audioIn' && data.type !== 'audioOut' && data.type !== 'audioFile' && (
