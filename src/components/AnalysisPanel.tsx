@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   X,
@@ -10,8 +10,11 @@ import {
   GitCompare,
   Trash2,
   RotateCw,
+  Volume2,
 } from 'lucide-react';
+import { audioEngine, AudibleABState } from '../audio/AudioEngine';
 import { useStore } from '../store';
+import { TemporalSemantics } from '../dsp/compiler/contract/temporalSemantics';
 import {
   AnalysisChannelMode,
   AnalysisResult,
@@ -19,9 +22,11 @@ import {
   CsvExportDataset,
   DecayMetric,
   ExcitationKind,
+  LegacyVsCausalComparison,
   LimiterAnalysisMode,
   SpectrogramChannelMode,
   compareAnalysisSnapshots,
+  compareLegacyVsCausal,
   computeMultichannelSpectrogram,
   createAnalysisSnapshot,
   exportAnalysisCsv,
@@ -98,6 +103,21 @@ export function AnalysisPanel() {
   const [stftChannelMode, setStftChannelMode] = useState<SpectrogramChannelMode>(
     analysisConfig.spectrogramChannel ?? 'combinedEnergy',
   );
+  const [semanticsComparison, setSemanticsComparison] = useState<LegacyVsCausalComparison | null>(null);
+  const [abPlayback, setAbPlayback] = useState<AudibleABState>(() => audioEngine.getAudibleABState());
+
+  useEffect(() => {
+    const unsub = audioEngine.addAudibleABListener((st) => setAbPlayback(st));
+    return () => {
+      unsub();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAnalysisOpen && abPlayback.isPlaying) {
+      audioEngine.stopAudibleAB();
+    }
+  }, [isAnalysisOpen, abPlayback.isPlaying]);
 
   const activeStft = useMemo(() => {
     if (!result?.spectral?.stft) return undefined;
@@ -128,11 +148,68 @@ export function AnalysisPanel() {
       setAnalysisError(null);
       const rerun = rerunReproducibleSnapshot(snap);
       setResult(rerun.rerunResult);
+      const diffStr =
+        rerun.maxMetricAbsDiff === null
+          ? 'n/a (indeterminate)'
+          : rerun.maxMetricAbsDiff.toExponential(2);
       setExportNotice(
-        `Re-ran reproducible snapshot "${snap.name}" in isolation (sig match: ${rerun.exactGraphSignatureMatch ? 'exact' : 'diff'}, max metric diff: ${rerun.maxMetricAbsDiff.toExponential(2)}). Editor graph untouched.`,
+        `Re-ran "${snap.name}" [${rerun.rerunModeUsed}] in isolation (sig: ${rerun.exactGraphSignatureMatch ? 'exact' : 'diff'}, outcome: ${rerun.comparisonOutcome}, max diff: ${diffStr}). Editor graph untouched.`,
       );
     } catch (err: any) {
       setAnalysisError(err?.message || 'Failed to re-run snapshot.');
+    }
+  };
+
+  const handleCompareLegacyVsCausal = async () => {
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+    setExportNotice(null);
+    setProgress({ phase: 'rendering', progress: 0.15, message: 'Comparing Legacy Jacobi vs Causal Topological v1...' });
+    await new Promise((r) => setTimeout(r, 10));
+    try {
+      const cmp = compareLegacyVsCausal(
+        {
+          nodes: nodes as any,
+          edges: edges as any,
+          macros: macros as any,
+          presetName: currentPresetName,
+        },
+        analysisConfig,
+      );
+      if (cmp.ok === false) {
+        setAnalysisError(cmp.reason);
+      } else {
+        setSemanticsComparison(cmp);
+        setResult(cmp.causalResult);
+        setActiveTab('compare');
+        setExportNotice(
+          `Legacy × Causal complete: onset Δ=${cmp.summary.onsetDeltaSamples} samples (${cmp.summary.onsetDeltaMs.toFixed(3)} ms), RMS match=${cmp.summary.levelMatchCausalGainDb >= 0 ? '+' : ''}${cmp.summary.levelMatchCausalGainDb.toFixed(2)} dB.`,
+        );
+      }
+    } catch (err: any) {
+      setAnalysisError(err?.message || 'Legacy vs Causal comparison failed.');
+    } finally {
+      setIsAnalyzing(false);
+      setProgress(null);
+    }
+  };
+
+  const handlePlayAudibleAB = async (slot: 'A' | 'B' = 'A') => {
+    if (!semanticsComparison) return;
+    try {
+      await audioEngine.startAudibleAB({
+        aL: semanticsComparison.legacyResult.render.channelL,
+        aR: semanticsComparison.legacyResult.render.channelR,
+        bL: semanticsComparison.causalResult.render.channelL,
+        bR: semanticsComparison.causalResult.render.channelR,
+        sampleRate: semanticsComparison.legacyResult.render.sampleRate,
+        labelA: 'Legacy Jacobi',
+        labelB: 'Causal Topological v1',
+        initialSlot: slot,
+        levelMatched: abPlayback.levelMatched,
+      });
+    } catch (err: any) {
+      setAnalysisError(err?.message || 'Audible A/B playback failed.');
     }
   };
 
@@ -244,6 +321,18 @@ export function AnalysisPanel() {
             <h2 className="font-bold text-slate-100 uppercase tracking-widest text-xs">
               Acoustic Validation Lab
             </h2>
+            {result && (
+              <span
+                data-testid="analysis-semantics-badge"
+                className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                  result.provenance.temporalSemantics === 'causal_topological_v1'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-slate-700/80 text-slate-300 border-slate-600'
+                }`}
+              >
+                {result.provenance.temporalSemantics === 'causal_topological_v1' ? 'CAUSAL v1' : 'LEGACY'}
+              </span>
+            )}
             {result && (
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${badgeTone(result.system.classification)}`}>
                 {result.system.classification}
@@ -391,16 +480,58 @@ export function AnalysisPanel() {
             </label>
           </div>
 
+          {/* M2.3.10: Explicit Analysis Execution Semantics (independent of live AudioWorklet engine) */}
+          <div className="flex items-center gap-2 text-[11px]">
+            <label className="flex items-center gap-1.5 flex-1">
+              <span className="text-slate-400 whitespace-nowrap">Analysis Engine</span>
+              <select
+                data-testid="analysis-semantics-select"
+                value={analysisConfig.temporalSemantics ?? 'legacy_jacobi_1sample'}
+                onChange={(e) =>
+                  setAnalysisConfig({ temporalSemantics: e.target.value as TemporalSemantics })
+                }
+                className="flex-1 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-slate-200 font-mono"
+              >
+                <option value="legacy_jacobi_1sample">Legacy Jacobi (1-sample hop)</option>
+                <option value="causal_topological_v1">Causal Topological v1</option>
+              </select>
+            </label>
+
+            {(analysisConfig.temporalSemantics ?? 'legacy_jacobi_1sample') === 'causal_topological_v1' && (
+              <label className="flex items-center gap-1.5 text-[10px] text-slate-300 font-mono cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-testid="analysis-conservative-causality"
+                  checked={Boolean(analysisConfig.conservativeCausality)}
+                  onChange={(e) => setAnalysisConfig({ conservativeCausality: e.target.checked })}
+                  className="accent-emerald-500"
+                />
+                <span>Conservative</span>
+              </label>
+            )}
+          </div>
+
           <div className="flex items-center gap-2">
             {!isAnalyzing ? (
-              <button
-                onClick={handleRun}
-                data-testid="run-acoustic-analysis"
-                className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center space-x-1.5"
-              >
-                <Play size={14} />
-                <span>Run Acoustic Analysis</span>
-              </button>
+              <>
+                <button
+                  onClick={handleRun}
+                  data-testid="run-acoustic-analysis"
+                  className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center space-x-1.5"
+                >
+                  <Play size={14} />
+                  <span>Run Analysis</span>
+                </button>
+                <button
+                  onClick={handleCompareLegacyVsCausal}
+                  data-testid="compare-legacy-vs-causal"
+                  className="px-2.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                  title="Run deterministic Legacy Jacobi vs Causal Topological v1 comparison and Audible A/B"
+                >
+                  <GitCompare size={14} />
+                  <span>Legacy × Causal</span>
+                </button>
+              </>
             ) : (
               <button
                 onClick={handleCancel}
@@ -865,6 +996,17 @@ export function AnalysisPanel() {
               <div className="bg-slate-950/60 border border-slate-800 rounded-lg p-3 space-y-1">
                 <div className="font-semibold text-slate-300">Provenance</div>
                 <div>Runtime: {result.provenance.runtimeVersion} ({result.provenance.temporalSemantics})</div>
+                {result.provenance.compilerVersion && (
+                  <div>
+                    Compiler/Executor: {result.provenance.compilerVersion} / {result.provenance.executorVersion ?? '—'} (IR v{result.provenance.irSchemaVersion ?? 2})
+                  </div>
+                )}
+                {result.provenance.compilationSignature && (
+                  <div>Compilation Sig: {result.provenance.compilationSignature.slice(0, 16)}</div>
+                )}
+                {result.provenance.scheduleSignature && (
+                  <div>Schedule Sig: {result.provenance.scheduleSignature.slice(0, 16)}</div>
+                )}
                 <div>Graph Signature: {result.provenance.graphSignature}</div>
                 <div>Render: {result.render.renderTimeMs.toFixed(1)} ms | Total: {result.provenance.computeTimeMs.toFixed(1)} ms</div>
                 <div>Capture: {result.render.durationSec.toFixed(2)}s @ {result.render.sampleRate} Hz ({result.render.totalSamples} samples)</div>
@@ -898,12 +1040,175 @@ export function AnalysisPanel() {
           {/* TAB: A/B COMPARE */}
           {activeTab === 'compare' && (
             <div className="space-y-4">
-              {snapshots.length < 2 ? (
+              {/* M2.3.13 & M2.3.14: Direct Legacy × Causal Comparison + Synchronized Audible A/B */}
+              {semanticsComparison && (
+                <div
+                  data-testid="legacy-vs-causal-section"
+                  className="bg-slate-950/70 border border-emerald-700/50 rounded-lg p-3 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                      Direct Legacy × Causal Comparison
+                    </div>
+                    <button
+                      onClick={() => {
+                        addSnapshot(semanticsComparison.legacySnapshot);
+                        addSnapshot(semanticsComparison.causalSnapshot);
+                        setExportNotice('Saved both Legacy and Causal reproducible v2 snapshots.');
+                      }}
+                      className="px-2 py-0.5 text-[10px] font-mono bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-200"
+                    >
+                      Save Both Snapshots
+                    </button>
+                  </div>
+
+                  {/* Synchronized Audible A/B Playback Bar */}
+                  <div
+                    data-testid="audible-ab-controls"
+                    className="bg-slate-900 border border-slate-700/80 rounded-md p-2.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                        <Volume2 size={13} className="text-emerald-400" />
+                        <span>Audible A/B Playback</span>
+                      </div>
+                      <label className="flex items-center gap-1.5 text-[10px] font-mono text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          data-testid="audible-ab-level-match"
+                          checked={abPlayback.levelMatched}
+                          onChange={(e) => audioEngine.setAudibleABLevelMatched(e.target.checked)}
+                          className="accent-emerald-500"
+                        />
+                        <span>
+                          {abPlayback.levelMatched
+                            ? `RMS Matched (${semanticsComparison.summary.levelMatchCausalGainDb >= 0 ? '+' : ''}${semanticsComparison.summary.levelMatchCausalGainDb.toFixed(2)} dB on B)`
+                            : 'Original Gain (0.00 dB)'}
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {!abPlayback.isPlaying ? (
+                        <button
+                          onClick={() => handlePlayAudibleAB('A')}
+                          data-testid="audible-ab-play"
+                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold rounded flex items-center gap-1"
+                        >
+                          <Play size={12} />
+                          <span>Play Synced A/B</span>
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => audioEngine.stopAudibleAB()}
+                          data-testid="audible-ab-stop"
+                          className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold rounded flex items-center gap-1"
+                        >
+                          <Square size={12} />
+                          <span>Stop</span>
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() =>
+                          abPlayback.isPlaying ? audioEngine.switchAudibleABSlot('A') : handlePlayAudibleAB('A')
+                        }
+                        data-testid="audible-ab-slot-a"
+                        className={`flex-1 py-1 text-[11px] font-mono rounded border transition-colors ${
+                          abPlayback.activeSlot === 'A'
+                            ? 'bg-amber-600/25 border-amber-500 text-amber-200 font-bold'
+                            : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        A: Legacy
+                      </button>
+                      <button
+                        onClick={() =>
+                          abPlayback.isPlaying ? audioEngine.switchAudibleABSlot('B') : handlePlayAudibleAB('B')
+                        }
+                        data-testid="audible-ab-slot-b"
+                        className={`flex-1 py-1 text-[11px] font-mono rounded border transition-colors ${
+                          abPlayback.activeSlot === 'B'
+                            ? 'bg-emerald-600/25 border-emerald-500 text-emerald-200 font-bold'
+                            : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        B: Causal v1
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Key Delta Strip */}
+                  <div className="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+                    <div className="bg-slate-900/80 border border-slate-800 rounded p-2">
+                      <div className="text-slate-500">Onset Δ (B − A)</div>
+                      <div className="text-emerald-300 font-bold">
+                        {semanticsComparison.summary.onsetDeltaSamples} smp ({semanticsComparison.summary.onsetDeltaMs.toFixed(3)} ms)
+                      </div>
+                    </div>
+                    <div className="bg-slate-900/80 border border-slate-800 rounded p-2">
+                      <div className="text-slate-500">Energy Δ</div>
+                      <div className="text-slate-200 font-bold">
+                        {semanticsComparison.summary.energyDeltaPct !== null
+                          ? `${semanticsComparison.summary.energyDeltaPct >= 0 ? '+' : ''}${semanticsComparison.summary.energyDeltaPct.toFixed(2)}%`
+                          : '—'}
+                      </div>
+                    </div>
+                    <div className="bg-slate-900/80 border border-slate-800 rounded p-2">
+                      <div className="text-slate-500">Max |B − A|</div>
+                      <div className="text-slate-200 font-bold">
+                        {semanticsComparison.summary.maxSampleAbsDiff.toFixed(4)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <EdcDecayCanvas
+                    timesSec={semanticsComparison.causalSnapshot.curves.edcTimesSec}
+                    edcDbL={semanticsComparison.causalSnapshot.curves.edcDbL}
+                    overlayTimesSec={semanticsComparison.legacySnapshot.curves.edcTimesSec}
+                    overlayEdcDb={semanticsComparison.legacySnapshot.curves.edcDbL}
+                  />
+
+                  <SpectrumCanvas
+                    freqHz={semanticsComparison.causalSnapshot.curves.plotFreqHz}
+                    magDbL={semanticsComparison.causalSnapshot.curves.plotMagDbL}
+                    overlayFreqHz={semanticsComparison.legacySnapshot.curves.plotFreqHz}
+                    overlayMagDb={semanticsComparison.legacySnapshot.curves.plotMagDbL}
+                  />
+
+                  <table className="w-full text-[10px] font-mono border-collapse">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-slate-800 text-left">
+                        <th className="py-1">Metric</th>
+                        <th>Legacy (A)</th>
+                        <th>Causal (B)</th>
+                        <th>Delta</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {semanticsComparison.abComparison.deltas.map((d) => (
+                        <tr key={d.label} className="border-b border-slate-800/40">
+                          <td className="py-1 text-slate-300">{d.label}</td>
+                          <td>{fmtNum(d.a, 2, d.unit ? ` ${d.unit}` : '')}</td>
+                          <td>{fmtNum(d.b, 2, d.unit ? ` ${d.unit}` : '')}</td>
+                          <td className={d.deltaAbs === null ? 'text-slate-500' : d.deltaAbs >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                            {d.deltaAbs === null
+                              ? '—'
+                              : `${d.deltaAbs >= 0 ? '+' : ''}${d.deltaAbs.toFixed(2)}${d.deltaPct !== null ? ` (${d.deltaPct >= 0 ? '+' : ''}${d.deltaPct.toFixed(1)}%)` : ''}`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {snapshots.length < 2 && !semanticsComparison ? (
                 <div className="py-8 text-center text-slate-400 space-y-2">
                   <GitCompare className="mx-auto text-slate-600" size={24} />
-                  <p>Save at least 2 snapshots (from Overview) to compare parameter or topology changes quantitatively.</p>
+                  <p>Save at least 2 snapshots (from Overview) or click "Legacy × Causal" above to compare engines quantitatively.</p>
                 </div>
-              ) : (
+              ) : snapshots.length >= 2 ? (
                 <>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="space-y-1 text-[11px]">
@@ -984,26 +1289,36 @@ export function AnalysisPanel() {
                     </div>
                   )}
                 </>
-              )}
+              ) : null}
 
               {snapshots.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-slate-800">
                   <div className="text-[10px] uppercase tracking-wider text-slate-400">Saved Snapshots</div>
                   {snapshots.map((s) => {
                     const reproducible = isReproducibleSnapshot(s);
+                    const isCausalSnap = s.provenance.temporalSemantics === 'causal_topological_v1';
                     return (
                       <div key={s.id} className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded px-2.5 py-1.5 text-[11px]">
                         <div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-semibold text-slate-200">{s.name}</span>
                             <span
                               className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
+                                isCausalSnap
+                                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                  : 'bg-slate-800 text-slate-300 border-slate-700'
+                              }`}
+                            >
+                              {isCausalSnap ? 'CAUSAL v1' : 'LEGACY'}
+                            </span>
+                            <span
+                              className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
                                 reproducible
-                                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                  ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
                                   : 'bg-slate-800 text-slate-400 border-slate-700'
                               }`}
                             >
-                              {reproducible ? 'v2 Reproducible' : 'Summary Only'}
+                              {reproducible ? (s.compiledIR ? 'v2 + IR' : 'v2 Reproducible') : 'Summary Only'}
                             </span>
                           </div>
                           <div className="text-[10px] text-slate-500 font-mono">

@@ -58,6 +58,8 @@ export interface RenderProgress {
 export interface OfflineRenderCallbacks {
   onProgress?: (p: RenderProgress) => void;
   signal?: AbortSignal;
+  /** Optional precompiled GraphIR v2 for exact `reexecute_original_ir` causal snapshot replay */
+  precompiledIR?: GraphIR;
 }
 
 export function applyLimiterModeToGraph(graph: DspGraph, mode: LimiterAnalysisMode): DspGraph {
@@ -660,8 +662,14 @@ export function renderNormalizedGraphOffline(
   const conservativeCausality = Boolean(config.conservativeCausality);
   const compiledIR =
     temporalSemantics === 'causal_topological_v1'
-      ? compileGraphForCausalOffline(graph, sr, config.memoryProfile, conservativeCausality)
+      ? callbacks.precompiledIR ?? compileGraphForCausalOffline(graph, sr, config.memoryProfile, conservativeCausality)
       : undefined;
+
+  if (compiledIR && compiledIR.sampleRate !== sr) {
+    throw new Error(
+      `Precompiled GraphIR sampleRate (${compiledIR.sampleRate} Hz) does not match requested analysis sampleRate (${sr} Hz).`,
+    );
+  }
 
   const executionMetadata: RenderExecutionMetadata = {
     seed: config.excitation.seed ?? 1337,
@@ -672,9 +680,9 @@ export function renderNormalizedGraphOffline(
     temporalSemantics,
     ...(compiledIR
       ? {
-          compilerVersion: GRAPH_COMPILER_VERSION,
+          compilerVersion: compiledIR.compilerVersion ?? GRAPH_COMPILER_VERSION,
           executorVersion: GRAPH_EXECUTOR_VERSION,
-          irSchemaVersion: GRAPH_IR_SCHEMA_VERSION,
+          irSchemaVersion: compiledIR.irSchemaVersion ?? GRAPH_IR_SCHEMA_VERSION,
           compilationSignature: compiledIR.signatures.compilationSignature,
           scheduleSignature: compiledIR.signatures.scheduleSignature ?? undefined,
           conservativeCausality,
@@ -826,6 +834,7 @@ export function renderNormalizedGraphOffline(
       telemetry: mergeTelemetrySnapshots([passSim.telemetry, passL.telemetry, passR.telemetry]),
       diagnostics,
       graph,
+      compiledIR,
       renderTimeMs: t1 - t0,
       executionMetadata,
     };
@@ -875,6 +884,7 @@ export function renderNormalizedGraphOffline(
       telemetry: res.telemetry,
       diagnostics,
       graph,
+      compiledIR,
       renderTimeMs: t1 - t0,
       executionMetadata,
     };
@@ -926,6 +936,7 @@ export function renderNormalizedGraphOffline(
     telemetry: res.telemetry,
     diagnostics,
     graph,
+    compiledIR,
     renderTimeMs: t1 - t0,
     executionMetadata,
   };

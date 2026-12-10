@@ -62,6 +62,9 @@ export function CompilerInspectorPanel() {
   const setCompilerOptions = useStore((s) => s.setCompilerOptions);
   const compileActiveGraph = useStore((s) => s.compileActiveGraph);
   const currentPresetName = useStore((s) => s.currentPresetName);
+  const runtimeEngine = useStore((s) => s.runtimeEngine);
+  const runtimeStatus = useStore((s) => s.runtimeStatus);
+  const setMigrationModalOpen = useStore((s) => s.setMigrationModalOpen);
 
   const [activeTab, setActiveTab] = useState<CompilerTab>('overview');
   const [opFilter, setOpFilter] = useState<'ALL' | IROperationKind>('ALL');
@@ -190,7 +193,7 @@ export function CompilerInspectorPanel() {
               Graph Compiler Inspector
             </h2>
             <p className="text-[11px] text-slate-400 font-mono truncate">
-              {currentPresetName || 'Active Patch'} · causal_topological_v1 · IR v2 (M2.2)
+              {currentPresetName || 'Active Patch'} · causal_topological_v1 · IR v2 (M2.3 Dual-Engine)
             </p>
           </div>
         </div>
@@ -204,20 +207,40 @@ export function CompilerInspectorPanel() {
         </button>
       </div>
 
-      {/* Explicit Runtime Boundary Notice */}
+      {/* M2.3.29 Dual-Engine Runtime Lifecycle Banner */}
       <div
-        data-testid="compiler-compile-only-notice"
-        className="px-4 py-2 bg-amber-950/35 border-b border-amber-800/40 flex items-start gap-2 text-xs text-amber-200/90"
+        data-testid="compiler-runtime-banner"
+        className={`px-4 py-2 border-b flex items-center justify-between gap-2 text-xs ${
+          runtimeStatus.runtimeState === 'REJECTED' || runtimeStatus.runtimeState === 'ERROR'
+            ? 'bg-rose-950/40 border-rose-800/50 text-rose-200'
+            : runtimeStatus.activeEngine === 'causal_topological_v1'
+              ? 'bg-emerald-950/35 border-emerald-800/40 text-emerald-200'
+              : 'bg-slate-950/60 border-slate-800 text-slate-300'
+        }`}
       >
-        <Info size={14} className="text-amber-400 shrink-0 mt-0.5" />
-        <span>
-          <strong className="font-semibold text-amber-200">
-            Causal executor qualified headless/offline (M2.2) — live audio remains legacy.
-          </strong>{' '}
-          Live AudioWorklet playback and default Analysis Panel UI remain on{' '}
-          <code className="font-mono text-[11px] text-amber-100">legacy_jacobi_1sample</code>{' '}
-          until Milestone M2.3.
-        </span>
+        <div className="flex items-start gap-2 min-w-0">
+          <Info size={14} className="shrink-0 mt-0.5 text-cyan-400" />
+          <div className="min-w-0">
+            <div className="font-mono text-[11px]">
+              Selected: <b>{runtimeEngine}</b> · Active Worklet: <b>{runtimeStatus.activeEngine}</b> · State:{' '}
+              <b>{runtimeStatus.runtimeState}</b> (rev {runtimeStatus.activePlanRevision})
+            </div>
+            {runtimeStatus.activeDiffersFromEditing && (
+              <div className="text-[11px] text-amber-300">
+                Active audio plan differs from edited graph — last valid plan preserved.
+                {runtimeStatus.lastRejectionReason ? ` (${runtimeStatus.lastRejectionReason})` : ''}
+              </div>
+            )}
+          </div>
+        </div>
+        {runtimeEngine === 'legacy_jacobi_1sample' && (
+          <button
+            onClick={() => setMigrationModalOpen(true)}
+            className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded text-[11px] font-semibold shrink-0 cursor-pointer"
+          >
+            Upgrade to Causal
+          </button>
+        )}
       </div>
 
       {/* Control Bar */}

@@ -15,11 +15,14 @@
  */
 
 import {
+  CausalityAssumption,
   classifyParameterUpdateImpact,
   GraphIR,
   GRAPH_EXECUTOR_VERSION,
+  ParameterUpdateAction,
 } from '../../compiler';
 import { DspNodeType } from '../../contract/types';
+import { PARAMETER_POLICIES } from '../../params/parameterPolicy';
 import { computeBiquadCoeffsInto, computeOnePoleHpfAlpha, computeOnePoleLpfAlpha } from '../../primitives/filters';
 import { readDelayCubicSafeRaw, readDelayLinearRaw } from '../../primitives/interpolation';
 import {
@@ -30,13 +33,19 @@ import {
 import { evaluateSafeMathAst } from '../../primitives/safeMathExpr';
 import {
   CausalExecutor,
+  EXECUTOR_STATE_LAYOUT_VERSION,
   ExecutorDiagnostics,
   ExecutorInternalEnergyReport,
   ExecutorMemoryStats,
   ExecutorNodeEnergyEntry,
   ExecutorNodeTelemetrySnapshot,
   ExecutorOptions,
+  ExecutorPerOutputTelemetry,
   ExecutorPrepareResult,
+  NodeStateTransferDecision,
+  NodeStateTransferDecisionKind,
+  ParameterUpdateOptions,
+  ParameterUpdatePolicyAction,
   ParameterUpdateResult,
   RuntimeBufferLimitEvent,
   RuntimeFaultEntry,
@@ -128,12 +137,14 @@ export class CandlesCausalExecutor implements CausalExecutor {
   private activeSmoothNodeCount = 0;
 
   prepare(ir: GraphIR, options: ExecutorOptions = {}): ExecutorPrepareResult {
+    // Transactional: prepare candidate plan completely BEFORE touching `this.plan`
     const res = prepareCausalPlan(ir, options);
     if (!res.ok || !res.plan) {
       return {
         ok: false,
         diagnostics: res.diagnostics,
         planSummary: null,
+        preflight: res.preflight,
       };
     }
 
@@ -177,6 +188,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
       ok: true,
       diagnostics: [],
       planSummary: res.plan.summary,
+      preflight: res.preflight,
     };
   }
 
@@ -219,6 +231,8 @@ export class CandlesCausalExecutor implements CausalExecutor {
       n.hasActiveSmoothing = 0;
       n.telPeak = 0;
       n.telSumSq = 0;
+      n.telSumSqL = 0;
+      n.telSumSqR = 0;
       n.telSampleCount = 0;
       n.telWindowAccum = 0;
       n.telWindowSamples = 0;
@@ -227,6 +241,9 @@ export class CandlesCausalExecutor implements CausalExecutor {
       n.telExcessiveAmplitudeCount = 0;
       n.telNonFiniteCount = 0;
       n.telRecoveryCount = 0;
+      if (n.outTelPeak) n.outTelPeak.fill(0);
+      if (n.outTelSumSqL) n.outTelSumSqL.fill(0);
+      if (n.outTelSumSqR) n.outTelSumSqR.fill(0);
       recomputeNodeCachedCoeffs(n, n.stateIdx >= 0 ? plan.states[n.stateIdx] : null, plan.sampleRate);
     }
     for (const af of this.audioFiles.values()) {
@@ -294,6 +311,16 @@ export class CandlesCausalExecutor implements CausalExecutor {
     }
   }
 
+  removeAudioFile(nodeId: string): void {
+    this.audioFiles.delete(nodeId);
+    if (this.plan) {
+      const idx = this.plan.nodeIndexById.get(nodeId);
+      if (idx !== undefined) {
+        this.missingAssetReported[idx] = 0;
+      }
+    }
+  }
+
   playAudioFile(nodeId: string, playing: boolean, resetPtr = false): void {
     const af = this.audioFiles.get(nodeId);
     if (!af) return;
@@ -328,19 +355,126 @@ export class CandlesCausalExecutor implements CausalExecutor {
     return ms >= 0 ? ms : null;
   }
 
+  private mapPolicyAction(action: ParameterUpdateAction): ParameterUpdatePolicyAction {
+    switch (action) {
+      case 'hot_update_only':
+        return 'HOT_UPDATE';
+      case 'buffer_resize_required':
+        return 'BUFFER_RESIZE_REQUIRED';
+      case 'recompile_required_causality_change':
+      case 'recompile_required_structural':
+        return 'RECOMPILE_REQUIRED';
+      default:
+        return 'REJECTED';
+    }
+  }
+
+  private validateScalarParameterBounds(
+    nodeType: DspNodeType,
+    paramName: string,
+    rawValue: number,
+    sampleRate: number,
+  ): { effectiveValue: number; clamped: boolean; clampedReason?: string } {
+    const rule = PARAMETER_POLICIES[nodeType]?.[paramName];
+    if (rule) {
+      const lo = typeof rule.safeMin === 'function' ? rule.safeMin(sampleRate) : rule.safeMin;
+      const hi = typeof rule.safeMax === 'function' ? rule.safeMax(sampleRate) : rule.safeMax;
+      if (rawValue < lo) {
+        return {
+          effectiveValue: lo,
+          clamped: true,
+          clampedReason: `Clamped "${nodeType}.${paramName}" from ${rawValue} to safeMin ${lo}.`,
+        };
+      }
+      if (rawValue > hi) {
+        return {
+          effectiveValue: hi,
+          clamped: true,
+          clampedReason: `Clamped "${nodeType}.${paramName}" from ${rawValue} to safeMax ${hi}.`,
+        };
+      }
+      return { effectiveValue: rawValue, clamped: false };
+    }
+
+    // Explicit bounds for primitives outside PARAMETER_POLICIES
+    let lo = -Infinity;
+    let hi = Infinity;
+    if (nodeType === 'multitap' && (paramName === 't1' || paramName === 't2' || paramName === 't3' || paramName === 't4')) {
+      lo = 0;
+      hi = 2000;
+    } else if (nodeType === 'multitap' && (paramName === 'g1' || paramName === 'g2' || paramName === 'g3' || paramName === 'g4')) {
+      lo = -4;
+      hi = 4;
+    } else if (nodeType === 'stereoWidth' && paramName === 'width') {
+      lo = 0;
+      hi = 4;
+    } else if (nodeType === 'panner' && paramName === 'pan') {
+      lo = -1;
+      hi = 1;
+    } else if (nodeType === 'tremolo' && paramName === 'stereoPhase') {
+      lo = -360;
+      hi = 360;
+    } else if (nodeType === 'audioOut' && paramName === 'limiter') {
+      lo = 0;
+      hi = 1;
+    }
+
+    if (rawValue < lo) {
+      return {
+        effectiveValue: lo,
+        clamped: true,
+        clampedReason: `Clamped "${nodeType}.${paramName}" from ${rawValue} to lower bound ${lo}.`,
+      };
+    }
+    if (rawValue > hi) {
+      return {
+        effectiveValue: hi,
+        clamped: true,
+        clampedReason: `Clamped "${nodeType}.${paramName}" from ${rawValue} to upper bound ${hi}.`,
+      };
+    }
+    return { effectiveValue: rawValue, clamped: false };
+  }
+
+  private violatesCausalityAssumption(
+    assumptions: CausalityAssumption[],
+    paramName: string,
+    candidateValue: number,
+  ): CausalityAssumption | null {
+    for (let i = 0; i < assumptions.length; i++) {
+      const a = assumptions[i];
+      if (a.paramName !== paramName) continue;
+      if (a.kind === 'zero_gain' && Math.abs(candidateValue) > 1e-12) {
+        return a;
+      }
+      if (a.kind === 'full_wet_mix' && Math.abs(candidateValue - 1.0) > 1e-12) {
+        return a;
+      }
+      if (a.kind === 'nonzero_tap_delay' && candidateValue <= 0) {
+        return a;
+      }
+    }
+    return null;
+  }
+
   updateParameter(
     nodeId: string,
     paramName: string,
     nextValue: number | string | number[][],
+    options: ParameterUpdateOptions = {},
   ): ParameterUpdateResult {
     const plan = this.plan;
     if (!plan) {
       return {
         ok: false,
         action: 'invalid_update',
+        policyAction: 'REJECTED',
         applied: false,
         smoothingActive: false,
         bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: null,
+        clamped: false,
         reason: 'Executor is not prepared with a valid Graph IR.',
       };
     }
@@ -350,9 +484,13 @@ export class CandlesCausalExecutor implements CausalExecutor {
       return {
         ok: false,
         action: 'invalid_update',
+        policyAction: 'REJECTED',
         applied: false,
         smoothingActive: false,
         bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: null,
+        clamped: false,
         reason: `Unknown nodeId "${nodeId}".`,
       };
     }
@@ -367,9 +505,13 @@ export class CandlesCausalExecutor implements CausalExecutor {
       return {
         ok: false,
         action: impact.action,
+        policyAction: this.mapPolicyAction(impact.action),
         applied: false,
         smoothingActive: false,
         bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: null,
+        clamped: false,
         reason: impact.reason,
       };
     }
@@ -380,9 +522,13 @@ export class CandlesCausalExecutor implements CausalExecutor {
       return {
         ok: false,
         action: impact.action,
+        policyAction: this.mapPolicyAction(impact.action),
         applied: false,
         smoothingActive: false,
         bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: null,
+        clamped: false,
         reason: impact.reason,
       };
     }
@@ -397,15 +543,37 @@ export class CandlesCausalExecutor implements CausalExecutor {
         return {
           ok: false,
           action: 'invalid_update',
+          policyAction: 'REJECTED',
           applied: false,
           smoothingActive: false,
           bufferResized: false,
+          nominalValue: nextValue,
+          effectiveValue: currentSmoothed ?? null,
+          clamped: false,
           reason: `Scalar parameter "${nodeId}.${paramName}" requires a finite numeric value.`,
         };
       }
     }
 
-    const impact = classifyParameterUpdateImpact(node.nodeType, paramName, prevTarget, nextValue, {
+    // M2.3.0-C: Validate against PARAMETER_POLICIES / sampleRate safety limits BEFORE classification or resize
+    let effectiveNumeric = paramMeta.valueKind === 'scalar' ? (nextValue as number) : 0;
+    let clamped = false;
+    let clampedReason: string | undefined;
+
+    if (paramMeta.valueKind === 'scalar') {
+      const bounds = this.validateScalarParameterBounds(
+        node.nodeType,
+        paramName,
+        nextValue as number,
+        plan.sampleRate,
+      );
+      effectiveNumeric = bounds.effectiveValue;
+      clamped = bounds.clamped;
+      clampedReason = bounds.clampedReason;
+    }
+
+    const valueForImpact = paramMeta.valueKind === 'scalar' ? effectiveNumeric : nextValue;
+    const impact = classifyParameterUpdateImpact(node.nodeType, paramName, prevTarget, valueForImpact, {
       conservativeCausality: plan.ir.conservativeCausality,
       currentSmoothedValue: currentSmoothed,
       nodeAssumptions: node.assumptions,
@@ -421,35 +589,155 @@ export class CandlesCausalExecutor implements CausalExecutor {
       return {
         ok: false,
         action: impact.action,
+        policyAction: this.mapPolicyAction(impact.action),
         applied: false,
         smoothingActive: false,
         bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: currentSmoothed ?? null,
+        clamped,
+        clampedReason,
         reason: impact.reason,
       };
     }
 
-    // Safe scalar hot-update (plus optional out-of-loop history-preserving buffer resize)
-    const numericNext = nextValue as number;
+    // Also double-check validated effectiveNumeric against compiled causality assumptions
+    const assumptionBreach = this.violatesCausalityAssumption(node.assumptions, paramName, effectiveNumeric);
+    if (assumptionBreach) {
+      return {
+        ok: false,
+        action: 'recompile_required_causality_change',
+        policyAction: 'RECOMPILE_REQUIRED',
+        applied: false,
+        smoothingActive: false,
+        bufferResized: false,
+        nominalValue: nextValue,
+        effectiveValue: currentSmoothed ?? null,
+        clamped,
+        clampedReason,
+        reason: `Update to "${nodeId}.${paramName}=${effectiveNumeric}" violates compiled causality assumption (${assumptionBreach.kind}: ${assumptionBreach.note}); recompilation required.`,
+      };
+    }
+
+    // Safe scalar hot-update with preflight-checked, real-time-safe buffer resize handling
     let bufferResized = false;
 
-    if (impact.action === 'buffer_resize_required' && bufRuntime) {
-      const neededSamples = Math.ceil(numericNext * 0.001 * plan.sampleRate) + DSP_POLICY.interpolatorGuardSamples + 16;
-      const targetCap = Math.max(neededSamples, Math.ceil(bufRuntime.capacitySamples * 1.25));
-      const oldBytes = bufRuntime.bufferL.byteLength + bufRuntime.bufferR.byteLength;
-      resizeCircularBufferPreserveHistory(bufRuntime, targetCap);
-      const newBytes = bufRuntime.bufferL.byteLength + bufRuntime.bufferR.byteLength;
-      plan.delayBufferBytes += newBytes - oldBytes;
-      plan.totalTypedArrayBytes += newBytes - oldBytes;
-      this.bufferResizeCount++;
-      bufferResized = true;
+    if (bufRuntime) {
+      const isDelaySizingParam =
+        paramName === 'delayMs' ||
+        paramName === 'windowMs' ||
+        paramName === 't1' ||
+        paramName === 't2' ||
+        paramName === 't3' ||
+        paramName === 't4';
+
+      if (isDelaySizingParam) {
+        const marginMs = bufRuntime.modulationMarginMs > 0 ? bufRuntime.modulationMarginMs : 0;
+        const neededSamples =
+          Math.ceil((effectiveNumeric + marginMs) * 0.001 * plan.sampleRate) +
+          DSP_POLICY.interpolatorGuardSamples +
+          16;
+
+        if (neededSamples > bufRuntime.capacitySamples) {
+          // Enforce single-buffer capacity limit, aggregate buffer sample limit, and memory budget BEFORE any resize
+          const maxSingle = plan.memoryLimits.maxBufferCapacitySamples;
+          if (neededSamples > maxSingle) {
+            return {
+              ok: false,
+              action: 'invalid_update',
+              policyAction: 'REJECTED',
+              applied: false,
+              smoothingActive: false,
+              bufferResized: false,
+              nominalValue: nextValue,
+              effectiveValue: currentSmoothed ?? null,
+              clamped,
+              clampedReason,
+              reason: `Requested delay buffer capacity (${neededSamples} samples) for "${nodeId}.${paramName}" exceeds maxBufferCapacitySamples (${maxSingle}).`,
+            };
+          }
+
+          const targetCap = Math.min(
+            maxSingle,
+            Math.max(neededSamples, Math.ceil(bufRuntime.capacitySamples * 1.25)),
+          );
+          const deltaSamples = targetCap - bufRuntime.capacitySamples;
+          const currentAggSamples = plan.buffers.reduce((acc, b) => acc + b.capacitySamples, 0);
+          if (currentAggSamples + deltaSamples > plan.memoryLimits.maxAggregateBufferSamples) {
+            return {
+              ok: false,
+              action: 'invalid_update',
+              policyAction: 'REJECTED',
+              applied: false,
+              smoothingActive: false,
+              bufferResized: false,
+              nominalValue: nextValue,
+              effectiveValue: currentSmoothed ?? null,
+              clamped,
+              clampedReason,
+              reason: `Resizing "${nodeId}" buffer would exceed maxAggregateBufferSamples (${plan.memoryLimits.maxAggregateBufferSamples}).`,
+            };
+          }
+
+          const deltaBytes = deltaSamples * 8; // stereo Float32
+          const budgetLimit =
+            typeof options.memoryBudgetBytes === 'number' &&
+            Number.isFinite(options.memoryBudgetBytes) &&
+            options.memoryBudgetBytes > 0
+              ? options.memoryBudgetBytes
+              : plan.memoryBudgetBytes;
+          // Peak during resize temporarily holds old + new buffer simultaneously
+          const peakResizeBytes = plan.totalTypedArrayBytes + targetCap * 8;
+          if (budgetLimit !== null && (plan.totalTypedArrayBytes + deltaBytes > budgetLimit || peakResizeBytes > budgetLimit)) {
+            return {
+              ok: false,
+              action: 'invalid_update',
+              policyAction: 'REJECTED',
+              applied: false,
+              smoothingActive: false,
+              bufferResized: false,
+              nominalValue: nextValue,
+              effectiveValue: currentSmoothed ?? null,
+              clamped,
+              clampedReason,
+              reason: `Resizing "${nodeId}" buffer (peak ${peakResizeBytes} B) would exceed memory budget (${budgetLimit} B).`,
+            };
+          }
+
+          // M2.3.0-C: In real-time AudioWorklet mode (`allowSynchronousResize === false`), NEVER allocate in hot path!
+          if (options.allowSynchronousResize === false) {
+            return {
+              ok: false,
+              action: 'buffer_resize_required',
+              policyAction: 'BUFFER_RESIZE_REQUIRED',
+              applied: false,
+              smoothingActive: false,
+              bufferResized: false,
+              nominalValue: nextValue,
+              effectiveValue: currentSmoothed ?? null,
+              clamped,
+              clampedReason,
+              reason: `Parameter "${nodeId}.${paramName}=${effectiveNumeric}" requires circular buffer expansion (${bufRuntime.capacitySamples} -> ${targetCap} samples); synchronous resize disabled in real-time audio loop.`,
+            };
+          }
+
+          const oldBytes = bufRuntime.bufferL.byteLength + bufRuntime.bufferR.byteLength;
+          resizeCircularBufferPreserveHistory(bufRuntime, targetCap);
+          const newBytes = bufRuntime.bufferL.byteLength + bufRuntime.bufferR.byteLength;
+          plan.delayBufferBytes += newBytes - oldBytes;
+          plan.totalTypedArrayBytes += newBytes - oldBytes;
+          this.bufferResizeCount++;
+          bufferResized = true;
+        }
+      }
     }
 
     this.paramUpdateCount++;
-    node.paramTargets[pLocalIdx] = numericNext;
+    node.paramTargets[pLocalIdx] = effectiveNumeric;
 
     let smoothingActive = false;
     if (plan.enableParamSmoothing && paramMeta.smoothingMs > 0) {
-      const diff = Math.abs(numericNext - node.paramCurr[pLocalIdx]);
+      const diff = Math.abs(effectiveNumeric - node.paramCurr[pLocalIdx]);
       if (diff > DSP_POLICY.smoothingConvergenceEps) {
         node.paramSmoothActive[pLocalIdx] = 1;
         if (node.hasActiveSmoothing === 0) {
@@ -458,11 +746,11 @@ export class CandlesCausalExecutor implements CausalExecutor {
         }
         smoothingActive = true;
       } else {
-        node.paramCurr[pLocalIdx] = numericNext;
+        node.paramCurr[pLocalIdx] = effectiveNumeric;
         node.paramSmoothActive[pLocalIdx] = 0;
       }
     } else {
-      node.paramCurr[pLocalIdx] = numericNext;
+      node.paramCurr[pLocalIdx] = effectiveNumeric;
       node.paramSmoothActive[pLocalIdx] = 0;
     }
 
@@ -473,104 +761,312 @@ export class CandlesCausalExecutor implements CausalExecutor {
 
     return {
       ok: true,
-      action: impact.action,
+      action: bufferResized ? 'buffer_resize_required' : impact.action,
+      policyAction: bufferResized ? 'BUFFER_RESIZE_REQUIRED' : 'HOT_UPDATE',
       applied: true,
       smoothingActive,
       bufferResized,
-      reason: impact.reason,
+      nominalValue: nextValue,
+      effectiveValue: effectiveNumeric,
+      clamped,
+      clampedReason,
+      reason: clampedReason ? `${impact.reason} (${clampedReason})` : impact.reason,
     };
   }
 
+  /**
+   * M2.3.0-A: Causality-safe, policy-enforced state transfer from a previous executor plan
+   * to this newly prepared candidate plan. Never mutates `previous`.
+   */
   transferCompatibleStateFrom(previous: CausalExecutor): StateTransferReport {
     const transferredNodeIds: string[] = [];
     const resizedBufferNodeIds: string[] = [];
     const resetNodeIds: string[] = [];
     const skippedIncompatible: Array<{ nodeId: string; reason: string }> = [];
+    const decisions: NodeStateTransferDecision[] = [];
 
     const curPlan = this.plan;
     const prevPlan = previous instanceof CandlesCausalExecutor ? previous.plan : null;
 
     if (!curPlan || !prevPlan) {
-      return { transferredNodeIds, resizedBufferNodeIds, resetNodeIds, skippedIncompatible };
+      return {
+        compatible: false,
+        globalResetReason: !curPlan
+          ? 'Target executor has no prepared plan.'
+          : 'Previous executor has no prepared plan.',
+        transferredNodeIds,
+        resizedBufferNodeIds,
+        resetNodeIds,
+        skippedIncompatible,
+        decisions,
+      };
     }
 
+    // 1. Global compatibility checks (sampleRate, semantics, layout version, precision policy)
+    let globalResetReason: string | undefined;
+    if (prevPlan.sampleRate !== curPlan.sampleRate) {
+      globalResetReason = `Sample rate changed (${prevPlan.sampleRate} Hz -> ${curPlan.sampleRate} Hz); full state reset required.`;
+    } else if (prevPlan.ir.temporalSemantics !== curPlan.ir.temporalSemantics) {
+      globalResetReason = `Temporal semantics changed (${prevPlan.ir.temporalSemantics} -> ${curPlan.ir.temporalSemantics}); full state reset required.`;
+    } else if (prevPlan.stateLayoutVersion !== curPlan.stateLayoutVersion) {
+      globalResetReason = `State layout version changed (v${prevPlan.stateLayoutVersion} -> v${curPlan.stateLayoutVersion}); full state reset required.`;
+    }
+
+    if (globalResetReason) {
+      for (let i = 0; i < curPlan.nodes.length; i++) {
+        const curNode = curPlan.nodes[i];
+        resetNodeIds.push(curNode.nodeId);
+        decisions.push({
+          nodeId: curNode.nodeId,
+          nodeType: curNode.nodeType,
+          decision: 'reset_required',
+          transferredParams: [],
+          resetParams: curNode.params.filter((p) => p.valueKind === 'scalar').map((p) => p.name),
+          bufferAction: curNode.bufferIdx >= 0 ? 'reset' : 'none',
+          stateAction: curNode.stateIdx >= 0 ? 'reset' : 'none',
+          reasons: [globalResetReason],
+        });
+      }
+      return {
+        compatible: false,
+        globalResetReason,
+        transferredNodeIds,
+        resizedBufferNodeIds,
+        resetNodeIds,
+        skippedIncompatible,
+        decisions,
+      };
+    }
+
+    const interpolationChanged = prevPlan.interpolationMode !== curPlan.interpolationMode;
+
+    // 2. Per-node compatibility & causality-safe state transfer
     for (let i = 0; i < curPlan.nodes.length; i++) {
       const curNode = curPlan.nodes[i];
       const prevIdx = prevPlan.nodeIndexById.get(curNode.nodeId);
       if (prevIdx === undefined) {
         resetNodeIds.push(curNode.nodeId);
+        decisions.push({
+          nodeId: curNode.nodeId,
+          nodeType: curNode.nodeType,
+          decision: 'reset_required',
+          transferredParams: [],
+          resetParams: curNode.params.filter((p) => p.valueKind === 'scalar').map((p) => p.name),
+          bufferAction: curNode.bufferIdx >= 0 ? 'reset' : 'none',
+          stateAction: curNode.stateIdx >= 0 ? 'reset' : 'none',
+          reasons: ['New node not present in previous plan; initialized cleanly.'],
+        });
         continue;
       }
 
       const prevNode = prevPlan.nodes[prevIdx];
       if (prevNode.nodeType !== curNode.nodeType) {
-        skippedIncompatible.push({
-          nodeId: curNode.nodeId,
-          reason: `Node type changed (${prevNode.nodeType} -> ${curNode.nodeType}).`,
-        });
+        const reason = `Node type changed (${prevNode.nodeType} -> ${curNode.nodeType}).`;
+        skippedIncompatible.push({ nodeId: curNode.nodeId, reason });
         resetNodeIds.push(curNode.nodeId);
+        decisions.push({
+          nodeId: curNode.nodeId,
+          nodeType: curNode.nodeType,
+          decision: 'incompatible',
+          transferredParams: [],
+          resetParams: curNode.params.filter((p) => p.valueKind === 'scalar').map((p) => p.name),
+          bufferAction: curNode.bufferIdx >= 0 ? 'reset' : 'none',
+          stateAction: curNode.stateIdx >= 0 ? 'reset' : 'none',
+          reasons: [reason],
+        });
         continue;
       }
 
-      // Transfer scalar states if both have matching state length
+      // Bypass state transition alters active signal path & causality -> reset cleanly
+      if (prevNode.bypassed !== curNode.bypassed) {
+        const reason = `Bypass state changed (${prevNode.bypassed} -> ${curNode.bypassed}); node state reset to avoid stale transients or causality drift.`;
+        resetNodeIds.push(curNode.nodeId);
+        decisions.push({
+          nodeId: curNode.nodeId,
+          nodeType: curNode.nodeType,
+          decision: 'reset_required',
+          transferredParams: [],
+          resetParams: curNode.params.filter((p) => p.valueKind === 'scalar').map((p) => p.name),
+          bufferAction: curNode.bufferIdx >= 0 ? 'reset' : 'none',
+          stateAction: curNode.stateIdx >= 0 ? 'reset' : 'none',
+          reasons: [reason],
+        });
+        continue;
+      }
+
+      const nodeReasons: string[] = [];
+      let stateAction: 'none' | 'copied' | 'reset' = 'none';
+      let bufferAction: 'none' | 'copied' | 'resized' | 'reset' = 'none';
+      const transferredParams: string[] = [];
+      const resetParams: string[] = [];
+
+      // Check structural filterType change (biquad / damping) which invalidates filter delay registers
+      let filterTypeChanged = false;
+      if (curNode.pFilterType >= 0 && prevNode.pFilterType >= 0) {
+        const curFt = Math.round(curNode.paramTargets[curNode.pFilterType]);
+        const prevFt = Math.round(prevNode.paramTargets[prevNode.pFilterType]);
+        if (curFt !== prevFt) {
+          filterTypeChanged = true;
+          nodeReasons.push(`Filter topology changed (${prevFt} -> ${curFt}); scalar filter memory reset.`);
+        }
+      }
+
+      // Transfer scalar states if lengths match and filter topology didn't change
       if (curNode.stateIdx >= 0 && prevNode.stateIdx >= 0) {
         const curSt = curPlan.states[curNode.stateIdx];
         const prevSt = prevPlan.states[prevNode.stateIdx];
-        if (curSt.f64.length === prevSt.f64.length && curSt.i32.length === prevSt.i32.length) {
+        if (
+          !filterTypeChanged &&
+          curSt.f64.length === prevSt.f64.length &&
+          curSt.i32.length === prevSt.i32.length &&
+          curSt.initialValuePolicy === prevSt.initialValuePolicy
+        ) {
           curSt.f64.set(prevSt.f64);
           curSt.i32.set(prevSt.i32);
           if (curSt.vizBuffer && prevSt.vizBuffer && curSt.vizBuffer.length === prevSt.vizBuffer.length) {
             curSt.vizBuffer.set(prevSt.vizBuffer);
           }
-        }
-      }
-
-      // Transfer circular delay buffers (with history-preserving resize if capacity changed)
-      if (curNode.bufferIdx >= 0 && prevNode.bufferIdx >= 0) {
-        const curBuf = curPlan.buffers[curNode.bufferIdx];
-        const prevBuf = prevPlan.buffers[prevNode.bufferIdx];
-        if (curBuf.capacitySamples === prevBuf.capacitySamples) {
-          curBuf.bufferL.set(prevBuf.bufferL);
-          curBuf.bufferR.set(prevBuf.bufferR);
-          curBuf.ptr = prevBuf.ptr;
+          stateAction = 'copied';
         } else {
-          const oldLen = prevBuf.capacitySamples;
-          const newLen = curBuf.capacitySamples;
-          const copyCount = Math.min(oldLen, newLen);
-          curBuf.bufferL.fill(0);
-          curBuf.bufferR.fill(0);
-          for (let age = 1; age <= copyCount; age++) {
-            let srcIdx = prevBuf.ptr - age;
-            if (srcIdx < 0) srcIdx += oldLen;
-            const dstIdx = newLen - age;
-            curBuf.bufferL[dstIdx] = prevBuf.bufferL[srcIdx];
-            curBuf.bufferR[dstIdx] = prevBuf.bufferR[srcIdx];
+          stateAction = 'reset';
+          if (!filterTypeChanged) {
+            nodeReasons.push('Scalar state layout or initialization policy mismatch; scalar state reset.');
           }
-          curBuf.ptr = 0;
-          resizedBufferNodeIds.push(curNode.nodeId);
         }
+      } else if (curNode.stateIdx >= 0) {
+        stateAction = 'reset';
       }
 
-      // Preserve smooth parameter trajectories for matching scalar params
+      // Transfer circular delay buffers (reset if interpolation mode changed; preserve history on resize)
+      if (curNode.bufferIdx >= 0 && prevNode.bufferIdx >= 0) {
+        if (interpolationChanged) {
+          bufferAction = 'reset';
+          nodeReasons.push(
+            `Delay interpolation mode changed (${prevPlan.interpolationMode} -> ${curPlan.interpolationMode}); delay buffer reset.`,
+          );
+        } else {
+          const curBuf = curPlan.buffers[curNode.bufferIdx];
+          const prevBuf = prevPlan.buffers[prevNode.bufferIdx];
+          if (curBuf.capacitySamples === prevBuf.capacitySamples) {
+            curBuf.bufferL.set(prevBuf.bufferL);
+            curBuf.bufferR.set(prevBuf.bufferR);
+            curBuf.ptr = prevBuf.ptr;
+            bufferAction = 'copied';
+          } else {
+            const oldLen = prevBuf.capacitySamples;
+            const newLen = curBuf.capacitySamples;
+            const copyCount = Math.min(oldLen, newLen);
+            curBuf.bufferL.fill(0);
+            curBuf.bufferR.fill(0);
+            for (let age = 1; age <= copyCount; age++) {
+              let srcIdx = prevBuf.ptr - age;
+              if (srcIdx < 0) srcIdx += oldLen;
+              const dstIdx = newLen - age;
+              curBuf.bufferL[dstIdx] = prevBuf.bufferL[srcIdx];
+              curBuf.bufferR[dstIdx] = prevBuf.bufferR[srcIdx];
+            }
+            curBuf.ptr = 0;
+            bufferAction = 'resized';
+            resizedBufferNodeIds.push(curNode.nodeId);
+            nodeReasons.push(`Delay buffer resized (${oldLen} -> ${newLen} samples) preserving recent history.`);
+          }
+        }
+      } else if (curNode.bufferIdx >= 0) {
+        bufferAction = 'reset';
+      }
+
+      // Causality-safe parameter smoothing trajectory transfer (M2.3.0-A core fix!):
+      // NEVER restore a previous smoothed `paramCurr` value if it violates ANY compiled
+      // causality assumption of the new plan (e.g., allpass gain 0.7 -> 0, pitchShift mix 0.5 -> 1,
+      // mixer gain 1 -> 0, multitap delay 0 -> >0) or if CV modulation wiring changed!
       let anySmooth = false;
       for (let p = 0; p < curNode.params.length; p++) {
         const pm = curNode.params[p];
         if (pm.valueKind !== 'scalar') continue;
         const prevP = prevNode.paramIndexByName[pm.name];
-        if (prevP === undefined) continue;
+        if (prevP === undefined) {
+          resetParams.push(pm.name);
+          continue;
+        }
+        const prevMeta = prevNode.params[prevP];
         const prevVal = prevNode.paramCurr[prevP];
+        const curTarget = curNode.paramTargets[p];
+
+        // Check 1: Does restoring prevVal violate any causality assumption of curNode?
+        const assumptionBreach = this.violatesCausalityAssumption(curNode.assumptions, pm.name, prevVal);
+        if (assumptionBreach) {
+          curNode.paramCurr[p] = curTarget;
+          curNode.paramSmoothActive[p] = 0;
+          resetParams.push(pm.name);
+          nodeReasons.push(
+            `Snapped "${pm.name}" directly to target (${curTarget}) instead of transferring previous value (${prevVal}) to preserve causality assumption (${assumptionBreach.kind}).`,
+          );
+          continue;
+        }
+
+        // Check 2: Did supportsStateSplit change while param is conditional?
+        if (prevNode.supportsStateSplit !== curNode.supportsStateSplit) {
+          const splitImpact = classifyParameterUpdateImpact(curNode.nodeType, pm.name, curTarget, prevVal, {
+            conservativeCausality: curPlan.ir.conservativeCausality,
+            nodeAssumptions: curNode.assumptions,
+          });
+          if (
+            splitImpact.action === 'recompile_required_causality_change' ||
+            splitImpact.action === 'recompile_required_structural'
+          ) {
+            curNode.paramCurr[p] = curTarget;
+            curNode.paramSmoothActive[p] = 0;
+            resetParams.push(pm.name);
+            nodeReasons.push(
+              `Snapped "${pm.name}" to target (${curTarget}) because state-split schedule mode changed (${prevNode.supportsStateSplit} -> ${curNode.supportsStateSplit}).`,
+            );
+            continue;
+          }
+        }
+
+        // Check 3: Did CV modulation wiring change on this parameter (or node in-2 CV modulation port)?
+        const prevHasIn2Cv = prevPlan.ir.routingDescriptors.some(
+          (r) => r.targetNodeId === prevNode.nodeId && r.targetPortId === 'in-2',
+        );
+        const curHasIn2Cv = curPlan.ir.routingDescriptors.some(
+          (r) => r.targetNodeId === curNode.nodeId && r.targetPortId === 'in-2',
+        );
+        const prevHasCv = prevMeta.cvSlot >= 0 || prevHasIn2Cv;
+        const curHasCv = pm.cvSlot >= 0 || curHasIn2Cv;
+        if (prevHasCv !== curHasCv) {
+          curNode.paramCurr[p] = curTarget;
+          curNode.paramSmoothActive[p] = 0;
+          resetParams.push(pm.name);
+          nodeReasons.push(`Snapped "${pm.name}" to target because CV connection changed.`);
+          continue;
+        }
+
+        // Check 4: Bound-check prevVal against current parameter policy
+        const boundedPrev = this.validateScalarParameterBounds(
+          curNode.nodeType,
+          pm.name,
+          prevVal,
+          curPlan.sampleRate,
+        ).effectiveValue;
+
         if (curPlan.enableParamSmoothing && pm.smoothingMs > 0) {
-          curNode.paramCurr[p] = prevVal;
-          const diff = Math.abs(curNode.paramTargets[p] - prevVal);
+          curNode.paramCurr[p] = boundedPrev;
+          const diff = Math.abs(curTarget - boundedPrev);
           if (diff > DSP_POLICY.smoothingConvergenceEps) {
             curNode.paramSmoothActive[p] = 1;
             anySmooth = true;
           } else {
-            curNode.paramCurr[p] = curNode.paramTargets[p];
+            curNode.paramCurr[p] = curTarget;
             curNode.paramSmoothActive[p] = 0;
           }
+          transferredParams.push(pm.name);
+        } else {
+          curNode.paramCurr[p] = curTarget;
+          curNode.paramSmoothActive[p] = 0;
+          transferredParams.push(pm.name);
         }
       }
+
       if (anySmooth && curNode.hasActiveSmoothing === 0) {
         curNode.hasActiveSmoothing = 1;
         this.activeSmoothNodeCount++;
@@ -581,10 +1077,35 @@ export class CandlesCausalExecutor implements CausalExecutor {
         curNode.stateIdx >= 0 ? curPlan.states[curNode.stateIdx] : null,
         curPlan.sampleRate,
       );
-      transferredNodeIds.push(curNode.nodeId);
+
+      let decision: NodeStateTransferDecisionKind = 'full_transfer';
+      if (stateAction === 'reset' && bufferAction === 'reset') {
+        decision = 'reset_required';
+      } else if (resetParams.length > 0 && (bufferAction === 'copied' || bufferAction === 'resized') && stateAction !== 'copied') {
+        decision = 'history_only';
+      } else if (resetParams.length > 0 || stateAction === 'reset' || bufferAction === 'reset' || bufferAction === 'resized') {
+        decision = 'partial_transfer';
+      }
+
+      if (decision === 'reset_required') {
+        resetNodeIds.push(curNode.nodeId);
+      } else {
+        transferredNodeIds.push(curNode.nodeId);
+      }
+
+      decisions.push({
+        nodeId: curNode.nodeId,
+        nodeType: curNode.nodeType,
+        decision,
+        transferredParams,
+        resetParams,
+        bufferAction,
+        stateAction,
+        reasons: nodeReasons,
+      });
     }
 
-    // Carry over external audio files for retained audioFile nodes
+    // Carry over external audio files (including playback cursor & playing state) for retained audioFile nodes
     if (previous instanceof CandlesCausalExecutor) {
       for (const [fid, asset] of previous.audioFiles.entries()) {
         if (curPlan.nodeIndexById.has(fid) && !this.audioFiles.has(fid)) {
@@ -593,7 +1114,14 @@ export class CandlesCausalExecutor implements CausalExecutor {
       }
     }
 
-    return { transferredNodeIds, resizedBufferNodeIds, resetNodeIds, skippedIncompatible };
+    return {
+      compatible: true,
+      transferredNodeIds,
+      resizedBufferNodeIds,
+      resetNodeIds,
+      skippedIncompatible,
+      decisions,
+    };
   }
 
   private recordFault(code: string, message: string, nodeId: string | null): void {
@@ -902,10 +1430,14 @@ export class CandlesCausalExecutor implements CausalExecutor {
         }
         if (telemetryEnabled) {
           const mag = Math.max(Math.abs(yL), Math.abs(yR));
-          const eSq = 0.5 * (yL * yL + yR * yR);
+          const eL = yL * yL;
+          const eR = yR * yR;
+          const eSq = 0.5 * (eL + eR);
           if (mag > node.telPeak) node.telPeak = mag;
           if (mag > 10.0) node.telExcessiveAmplitudeCount++;
           node.telSumSq += eSq;
+          node.telSumSqL += eL;
+          node.telSumSqR += eR;
           node.telSampleCount++;
           node.telWindowAccum += eSq;
           node.telWindowSamples++;
@@ -1131,20 +1663,26 @@ export class CandlesCausalExecutor implements CausalExecutor {
         sig[outOff + 1] = yR;
         if (diagMode) this.slotWrittenFlags[inst.outSlot] = 1;
 
-        if (telemetryEnabled && inst.isTelemetryAnchor) {
+        if (telemetryEnabled && inst.isTelemetryOutput) {
           const mag = Math.max(Math.abs(yL), Math.abs(yR));
-          const eSq = 0.5 * (yL * yL + yR * yR);
+          const eL = yL * yL;
+          const eR = yR * yR;
+          const eSq = 0.5 * (eL + eR);
           if (mag > node.telPeak) node.telPeak = mag;
           if (mag > 10.0) node.telExcessiveAmplitudeCount++;
           node.telSumSq += eSq;
-          node.telSampleCount++;
+          node.telSumSqL += eL;
+          node.telSumSqR += eR;
           node.telWindowAccum += eSq;
-          node.telWindowSamples++;
-          if (node.telWindowSamples >= teleWinSize) {
-            node.telPrevWindowEnergy = node.telLastWindowEnergy;
-            node.telLastWindowEnergy = node.telWindowAccum;
-            node.telWindowAccum = 0;
-            node.telWindowSamples = 0;
+          if (inst.isTelemetryAnchor) {
+            node.telSampleCount++;
+            node.telWindowSamples++;
+            if (node.telWindowSamples >= teleWinSize) {
+              node.telPrevWindowEnergy = node.telLastWindowEnergy;
+              node.telLastWindowEnergy = node.telWindowAccum;
+              node.telWindowAccum = 0;
+              node.telWindowSamples = 0;
+            }
           }
         }
         continue;
@@ -1924,20 +2462,36 @@ export class CandlesCausalExecutor implements CausalExecutor {
         if (diagMode) this.slotWrittenFlags[inst.outSlot] = 1;
       }
 
-      if (telemetryEnabled && inst.isTelemetryAnchor) {
+      if (telemetryEnabled && inst.isTelemetryOutput) {
         const mag = Math.max(Math.abs(yL), Math.abs(yR));
-        const eSq = 0.5 * (yL * yL + yR * yR);
+        const eL = yL * yL;
+        const eR = yR * yR;
+        const eSq = 0.5 * (eL + eR);
         if (mag > node.telPeak) node.telPeak = mag;
         if (mag > 10.0) node.telExcessiveAmplitudeCount++;
         node.telSumSq += eSq;
-        node.telSampleCount++;
+        node.telSumSqL += eL;
+        node.telSumSqR += eR;
         node.telWindowAccum += eSq;
-        node.telWindowSamples++;
-        if (node.telWindowSamples >= teleWinSize) {
-          node.telPrevWindowEnergy = node.telLastWindowEnergy;
-          node.telLastWindowEnergy = node.telWindowAccum;
-          node.telWindowAccum = 0;
-          node.telWindowSamples = 0;
+
+        // M2.3.0-D: Record complete per-output telemetry for multi-output FDN4 / FDN8 nodes
+        const row = inst.fdnRow;
+        if (row >= 0 && node.outTelPeak && node.outTelSumSqL && node.outTelSumSqR) {
+          if (mag > node.outTelPeak[row]) node.outTelPeak[row] = mag;
+          node.outTelSumSqL[row] += eL;
+          node.outTelSumSqR[row] += eR;
+        }
+
+        // Advance sample & window counters ONCE per sample (at anchor instruction only)
+        if (inst.isTelemetryAnchor) {
+          node.telSampleCount++;
+          node.telWindowSamples++;
+          if (node.telWindowSamples >= teleWinSize) {
+            node.telPrevWindowEnergy = node.telLastWindowEnergy;
+            node.telLastWindowEnergy = node.telWindowAccum;
+            node.telWindowAccum = 0;
+            node.telWindowSamples = 0;
+          }
         }
       }
     }
@@ -1985,12 +2539,15 @@ export class CandlesCausalExecutor implements CausalExecutor {
       const len = b.capacitySamples;
       const bL = b.bufferL;
       const bR = b.bufferR;
-      let energy = 0;
+      let energyL = 0;
+      let energyR = 0;
       for (let j = 0; j < len; j++) {
         const l = bL[j];
         const r = bR[j];
-        energy += l * l + r * r;
+        energyL += l * l;
+        energyR += r * r;
       }
+      const energy = energyL + energyR;
       totalBufferEnergy += energy;
       totalSamples += len * 2;
       if (energy > maxNodeEnergy) maxNodeEnergy = energy;
@@ -1998,6 +2555,8 @@ export class CandlesCausalExecutor implements CausalExecutor {
         nodeId: b.nodeId,
         nodeType: b.nodeType,
         energy,
+        energyL,
+        energyR,
         rms: len > 0 ? Math.sqrt(energy / (len * 2)) : 0,
         capacitySamples: len,
       });
@@ -2074,23 +2633,51 @@ export class CandlesCausalExecutor implements CausalExecutor {
         if (n.nodeType === 'audioFile' && !this.audioFiles.has(n.nodeId)) {
           missingAudioAssetNodeIds.push(n.nodeId);
         }
+        const denomSamples = n.telSampleCount * Math.max(1, n.outCount);
+        let perOutput: ExecutorPerOutputTelemetry[] | undefined;
+        if (n.outCount > 1 && n.outTelPeak && n.outTelSumSqL && n.outTelSumSqR) {
+          perOutput = [];
+          for (let r = 0; r < n.outCount; r++) {
+            const eL = n.outTelSumSqL[r];
+            const eR = n.outTelSumSqR[r];
+            const energy = 0.5 * (eL + eR);
+            perOutput.push({
+              outputPort: `out-${r + 1}`,
+              peak: n.outTelPeak[r],
+              energy,
+              energyL: eL,
+              energyR: eR,
+              rms: n.telSampleCount > 0 ? Math.sqrt(energy / n.telSampleCount) : 0,
+            });
+          }
+        }
+        const energyGrowthDetected =
+          n.telPrevWindowEnergy > 1e-12 &&
+          n.telLastWindowEnergy > n.telPrevWindowEnergy * 1.05;
+
         nodeTelemetry.push({
           nodeId: n.nodeId,
           nodeType: n.nodeType,
           peak: n.telPeak,
-          rms: n.telSampleCount > 0 ? Math.sqrt(n.telSumSq / n.telSampleCount) : 0,
+          rms: denomSamples > 0 ? Math.sqrt(n.telSumSq / denomSamples) : 0,
           sampleCount: n.telSampleCount,
+          outputCount: n.outCount,
+          channelEnergyL: n.telSumSqL,
+          channelEnergyR: n.telSumSqR,
           lastWindowEnergy: n.telLastWindowEnergy,
           prevWindowEnergy: n.telPrevWindowEnergy,
+          energyGrowthDetected,
           excessiveAmplitudeCount: n.telExcessiveAmplitudeCount,
           nonFiniteCount: n.telNonFiniteCount,
           recoveryCount: n.telRecoveryCount,
+          ...(perOutput ? { perOutput } : {}),
         });
       }
     }
 
     return {
       executorVersion: GRAPH_EXECUTOR_VERSION,
+      stateLayoutVersion: plan ? plan.stateLayoutVersion : EXECUTOR_STATE_LAYOUT_VERSION,
       compilerVersion: plan ? plan.ir.compilerVersion : null,
       irSchemaVersion: plan ? plan.ir.irSchemaVersion : null,
       temporalSemantics: plan ? plan.ir.temporalSemantics : 'causal_topological_v1',

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "realtime_plan_transitions",
+  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "strategiesVerified": [
+    "state_preserving_swap",
+    "linear_crossfade",
+    "fade_out_swap_fade_in"
+  ],
+  "crossfadeMaxSampleStep": 0,
+  "memoryConstrainedFallbackActualStrategy": "fade_out_swap_fade_in",
+  "status": "PASS"
+}

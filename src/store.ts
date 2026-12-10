@@ -14,7 +14,11 @@ import { MacroDef, flattenGraph } from './utils/macroUtils';
 import { AnalysisConfig, AnalysisSnapshot, DEFAULT_ANALYSIS_CONFIG } from './dsp/analysis/types';
 import type { CandlesProject } from './project/projectFormat';
 import { compileVisualGraph, CompileResult } from './dsp/compiler';
+import type { TemporalSemantics } from './dsp/compiler/contract/temporalSemantics';
+import type { DiagnosticLevel } from './dsp/executor/contract/executorTypes';
 import type { MemoryProfile } from './dsp/memory/bufferPolicy';
+import { audioEngine } from './audio/AudioEngine';
+import type { RuntimeStatusSnapshot } from './audio/protocol';
 import * as d3 from 'd3-force';
 
 export type { MacroDef };
@@ -57,7 +61,7 @@ type AppState = {
   setAnalysisOpen: (isOpen: boolean) => void;
   setCompilerOpen: (isOpen: boolean) => void;
 
-  // M2.1 Compile-only Graph Compiler Inspector state (never mutates graph or interrupts legacy audio)
+  // M2.1/M2.3 Graph Compiler Inspector & Dual-Engine Runtime state
   compilerSampleRate: number;
   compilerMemoryProfile: MemoryProfile;
   compilerResult: CompileResult | null;
@@ -66,6 +70,20 @@ type AppState = {
   algebraicCycleEdgeIds: string[];
   setCompilerOptions: (opts: { sampleRate?: number; memoryProfile?: MemoryProfile }) => void;
   compileActiveGraph: () => CompileResult;
+
+  // M2.3 Dual-engine AudioWorklet runtime controls
+  runtimeEngine: TemporalSemantics;
+  conservativeCausality: boolean;
+  diagnosticLevel: DiagnosticLevel;
+  runtimeStatus: RuntimeStatusSnapshot;
+  isPerfMonitorOpen: boolean;
+  isMigrationModalOpen: boolean;
+  setRuntimeEngine: (engine: TemporalSemantics) => void;
+  setConservativeCausality: (enabled: boolean) => void;
+  setDiagnosticLevel: (level: DiagnosticLevel) => void;
+  setRuntimeStatus: (status: RuntimeStatusSnapshot) => void;
+  setPerfMonitorOpen: (isOpen: boolean) => void;
+  setMigrationModalOpen: (isOpen: boolean) => void;
 
   autoArrange: () => void;
 
@@ -259,12 +277,23 @@ export const useStore = create<AppState>((set, get) => ({
     set((state) => ({
       analysisSnapshots: state.analysisSnapshots.filter((s) => s.id !== id),
     })),
-  loadProject: (project) =>
+  loadProject: (project) => {
+    // M2.3.15: Strictly honor project temporalSemantics — pre-M2.3 projects NEVER silently migrate to causal
+    const projSemantics: TemporalSemantics =
+      project.executionConfig?.temporalSemantics ??
+      project.metadata.temporalSemantics ??
+      'legacy_jacobi_1sample';
+    const projConservative = Boolean(project.executionConfig?.conservativeCausality);
+    audioEngine.setConservativeCausality(projConservative);
+    audioEngine.setExecutionEngine(projSemantics);
     set((state) => ({
       nodes: JSON.parse(JSON.stringify(project.graph.nodes)),
       edges: JSON.parse(JSON.stringify(project.graph.edges)),
       macros: { ...state.macros, ...JSON.parse(JSON.stringify(project.macros)) },
       currentPresetName: project.metadata.name,
+      runtimeEngine: projSemantics,
+      conservativeCausality: projConservative,
+      runtimeStatus: audioEngine.getRuntimeStatus(),
       analysisConfig: project.analysisSettings
         ? JSON.parse(JSON.stringify(project.analysisSettings))
         : state.analysisConfig,
@@ -276,7 +305,8 @@ export const useStore = create<AppState>((set, get) => ({
       past: [],
       future: [],
       compilerStale: true,
-    })),
+    }));
+  },
   addNode: (type, position) => {
     get().pushHistory();
     const nodeDef = NODE_TYPES[type as keyof typeof NODE_TYPES];
@@ -439,6 +469,27 @@ export const useStore = create<AppState>((set, get) => ({
     });
     return res;
   },
+  runtimeEngine: 'legacy_jacobi_1sample',
+  conservativeCausality: false,
+  diagnosticLevel: 'normal',
+  runtimeStatus: audioEngine.getRuntimeStatus(),
+  isPerfMonitorOpen: false,
+  isMigrationModalOpen: false,
+  setRuntimeEngine: (engine) => {
+    audioEngine.setExecutionEngine(engine);
+    set({ runtimeEngine: engine, runtimeStatus: audioEngine.getRuntimeStatus() });
+  },
+  setConservativeCausality: (enabled) => {
+    audioEngine.setConservativeCausality(enabled);
+    set({ conservativeCausality: enabled, runtimeStatus: audioEngine.getRuntimeStatus() });
+  },
+  setDiagnosticLevel: (level) => {
+    audioEngine.setDiagnosticLevel(level);
+    set({ diagnosticLevel: level, runtimeStatus: audioEngine.getRuntimeStatus() });
+  },
+  setRuntimeStatus: (status) => set({ runtimeStatus: status }),
+  setPerfMonitorOpen: (isOpen) => set({ isPerfMonitorOpen: isOpen }),
+  setMigrationModalOpen: (isOpen) => set({ isMigrationModalOpen: isOpen }),
   autoArrange: () => {
     get().pushSequenceHistory();
     const state = get();

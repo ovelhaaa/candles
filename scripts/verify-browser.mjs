@@ -1,23 +1,15 @@
 /**
- * M1.3.1 — Headless Chromium Production Build Qualification (M1.3.1-K)
+ * M2.3 — Headless Chromium Dual-Engine Production Qualification (M2.3.23–M2.3.27)
  *
- * Replaces the fragile unpinned global `@playwright/cli` with the versioned `playwright`
- * Node.js API (`import { chromium } from 'playwright'`) running against a built-in static
- * server hosting the actual minified Vite production build (`dist/`) at BOTH `/` and `/candles/`
- * (GitHub Pages base-path compatibility).
+ * Uses the versioned `playwright` Node.js API (`import { chromium } from 'playwright'`)
+ * running against a built-in static server hosting the actual minified Vite production
+ * build (`dist/`) at BOTH `/` and `/candles/` (GitHub Pages base-path compatibility).
  *
- * Verifies all M1.3.1 §14.3 browser scenarios:
- *   1. Root `/` public load: zero console/page errors, `window.__candlesRuntime === undefined`.
- *   2. Sub-path `/candles/` load: zero 404s, zero console/page errors, relative assets & worker resolve.
- *   3. Web Audio `AudioContext` + `AudioWorklet` initialization on minified production bundle.
- *   4. Preset switching (`Tape Echo`, `4x4 FDN Reverb`, `Shimmer Reverb`) with active audio output.
- *   5. Live parameter update (UPDATE_PARAMS fast path), structural edit, bypass toggle, undo, panic/restart.
- *   6. Web Worker Acoustic Analysis Lab: default LTI run, cancellation + stale-result rejection,
- *      `stereo-matrix` mode, nonlinear (`limiterMode = 'on'`) mode, multichannel spectrogram switching
- *      (`combinedEnergy`, `left`, `right`, `mid`, `side`), reproducible v2 snapshot save + isolated `Re-run`.
- *   7. Project JSON export, invalid import atomic rejection (active editor untouched), valid import reload.
- *   8. Macro creation/grouping and runtime verification with zero faults.
- *   9. Unavailable `localStorage` resilience (throws SecurityError -> app still loads cleanly).
+ * Writes:
+ *   - reports/m1_3_1_browser_verification.json
+ *   - reports/m2_3_browser_parity.json
+ *   - reports/m2_3_browser_benchmarks.json
+ *   - reports/screenshots/*.png
  */
 
 import http from 'node:http';
@@ -64,7 +56,6 @@ function startStaticServer(distDir) {
       const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
       let pathname = decodeURIComponent(reqUrl.pathname);
 
-      // Support both root `/` and GitHub Pages `/candles/` prefix
       if (pathname === '/candles') {
         res.writeHead(302, { Location: '/candles/' });
         res.end();
@@ -100,6 +91,24 @@ function startStaticServer(distDir) {
       resolve({ server, port: addr.port, missingAssets });
     });
   });
+}
+
+async function selectPreset(page, presetName) {
+  await page.locator('button[title="Presets"]').click();
+  await page.waitForTimeout(150);
+  const presetsTabBtn = page.locator('button:has-text("Presets")').last();
+  if (await presetsTabBtn.isVisible().catch(() => false)) {
+    await presetsTabBtn.click().catch(() => {});
+  }
+  await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
+  const presetBtn = page
+    .locator('button', { has: page.locator(`div.font-semibold:text-is("${presetName}")`) })
+    .first();
+  await presetBtn.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+    el.click();
+  });
+  await page.waitForTimeout(260);
 }
 
 async function main() {
@@ -153,7 +162,7 @@ async function main() {
     await publicCtx.close();
 
     // ------------------------------------------------------------------
-    // 2. GitHub Pages Sub-path `/candles/` check
+    // 2. GitHub Pages Sub-path `/candles/` check (Workers + Causal AudioWorklet)
     // ------------------------------------------------------------------
     const ghCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const ghPage = await ghCtx.newPage();
@@ -178,10 +187,33 @@ async function main() {
 
     await ghPage.goto(`${ghPagesUrl}?testBridge=1`, { waitUntil: 'networkidle' });
     await ghPage.waitForSelector('.react-flow', { timeout: 15000 });
-    // Verify Worker loads cleanly under `/candles/` base path too!
+
+    // Verify real Causal AudioWorklet + Compiler Worker under `/candles/`
+    await selectPreset(ghPage, '4x4 FDN Reverb');
+    await ghPage.locator('[data-testid="runtime-engine-select"]').selectOption('causal_topological_v1');
+    await ghPage.locator('button[aria-label="Play Test Impulse"]').click();
+    await ghPage.waitForFunction(() => {
+      const ae = window.__candlesRuntime?.audioEngine;
+      const st = ae?.getRuntimeStatus?.();
+      return Boolean(ae?.workletNode && st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+    }, { timeout: 15000 });
+    const ghPagesCausalWorkletOk = await ghPage.evaluate(async () => {
+      const { audioEngine } = window.__candlesRuntime;
+      await audioEngine.resumeContext();
+      let peak = 0;
+      const fn = (l, r) => { peak = Math.max(peak, l, r); };
+      audioEngine.peakListeners.push(fn);
+      audioEngine.playTestImpulse();
+      await new Promise((r) => setTimeout(r, 300));
+      const idx = audioEngine.peakListeners.indexOf(fn);
+      if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+      await audioEngine.suspendContext();
+      return peak > 0;
+    });
+
+    // Verify Analysis Worker under `/candles/`
     await ghPage.locator('button[title="Acoustic Analysis"]').click();
     await ghPage.waitForSelector('[data-testid="analysis-panel"]', { timeout: 10000 });
-    // Run quick 1s analysis under `/candles/`
     await ghPage.locator('[data-testid="analysis-panel"] select').nth(1).selectOption('1');
     await ghPage.locator('[data-testid="run-acoustic-analysis"]').click();
     await ghPage.waitForSelector('[data-testid="save-analysis-snapshot"]', { timeout: 30000 });
@@ -242,36 +274,26 @@ async function main() {
     await page.waitForFunction(() => Boolean(window.__candlesRuntime), { timeout: 15000 });
     await page.waitForSelector('.react-flow', { timeout: 15000 });
 
-    // 4a. Initialize Web Audio AudioContext + AudioWorklet
+    // 4a. Initialize Web Audio AudioContext + AudioWorklet (Legacy default)
     await page.locator('button[aria-label="Play Test Impulse"]').click();
     await page.waitForFunction(() => {
       const ae = window.__candlesRuntime?.audioEngine;
       return Boolean(ae && ae.ctx && ae.workletNode);
     }, { timeout: 15000 });
 
-    // 4b. Switch presets & verify active audio output
+    // 4b. Legacy presets audio check
     const presetChecks = {};
     for (const presetName of ['Tape Echo', '4x4 FDN Reverb', 'Shimmer Reverb']) {
-      await page.locator('button[title="Presets"]').click();
-      await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
-      const presetBtn = page.locator('button', { has: page.locator(`div.font-semibold:text-is("${presetName}")`) }).first();
-      await presetBtn.evaluate((el) => {
-        el.scrollIntoView({ block: 'center' });
-        el.click();
-      });
-      await page.waitForTimeout(200);
-
+      await selectPreset(page, presetName);
       const peakInfo = await page.evaluate(async () => {
         const { audioEngine, useStore } = window.__candlesRuntime;
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         await audioEngine.resumeContext();
         let observedPeak = 0;
-        const listener = (l, r) => {
-          observedPeak = Math.max(observedPeak, l, r);
-        };
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
         audioEngine.peakListeners.push(listener);
         audioEngine.playTestImpulse();
-        await sleep(280);
+        await sleep(300);
         const idx = audioEngine.peakListeners.indexOf(listener);
         if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
         const st = useStore.getState();
@@ -284,19 +306,9 @@ async function main() {
       presetChecks[presetName] = peakInfo;
     }
 
-    // Load 4x4 FDN Reverb as base patch for runtime + acoustic lab checks
-    await page.locator('button[title="Presets"]').click();
-    await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
-    await page
-      .locator('button', { has: page.locator('div.font-semibold:text-is("4x4 FDN Reverb")') })
-      .first()
-      .evaluate((el) => {
-        el.scrollIntoView({ block: 'center' });
-        el.click();
-      });
-    await page.waitForTimeout(200);
+    await selectPreset(page, '4x4 FDN Reverb');
 
-    // 4c. Runtime fast-path, structural edit, bypass, macro creation/usage, panic/restart
+    // 4c. Legacy runtime fast-path, structural edit, bypass, macro, panic/restart
     const runtimeChecks = await page.evaluate(async () => {
       const { audioEngine, useStore } = window.__candlesRuntime;
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -309,7 +321,6 @@ async function main() {
       const faultListener = (f) => out.runtimeFaults.push(f);
       audioEngine.faultListeners.push(faultListener);
 
-      // Parameter change fast path
       const paramCountBefore = audioEngine.syncStats.parametricUpdates;
       const structCountBefore = audioEngine.syncStats.structuralUpdates;
       const fdnNode = useStore.getState().nodes.find((n) => n.type === 'fdn4');
@@ -326,7 +337,6 @@ async function main() {
         audioEngine.syncStats.parametricUpdates > paramCountBefore &&
         audioEngine.syncStats.structuralUpdates === structCountBefore;
 
-      // Structural edit + bypass + undo
       const beforeCount = useStore.getState().nodes.length;
       useStore.getState().addNode('lpf', { x: 420, y: 420 });
       await sleep(80);
@@ -342,7 +352,6 @@ async function main() {
       out.structuralEditOk = afterAddNodes.length === beforeCount + 1;
       out.bypassToggleOk = bypassedOk;
 
-      // Macro creation & execution check (group fdn4 node -> sync -> undo)
       const fdnForMacro = useStore.getState().nodes.find((n) => n.type === 'fdn4');
       let macroOk = false;
       if (fdnForMacro) {
@@ -358,7 +367,6 @@ async function main() {
       }
       out.macroCreationOk = macroOk;
 
-      // Panic / reset / restart
       await audioEngine.suspendContext();
       audioEngine.panic();
       await sleep(60);
@@ -371,16 +379,164 @@ async function main() {
 
       const fIdx = audioEngine.faultListeners.indexOf(faultListener);
       if (fIdx >= 0) audioEngine.faultListeners.splice(fIdx, 1);
-      await audioEngine.suspendContext();
       return out;
     });
 
-    // 4d. Acoustic Analysis Panel — Worker run, Cancel + stale rejection, Stereo-Matrix, Nonlinear, Spectrogram modes, Reproducible Snapshot Re-run
+    // ------------------------------------------------------------------
+    // 4d. M2.3 Dual-Engine Causal AudioWorklet Qualification & Benchmarks
+    // ------------------------------------------------------------------
+    await page.locator('[data-testid="runtime-engine-select"]').selectOption('causal_topological_v1');
+    await page.waitForFunction(() => {
+      const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+      return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+    }, { timeout: 15000 });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-3-causal-active.png') });
+
+    const causalPresetChecks = {};
+    const browserBenchmarks = [];
+    for (const presetName of ['Tape Echo', '4x4 FDN Reverb', 'Shimmer Reverb', 'Giant Space (FDN-8)']) {
+      await selectPreset(page, presetName);
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const result = await page.evaluate(async () => {
+        const { audioEngine } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(350);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          observedPeak: Number(observedPeak.toFixed(6)),
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          compileTimeMs: status.lastCompileTimeMs,
+          prepareTimeMs: status.lastPrepareTimeMs,
+          perf: diag?.performance ?? status.performance ?? null,
+        };
+      });
+
+      causalPresetChecks[presetName] = {
+        observedPeak: result.observedPeak,
+        activeEngine: result.activeEngine,
+        runtimeState: result.runtimeState,
+        faultCount: result.perf?.faultCount ?? 0,
+      };
+      browserBenchmarks.push({
+        presetName,
+        engine: 'causal_topological_v1',
+        sampleRate: result.perf?.sampleRate ?? 48000,
+        quantumSize: result.perf?.quantumSize ?? 128,
+        quantumBudgetMs: result.perf?.quantumBudgetMs ?? null,
+        clockAvailable: result.perf?.clockAvailable ?? false,
+        avgQuantumDurationMs: result.perf?.avgQuantumDurationMs ?? null,
+        maxQuantumDurationMs: result.perf?.maxQuantumDurationMs ?? null,
+        quantumBudgetFraction: result.perf?.quantumBudgetFraction ?? null,
+        quantaProcessed: result.perf?.quantaProcessed ?? 0,
+        compileTimeMs: result.compileTimeMs,
+        prepareTimeMs: result.prepareTimeMs,
+        memoryBytes: result.perf?.memoryBytes ?? 0,
+        faultCount: result.perf?.faultCount ?? 0,
+      });
+    }
+
+    // Load 4x4 FDN Reverb in Causal mode & verify:
+    //   1. Hot parameter update in causal mode
+    //   2. Algebraic cycle rejection retains last valid active plan & continues producing audio!
+    await selectPreset(page, '4x4 FDN Reverb');
+    await page.waitForFunction(() => {
+      const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+      return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+    }, { timeout: 15000 });
+
+    const causalHotAndCycleCheck = await page.evaluate(async () => {
+      const { audioEngine, useStore } = window.__candlesRuntime;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      await audioEngine.resumeContext();
+
+      // Causal hot param update (change decay from default 0.8 to 0.73)
+      const paramBefore = audioEngine.syncStats.parametricUpdates;
+      const fdnNode = useStore.getState().nodes.find((n) => n.type === 'fdn4');
+      if (fdnNode) {
+        useStore.getState().updateNodeData(fdnNode.id, {
+          params: { ...fdnNode.data.params, decay: { ...fdnNode.data.params.decay, value: 0.73 } },
+        });
+        await sleep(120);
+      }
+      const causalHotParamOk = audioEngine.syncStats.parametricUpdates > paramBefore;
+      const revBeforeCycle = audioEngine.getRuntimeStatus().activePlanRevision;
+
+      // Induce algebraic cycle by bypassing d1 inside 4x4 FDN Reverb
+      const d1 = useStore.getState().nodes.find((n) => n.id === 'd1');
+      if (d1) useStore.getState().updateNodeData(d1.id, { bypassed: true });
+      await sleep(300);
+
+      const statusOnCycle = audioEngine.getRuntimeStatus();
+      // Verify retained last-valid causal plan STILL produces real audio when excited!
+      let retainedPeak = 0;
+      const listener = (l, r) => { retainedPeak = Math.max(retainedPeak, l, r); };
+      audioEngine.peakListeners.push(listener);
+      audioEngine.playTestImpulse();
+      await sleep(300);
+      const idx = audioEngine.peakListeners.indexOf(listener);
+      if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+
+      return {
+        causalHotParamOk,
+        revBeforeCycle,
+        activeEngineOnCycle: statusOnCycle.activeEngine,
+        runtimeStateOnCycle: statusOnCycle.runtimeState,
+        activePlanRevOnCycle: statusOnCycle.activePlanRevision,
+        activeDiffersFromEditing: statusOnCycle.activeDiffersFromEditing,
+        retainedPeak: Number(retainedPeak.toFixed(6)),
+      };
+    });
+
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-3-cycle-retained.png') });
+
+    // Restore d1 active & verify recovery to ACTIVE
+    await page.evaluate(async () => {
+      const { useStore } = window.__candlesRuntime;
+      const d1 = useStore.getState().nodes.find((n) => n.id === 'd1');
+      if (d1) useStore.getState().updateNodeData(d1.id, { bypassed: false });
+    });
+    await page.waitForFunction(() => {
+      const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+      return Boolean(st && st.runtimeState === 'ACTIVE' && !st.activeDiffersFromEditing);
+    }, { timeout: 15000 });
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+    });
+
+    // Open Performance Monitor & inspect real telemetry UI
+    await page.locator('[data-testid="topbar-perf-button"]').click();
+    await page.waitForSelector('[data-testid="performance-monitor"]', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    const perfMonitorText = (await page.locator('[data-testid="performance-monitor"]').textContent()) || '';
+    const perfMonitorOk = perfMonitorText.includes('Causal v1') && perfMonitorText.includes('Render-Quantum Budget');
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-3-perf-monitor.png') });
+    await page.locator('[data-testid="topbar-perf-button"]').click();
+    await page.waitForTimeout(150);
+
+    // ------------------------------------------------------------------
+    // 4e. Acoustic Analysis Panel — Legacy, Causal, Snapshots, Direct Legacy × Causal & Audible A/B
+    // ------------------------------------------------------------------
     await page.locator('button[title="Acoustic Analysis"]').click();
     await page.waitForSelector('[data-testid="analysis-panel"]', { timeout: 10000 });
     const panel = page.locator('[data-testid="analysis-panel"]');
 
-    // Cancellation + stale-result rejection check: start 30s run, cancel quickly, then run 3s
+    // Ensure Legacy engine first for M1.3.1 parity checks
+    // Select indices in AnalysisPanel: [0]=sampleRate, [1]=duration, [2]=channelMode, [3]=excitation, [4]=limiter, [5]=analysis-semantics-select
+    await panel.locator('[data-testid="analysis-semantics-select"]').selectOption('legacy_jacobi_1sample');
     await panel.locator('select').nth(1).selectOption('30');
     await panel.locator('[data-testid="run-acoustic-analysis"]').click();
     await page.waitForTimeout(80);
@@ -392,19 +548,30 @@ async function main() {
     }
     await page.waitForSelector('[data-testid="run-acoustic-analysis"]', { timeout: 10000 });
 
-    // Run 3s Dual-Mono LTI reference analysis
+    // Run 3s Dual-Mono Legacy LTI reference analysis
     await panel.locator('select').nth(1).selectOption('3');
     await panel.locator('[data-testid="run-acoustic-analysis"]').click();
     await panel.locator('[data-testid="save-analysis-snapshot"]').waitFor({ state: 'visible', timeout: 30000 });
     await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(screenshotDir, 'm1-3-1-overview.png') });
 
-    // Save Snapshot A (v2 Reproducible)
-    await panel.locator('input[placeholder*="Snapshot label"]').fill('FDN Baseline A');
+    // Save Snapshot A (Legacy v2 Reproducible)
+    await panel.locator('input[placeholder*="Snapshot label"]').fill('FDN Legacy Baseline A');
     await panel.locator('[data-testid="save-analysis-snapshot"]').click();
     await page.waitForTimeout(150);
 
-    // Frequency tab: check spectral coverage badge + switch all 5 spectrogram modes
+    // Run 1s Causal analysis & save Causal v2 Reproducible snapshot (with compiledIR)
+    await panel.locator('[data-testid="analysis-semantics-select"]').selectOption('causal_topological_v1');
+    await panel.locator('select').nth(1).selectOption('1');
+    await panel.locator('[data-testid="run-acoustic-analysis"]').click();
+    await panel.locator('[data-testid="analysis-semantics-badge"]:has-text("CAUSAL v1")').waitFor({ state: 'visible', timeout: 30000 });
+    await panel.locator('[data-testid="run-acoustic-analysis"]').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForTimeout(150);
+    await panel.locator('input[placeholder*="Snapshot label"]').fill('FDN Causal v2');
+    await panel.locator('[data-testid="save-analysis-snapshot"]').click();
+    await page.waitForTimeout(150);
+
+    // Frequency tab: spectral coverage badge + all 5 spectrogram modes
     await panel.locator('[data-testid="analysis-tab-frequency"]').click();
     await page.waitForTimeout(200);
     const coverageBadgeText = (await panel.locator('[data-testid="spectral-coverage-badge"]').textContent())?.trim() || '';
@@ -418,7 +585,6 @@ async function main() {
     await page.waitForTimeout(150);
     await page.screenshot({ path: path.join(screenshotDir, 'm1-3-1-frequency.png') });
 
-    // Visit remaining tabs to confirm zero render issues
     const visitedTabs = ['frequency'];
     for (const tabId of ['ir', 'decay', 'stereo', 'density', 'diagnostics']) {
       await panel.locator(`[data-testid="analysis-tab-${tabId}"]`).click();
@@ -427,6 +593,7 @@ async function main() {
     }
 
     // Stereo-matrix mode run (1s)
+    await panel.locator('[data-testid="analysis-semantics-select"]').selectOption('legacy_jacobi_1sample');
     await panel.locator('select').nth(1).selectOption('1');
     await panel.locator('select').nth(2).selectOption('stereo-matrix');
     await panel.locator('[data-testid="run-acoustic-analysis"]').click();
@@ -434,7 +601,7 @@ async function main() {
     await page.waitForSelector('text=2x2 Transfer Matrix Crosstalk', { timeout: 30000 });
     const stereoMatrixRendered = await panel.locator('text=2x2 Transfer Matrix Crosstalk').isVisible();
 
-    // Nonlinear mode (Output Limiter ON) run
+    // Nonlinear mode (Output Limiter ON)
     await panel.locator('select').nth(2).selectOption('dual-mono');
     await panel.locator('select').nth(4).selectOption('on');
     await panel.locator('[data-testid="run-acoustic-analysis"]').click();
@@ -442,66 +609,72 @@ async function main() {
     const nonlinearBadgeVisible = await panel.locator('text=NONLINEAR').first().isVisible();
     const validityBadgeVisible = await panel.locator('[data-testid="measurement-validity-badge"]').isVisible();
 
-    // Save Snapshot B (nonlinear) & check A/B Compare + isolated Re-run of Snapshot A
     await panel.locator('[data-testid="analysis-tab-overview"]').click();
     await panel.locator('input[placeholder*="Snapshot label"]').fill('FDN Limiter ON B');
     await panel.locator('[data-testid="save-analysis-snapshot"]').click();
     await page.waitForTimeout(150);
 
-    await panel.locator('[data-testid="analysis-tab-compare"]').click();
+    // Reset limiter to OFF and run Direct Legacy × Causal comparison + verify Audible A/B controls!
+    await panel.locator('select').nth(4).selectOption('off');
+    await panel.locator('[data-testid="compare-legacy-vs-causal"]').click();
+    await page.waitForSelector('[data-testid="legacy-vs-causal-section"]', { timeout: 30000 });
+    const legacyVsCausalCardVisible = await panel.locator('[data-testid="legacy-vs-causal-section"]').isVisible();
+    const audibleAbControlsVisible = await panel.locator('[data-testid="audible-ab-controls"]').isVisible();
     await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-3-legacy-vs-causal.png') });
+
     const exploratoryWarningVisible = await panel.locator('text=Exploratory Comparison Only').isVisible().catch(() => false);
     const snapshotSummary = await page.evaluate(() => {
       const snaps = window.__candlesRuntime.useStore.getState().analysisSnapshots;
       return {
         count: snaps.length,
         allV2Reproducible: snaps.every((s) => s.snapshotVersion === 2 && s.kind === 'reproducible' && Boolean(s.normalizedGraph)),
+        hasCausalSnapshotWithIR: snaps.some((s) => s.provenance.temporalSemantics === 'causal_topological_v1' && Boolean(s.compiledIR)),
         editorNodeIdsBeforeRerun: window.__candlesRuntime.useStore.getState().nodes.map((n) => n.id),
       };
     });
 
-    // Click Re-run on Snapshot A and verify active editor graph is untouched
     const rerunButtons = panel.locator('[data-testid^="rerun-snapshot-"]');
     const rerunBtnCount = await rerunButtons.count();
     let snapshotRerunOk = false;
     if (rerunBtnCount > 0) {
       await rerunButtons.last().click();
       await page.waitForTimeout(250);
-      const noticeText = (await panel.locator('text=Re-ran reproducible snapshot').first().textContent().catch(() => '')) || '';
+      const noticeText = (await panel.locator('text=Re-ran "').first().textContent().catch(() => '')) || '';
       const editorIdsAfter = await page.evaluate(() =>
         window.__candlesRuntime.useStore.getState().nodes.map((n) => n.id),
       );
       snapshotRerunOk =
-        noticeText.includes('sig match: exact') &&
+        noticeText.includes('sig: exact') &&
         JSON.stringify(editorIdsAfter) === JSON.stringify(snapshotSummary.editorNodeIdsBeforeRerun);
     }
     await page.screenshot({ path: path.join(screenshotDir, 'm1-3-1-compare.png') });
 
-    // Close analysis panel
     await page.locator('button[aria-label="Close analysis panel"]').click();
     await page.waitForTimeout(150);
 
-    // 4e. Project persistence: Save, Export JSON, Invalid Import atomic rejection, Valid Import reload
+    // ------------------------------------------------------------------
+    // 4f. Project Persistence, Pre-M2.3 Strict Legacy Load & Explicit Causal Migration Modal
+    // ------------------------------------------------------------------
     await page.locator('button[title="Presets"]').click();
     await page.waitForSelector('button:has-text("Projects")', { timeout: 5000 });
     await page.locator('button:has-text("Projects")').click();
     await page.waitForTimeout(150);
-    await page.locator('input[placeholder*="Project name"]').first().fill('M1.3.1 Qualified FDN Project');
+    await page.locator('input[placeholder*="Project name"]').first().fill('M2.3 Qualified FDN Project');
     await page.locator('button:has-text("Save")').first().click();
     await page.waitForTimeout(200);
-    const savedProjectVisible = await page.locator('text=M1.3.1 Qualified FDN Project').first().isVisible().catch(() => false);
+    const savedProjectVisible = await page.locator('text=M2.3 Qualified FDN Project').first().isVisible().catch(() => false);
     await page.screenshot({ path: path.join(screenshotDir, 'm1-3-1-projects.png') });
 
-    // Test invalid import rejection + valid import reload via actual file input on PresetsPanel
     const importChecks = await page.evaluate(async () => {
       const { useStore } = window.__candlesRuntime;
-      const beforePreset = useStore.getState().currentPresetName;
-      const beforeNodeIds = useStore.getState().nodes.map((n) => n.id);
-      return { beforePreset, beforeNodeCount: beforeNodeIds.length };
+      return {
+        beforePreset: useStore.getState().currentPresetName,
+        beforeNodeCount: useStore.getState().nodes.length,
+      };
     });
 
     const fileInput = page.locator('input[type="file"][accept*=".json"]').first();
-    // Feed invalid malicious JSON (bad config + unknown schema)
     await fileInput.setInputFiles({
       name: 'invalid_project.json',
       mimeType: 'application/json',
@@ -513,7 +686,7 @@ async function main() {
       return st.currentPresetName === before.beforePreset && st.nodes.length === before.beforeNodeCount;
     }, importChecks);
 
-    // Export a valid stored project from localStorage and re-import it cleanly
+    // Import pre-M2.3 legacy project (strip executionConfig & set legacy semantics) -> MUST load strictly as legacy!
     const validJsonText = await page.evaluate(() => {
       const raw = localStorage.getItem('candles_projects_v1');
       if (!raw) return null;
@@ -521,48 +694,50 @@ async function main() {
       return arr[0] ? JSON.stringify(arr[0], null, 2) : null;
     });
     let validImportReloadOk = false;
+    let preM23LoadedStrictlyAsLegacy = false;
     if (validJsonText) {
       const modified = JSON.parse(validJsonText);
-      modified.metadata.name = 'Imported Roundtrip Project';
+      modified.metadata.name = 'Imported Pre-M2.3 Legacy Project';
+      modified.metadata.temporalSemantics = 'legacy_jacobi_1sample';
+      delete modified.executionConfig;
       await fileInput.setInputFiles({
-        name: 'valid_project.json',
+        name: 'pre_m23_legacy.json',
         mimeType: 'application/json',
         buffer: Buffer.from(JSON.stringify(modified), 'utf8'),
       });
-      await page.waitForTimeout(250);
-      validImportReloadOk = await page.evaluate(
-        () => window.__candlesRuntime.useStore.getState().currentPresetName === 'Imported Roundtrip Project',
-      );
+      await page.waitForTimeout(300);
+      const stAfter = await page.evaluate(() => {
+        const st = window.__candlesRuntime.useStore.getState();
+        return { name: st.currentPresetName, engine: st.runtimeEngine };
+      });
+      validImportReloadOk = stAfter.name === 'Imported Pre-M2.3 Legacy Project';
+      preM23LoadedStrictlyAsLegacy = stAfter.engine === 'legacy_jacobi_1sample';
     }
 
-    // 4f. M2.1 Graph Compiler Inspector slide-over drawer verification
-    // Close presets modal if open by pressing Escape or clicking topbar compiler button
-    await page.keyboard.press('Escape').catch(() => {});
+    // Close presets drawer & test explicit Upgrade to Causal Migration Modal
+    await page.evaluate(() => window.__candlesRuntime.useStore.getState().setPresetsOpen(false));
     await page.waitForTimeout(150);
-    // Load 4x4 FDN Reverb cleanly via store so we have a rich valid graph for Compiler Inspector screenshot
-    await page.evaluate(() => {
-      const st = window.__candlesRuntime.useStore.getState();
-      st.setPresetsOpen(false);
-    });
-    await page.locator('button[title="Presets"]').click();
-    await page.waitForTimeout(150);
-    // PresetsPanel remembers viewMode='projects' from section 4e; switch back to Presets tab
-    const presetsTabBtn = page.locator('button:has-text("Presets")').last();
-    await presetsTabBtn.click().catch(() => {});
-    await page.waitForSelector('text=Built-in Presets', { timeout: 5000 });
-    await page
-      .locator('button', { has: page.locator('div.font-semibold:text-is("4x4 FDN Reverb")') })
-      .first()
-      .evaluate((el) => {
-        el.scrollIntoView({ block: 'center' });
-        el.click();
-      });
-    await page.waitForTimeout(250);
+    await page.locator('[data-testid="topbar-upgrade-causal-btn"]').click();
+    await page.waitForSelector('[data-testid="causal-migration-modal"]', { timeout: 5000 });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(screenshotDir, 'm2-3-migration-modal.png') });
+    await page.locator('[data-testid="migration-confirm-causal"]').click();
+    await page.waitForFunction(() => {
+      const st = window.__candlesRuntime?.useStore?.getState?.();
+      return Boolean(st && st.runtimeEngine === 'causal_topological_v1');
+    }, { timeout: 10000 });
+    const explicitMigrationModalOk = await page.evaluate(
+      () => window.__candlesRuntime.useStore.getState().runtimeEngine === 'causal_topological_v1',
+    );
 
+    // ------------------------------------------------------------------
+    // 4g. Compiler Inspector Drawer (M2.3 Runtime Banner + Cycle Highlight)
+    // ------------------------------------------------------------------
+    await selectPreset(page, '4x4 FDN Reverb');
     await page.locator('[data-testid="topbar-compiler-button"]').click();
     await page.waitForSelector('[data-testid="compiler-inspector-drawer"]', { timeout: 10000 });
-    const compileOnlyNoticeText = (await page.locator('[data-testid="compiler-compile-only-notice"]').textContent()) || '';
-    const compileOnlyNoticeVisible = compileOnlyNoticeText.includes('Compile-only — causal execution is not yet enabled');
+    const runtimeBannerText = (await page.locator('[data-testid="compiler-runtime-banner"]').textContent()) || '';
+    const runtimeBannerVisible = runtimeBannerText.includes('Selected:') && runtimeBannerText.includes('Active Worklet:');
 
     const compilerTabsVisited = [];
     for (const tab of ['overview', 'schedule', 'resources', 'diagnostics']) {
@@ -574,7 +749,6 @@ async function main() {
     await page.waitForTimeout(150);
     await page.screenshot({ path: path.join(screenshotDir, 'm2-1-compiler-inspector.png') });
 
-    // Trigger bypass-induced algebraic cycle on d1 inside 4x4 FDN Reverb -> Recompile -> verify Diagnostics + canvas highlight
     await page.evaluate(() => {
       const st = window.__candlesRuntime.useStore.getState();
       const d1 = st.nodes.find((n) => n.id === 'd1');
@@ -589,7 +763,6 @@ async function main() {
     const canvasCycleTagCount = await page.locator('[data-testid^="algebraic-cycle-node-tag-"]').count();
     await page.screenshot({ path: path.join(screenshotDir, 'm2-1-compiler-cycle.png') });
 
-    // Restore d1 active & close drawer
     await page.evaluate(() => {
       const st = window.__candlesRuntime.useStore.getState();
       const d1 = st.nodes.find((n) => n.id === 'd1');
@@ -599,14 +772,24 @@ async function main() {
     });
     await page.waitForTimeout(120);
     const compilerInspectorOk =
-      compileOnlyNoticeVisible &&
+      runtimeBannerVisible &&
       compilerTabsVisited.length === 4 &&
       cycleItemVisible &&
       canvasCycleTagCount > 0;
 
     await ctx.close();
 
-    const allPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
+    const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
+    const allCausalPresetsAudioActive = Object.values(causalPresetChecks).every(
+      (p) => p.observedPeak > 0 && p.activeEngine === 'causal_topological_v1' && p.faultCount === 0,
+    );
+    const cycleRetentionOk =
+      causalHotAndCycleCheck.causalHotParamOk &&
+      causalHotAndCycleCheck.activeEngineOnCycle === 'causal_topological_v1' &&
+      causalHotAndCycleCheck.activeDiffersFromEditing &&
+      causalHotAndCycleCheck.activePlanRevOnCycle === causalHotAndCycleCheck.revBeforeCycle &&
+      causalHotAndCycleCheck.retainedPeak > 0;
+
     const ok =
       publicBridgeHidden &&
       publicPageErrors.length === 0 &&
@@ -615,6 +798,7 @@ async function main() {
       ghConsoleErrors.length === 0 &&
       ghFailedRequests.length === 0 &&
       ghPagesWorkerOk &&
+      ghPagesCausalWorkletOk &&
       unavailableStorageResilient &&
       pageErrors.length === 0 &&
       consoleErrors.length === 0 &&
@@ -625,25 +809,32 @@ async function main() {
       runtimeChecks.macroCreationOk &&
       runtimeChecks.panicAndRestartOk &&
       runtimeChecks.runtimeFaults.length === 0 &&
-      allPresetsAudioActive &&
+      allLegacyPresetsAudioActive &&
+      allCausalPresetsAudioActive &&
+      cycleRetentionOk &&
+      perfMonitorOk &&
       coverageBadgeText.includes('FULL') &&
       stftModesTested.length === 5 &&
       visitedTabs.length === 6 &&
       stereoMatrixRendered &&
       nonlinearBadgeVisible &&
       validityBadgeVisible &&
-      exploratoryWarningVisible &&
-      snapshotSummary.count >= 2 &&
+      legacyVsCausalCardVisible &&
+      audibleAbControlsVisible &&
+      snapshotSummary.count >= 3 &&
       snapshotSummary.allV2Reproducible &&
+      snapshotSummary.hasCausalSnapshotWithIR &&
       snapshotRerunOk &&
       savedProjectVisible &&
       invalidImportRejectedAtomically &&
       validImportReloadOk &&
+      preM23LoadedStrictlyAsLegacy &&
+      explicitMigrationModalOk &&
       compilerInspectorOk;
 
     const report = {
       schemaVersion: 1,
-      milestone: 'M2.1',
+      milestone: 'M2.3',
       reportType: 'browser_verification',
       generatedAtIso: startedAt,
       elapsedMs: Date.now() - t0,
@@ -656,10 +847,23 @@ async function main() {
       overallStatus: ok ? 'PASS' : 'FAIL',
       compilerInspector: {
         status: compilerInspectorOk ? 'PASS' : 'FAIL',
-        compileOnlyNoticeVisible,
+        runtimeBannerVisible,
         compilerTabsVisited,
         cycleItemVisible,
         canvasCycleTagCount,
+      },
+      m23DualEngineQualification: {
+        ghPagesCausalWorkletOk,
+        causalPresetChecks,
+        allCausalPresetsAudioActive,
+        causalHotAndCycleCheck,
+        cycleRetentionOk,
+        perfMonitorOk,
+        legacyVsCausalCardVisible,
+        audibleAbControlsVisible,
+        hasCausalSnapshotWithIR: snapshotSummary.hasCausalSnapshotWithIR,
+        preM23LoadedStrictlyAsLegacy,
+        explicitMigrationModalOk,
       },
       checks: {
         publicRoot: {
@@ -671,6 +875,7 @@ async function main() {
         githubPagesSubpath: {
           url: ghPagesUrl,
           workerAnalysisOk: ghPagesWorkerOk,
+          causalWorkletOk: ghPagesCausalWorkletOk,
           failedRequests: ghFailedRequests,
           pageErrors: ghPageErrors,
           consoleErrors: ghConsoleErrors,
@@ -681,7 +886,7 @@ async function main() {
         },
         audioAndEditor: {
           presetChecks,
-          allPresetsAudioActive,
+          allPresetsAudioActive: allLegacyPresetsAudioActive,
           runtimeChecks,
         },
         acousticAnalysisLab: {
@@ -693,6 +898,8 @@ async function main() {
           nonlinearBadgeVisible,
           validityBadgeVisible,
           exploratoryWarningVisible,
+          legacyVsCausalCardVisible,
+          audibleAbControlsVisible,
           snapshotSummary,
           snapshotRerunOk,
         },
@@ -700,6 +907,8 @@ async function main() {
           savedProjectVisible,
           invalidImportRejectedAtomically,
           validImportReloadOk,
+          preM23LoadedStrictlyAsLegacy,
+          explicitMigrationModalOk,
         },
         mainSessionErrors: {
           pageErrors,
@@ -708,6 +917,11 @@ async function main() {
         },
       },
       screenshots: [
+        'reports/screenshots/m2-3-causal-active.png',
+        'reports/screenshots/m2-3-cycle-retained.png',
+        'reports/screenshots/m2-3-perf-monitor.png',
+        'reports/screenshots/m2-3-legacy-vs-causal.png',
+        'reports/screenshots/m2-3-migration-modal.png',
         'reports/screenshots/m1-3-1-overview.png',
         'reports/screenshots/m1-3-1-frequency.png',
         'reports/screenshots/m1-3-1-compare.png',
@@ -717,15 +931,34 @@ async function main() {
       ],
     };
 
-    const reportPath = path.resolve(cwd, 'reports/m1_3_1_browser_verification.json');
-    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify(report, null, 2));
+    const benchReport = {
+      schemaVersion: 1,
+      milestone: 'M2.3',
+      reportType: 'browser_benchmarks',
+      generatedAtIso: startedAt,
+      status: allCausalPresetsAudioActive && browserBenchmarks.length === 4 ? 'PASS' : 'FAIL',
+      environment: {
+        driver: 'playwright_chromium_headless',
+        executableSource: execInfo.source,
+        clockAvailableInWorklet: browserBenchmarks.some((b) => b.clockAvailable),
+        honestyNote:
+          browserBenchmarks.some((b) => b.clockAvailable)
+            ? 'performance.now() was available inside AudioWorkletGlobalScope; quantum timings reflect real browser AudioWorklet execution in headless Chromium (not hardware/MCU timing).'
+            : 'performance.now() was NOT available inside AudioWorkletGlobalScope in this Chromium build; quantum durations are honestly reported as null (never fabricated).',
+      },
+      presets: browserBenchmarks,
+    };
+
+    fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m23DualEngineQualification: report.m23DualEngineQualification, benchSummary: benchReport }, null, 2));
 
     if (!ok) {
-      console.error('M1.3.1 browser verification FAILED.');
+      console.error('M2.3 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M1.3.1 browser verification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 dual-engine browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

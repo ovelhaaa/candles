@@ -1,46 +1,62 @@
 # Candles
 
-**Candles** is a graphical ambient DSP (Digital Signal Processing) algorithm design tool. It allows users to visually design and chain audio signal processing algorithms in a node-based canvas, and export the resulting effects as C++ core code.
+**Candles** is a specialized visual DSP (Digital Signal Processing) design, compilation, and acoustic analysis laboratory focused on algorithmic reverberation and time-domain audio networks.
 
-## Features
+## Key Capabilities (Milestone M2.3)
 
-- **Visual Node Architecture**: Create and chain DSP elements dynamically in an intuitive graph-based canvas, with support for grouping nodes into reusable Macros.
-- **Extensive Node Library**:
-  - **I/O**: Audio In/Out, Audio File Loop, Macro Knobs.
-  - **Delays & Reverb**: Delay Line, Schroeder All-pass, Feedback Comb, Multi-Tap Delay, Modulated Delay (Chorus/Flanger).
-  - **Filters & EQ**: Low-Pass (LPF), High-Pass (HPF), Biquad Parametric EQ, Loop Damping Filter.
-  - **Matrix Mixers**: 4x4 and 8x8 Pure Matrix Mixers for building Feedback Delay Networks (FDNs).
-  - **Modulation & Dynamics**: LFO, Envelope Follower, Clamper/Saturator, Tremolo, Phaser, Auto-Panner.
-  - **Utility**: Math Expressions, 4-Channel Mixer, Stereo Spreader, Pitch Shifter.
-  - **Analysis**: Oscilloscope, Spectrum Analyzer, Latency Analyzer.
-- **C++ Export**: Seamlessly export your designed DSP effect as a skeleton C++ `AudioProcessor` class for integration into standard audio plugin frameworks.
+- **Dual-Engine AudioWorklet Runtime (`legacy_jacobi_1sample` & `causal_topological_v1`)**:
+  - **Legacy Jacobi (`legacy_jacobi_1sample`)**: Preserves the frozen `ReverbDspKernel` bit-exact (`9/9` factory presets verified against `reports/baselines/m1_3_1/`).
+  - **Causal Topological v1 (`causal_topological_v1`)**: Runs compiled Graph IR Schema v2 plans through the authoritative `CandlesCausalExecutor` inside a bundled ES AudioWorklet, eliminating implicit 1-sample-per-edge latency while preserving primitive intrinsic delays.
+  - **Dedicated Compiler Web Worker & Atomic Quantum-Boundary Swaps**: Compiles off-thread, validates memory preflight before allocation, swaps plans atomically on 128-sample boundaries (`state_preserving_swap`, `linear_crossfade`, or memory-safe `fade_out_swap_fade_in`), and retains the last valid active audio plan on algebraic cycles or compilation errors.
+- **Acoustic Validation Lab & Synchronized Audible A/B**:
+  - Independent engine selector (`Legacy Jacobi` / `Causal Topological v1`) and `conservativeCausality` toggle.
+  - Schroeder EDT/T20/T30, octave-band RT60, 2×2 stereo transfer matrix, Normalized Echo Density (NED), mixing time, FFT/STFT spectrogram.
+  - **Direct Legacy × Causal Comparison** with synchronized **Audible A/B Playback** (Original Gain vs explicitly labeled RMS Level-Matched mode).
+  - **Causal Reproducible Snapshots (v2)** embedding `compiledIR`, supporting both `reexecute_original_ir` and `recompile_historical_graph`.
+- **Explicit Versioned Project Semantics & Migration**:
+  - Pre-M2.3 projects strictly load as `legacy_jacobi_1sample` (never silently migrated).
+  - Explicit **Upgrade to Causal Execution** workflow inspects algebraic cycles without auto-modifying the graph, previews Legacy × Causal differences, and preserves the original project.
+- **Compiler Inspector & Performance Monitor**:
+  - Real-time visibility into selected vs active Worklet engine, lifecycle state (`ACTIVE`, `COMPILING`, `PREPARING`, `READY`, `TRANSITIONING`, `REJECTED`), active vs editing graph revisions (`ACTIVE≠EDIT`), render-quantum timing budget (with honest `clockAvailable` disclosure), and typed-array memory usage.
 
-## Tech Stack
+## Commands
 
-- **Frontend Framework**: React (via Vite)
-- **Node Graph Engine**: `@xyflow/react` (React Flow)
-- **State Management**: Zustand
-- **Styling**: Tailwind CSS
+```bash
+# Development & Production Build
+npm install
+npm run dev
+npm run build
+npm run lint
 
-## Architecture
+# Test Suites
+npm test                              # Core, DSP, Analysis & Persistence
+npm run test:compiler                 # Graph IR & Causality Compiler
+npm run test:executor                 # Causal Execution Engine (8 sub-suites)
+npm run test:integration              # M2.3 Foundation Fixes, Protocol, Parity & Migration
+npm run test:baseline                 # Legacy & Temporal Reference Fixtures
 
-**Candles** is built as a highly interactive, state-driven single-page application.
-- **Frontend Canvas**: Utilizes React Flow to render DSP nodes and their signal routing connections.
-- **Node Architecture**: Each node represents a specific DSP unit. Node configurations, inputs, outputs, and parameters are defined in a centralized dictionary (`src/config/nodeTypes.ts`) and managed globally through Zustand.
-- **C++ Generator**: The state of the visual node graph can be parsed and translated into C++ code (`src/utils/cppGenerator.ts`). The generator iterates through the active nodes to declare required DSP buffers (such as delays) and generates a `processBlock` function representing the audio signal flow, which can be exported for direct usage in a C++ audio project.
+# Frozen Baselines (Read-Only Verification)
+npm run baseline:verify               # Legacy m1_3_1 (9/9 bit-exact)
+npm run baseline:verify:causal        # Causal m2_3_causal (9/9 bit-exact)
 
-## Usage
+# Qualification & Browser Verification
+npm run investigate:m2-3              # Shimmer, FDN-4 Density & 15s/30s/60s Stability
+npm run report:m2-3                   # Generate M2.3 qualification JSON reports
+npm run test:browser:causal           # Headless Chromium qualification (/ and /candles/)
+```
 
-### Run Locally
+## Documentation
 
-**Prerequisites:** [Node.js](https://nodejs.org/)
-
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Start the development server:
-   ```bash
-   npm run dev
-   ```
-3. Open the provided local URL in your browser to access the design tool.
+Full technical reports and architecture guides for M2.3 are located under `docs/`:
+- `docs/M2_3_FOUNDATION_FIXES.md`
+- `docs/DUAL_ENGINE_RUNTIME_ARCHITECTURE.md`
+- `docs/AUDIOWORKLET_INTEGRATION.md`
+- `docs/RUNTIME_MESSAGE_PROTOCOL.md`
+- `docs/REALTIME_PLAN_TRANSITIONS.md`
+- `docs/PROJECT_SEMANTICS_MIGRATION.md`
+- `docs/CAUSAL_SNAPSHOT_REPRODUCIBILITY.md`
+- `docs/M2_3_BROWSER_QUALIFICATION.md`
+- `docs/M2_3_ACOUSTIC_INVESTIGATIONS.md`
+- `docs/M2_3_CAUSAL_BASELINE.md`
+- `docs/M2_3_RESULTS.md`
+- `docs/M3_ADVANCED_REVERB_PRIMITIVES_PLAN.md`

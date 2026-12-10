@@ -49,7 +49,18 @@
     "test:executor:stability:extended": "tsx --test tests/executor/stabilityExtended.test.ts",
     "test:executor:presets": "tsx --test tests/executor/presets.test.ts",
     "test:analysis:extended": "tsx --test tests/analysis/analysisExtended.test.ts",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "test:integration:state": "tsx --test tests/integration/stateTransfer.test.ts",
+    "test:integration:memory": "tsx --test tests/integration/memoryPreflight.test.ts",
+    "test:integration:params": "tsx --test tests/integration/parametersAndTelemetry.test.ts",
+    "test:integration:worklet": "tsx --test tests/integration/workletProtocolAndSwap.test.ts",
+    "test:integration:parity": "tsx --test tests/integration/parityLegacyCausal.test.ts",
+    "test:integration:snapshots": "tsx --test tests/integration/snapshotsAndMigration.test.ts",
+    "baseline:generate:causal": "tsx scripts/baseline-causal.ts --generate",
+    "baseline:verify:causal": "tsx scripts/baseline-causal.ts --verify",
+    "investigate:m2-3": "tsx scripts/investigate-m2-3-acoustics.ts",
     "test:browser": "node scripts/verify-browser.mjs",
+    "test:browser:causal": "node scripts/verify-browser.mjs",
     "benchmark:m1-2": "tsx scripts/benchmark-m1-2.ts",
     "benchmark:compiler": "tsx scripts/benchmark-compiler.ts",
     "benchmark:executor": "tsx scripts/benchmark-executor.ts",
@@ -58,7 +69,8 @@
     "report:m1-3": "tsx scripts/generate-m1-3-reports.ts",
     "report:m1-3-1": "tsx scripts/generate-m1-3-1-reports.ts",
     "report:m2-1": "tsx scripts/generate-m2-1-reports.ts",
-    "report:m2-2": "tsx scripts/generate-m2-2-reports.ts"
+    "report:m2-2": "tsx scripts/generate-m2-2-reports.ts",
+    "report:m2-3": "tsx scripts/generate-m2-3-reports.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

@@ -1,0 +1,1605 @@
+{
+  "milestone": "M2.3.21",
+  "timestampIso": "2026-12-10T02:17:37.019Z",
+  "sampleRate": 48000,
+  "limiterMode": "off",
+  "temporalSemantics": "causal_topological_v1",
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": 2,
+  "totalPresetRuns": 90,
+  "totalFaults": 0,
+  "totalNonFinite": 0,
+  "overallStatus": "PASS",
+  "scientificNote": "Finite multi-excitation qualification (15s/30s/60s with output limiter OFF) verifies empirical boundedness, finiteness, and zero numerical faults on tested stimuli; empirical runs do not replace formal global Lyapunov stability proof for arbitrary user feedback graphs.",
+  "presets": [
+    {
+      "presetId": "schroeder",
+      "presetName": "Schroeder Reverb",
+      "systemClass": "LTI",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 1.02401,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 1,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.80016,
+          "peakR": 0.80016,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.00104795,
+          "tailEnergyLast1s": 1.6796058
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.61153,
+          "peakR": 0.57109,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 611.86014791,
+          "tailEnergyLast1s": 1308.17085302
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.56504,
+          "peakR": 0.56504,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 369.53465517,
+          "tailEnergyLast1s": 577.34522942
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.90269,
+          "peakR": 0.90269,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 4303.32394867,
+          "tailEnergyLast1s": 13221.13357476
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.78914,
+          "peakR": 0.78914,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.95549,
+          "peakR": 0.95549,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1395.52751713,
+          "tailEnergyLast1s": 4714.58948866
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 1.02401,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.48922,
+          "peakR": 0.44496,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "simple-delay",
+      "presetName": "Simple Echo",
+      "systemClass": "LTI",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 1.45165,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 60,
+          "peakL": 1,
+          "peakR": 1,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.86745,
+          "peakR": 0.86745,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.83231577,
+          "tailEnergyLast1s": 2.33726573
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.56955,
+          "peakR": 0.56099,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1399.83856047,
+          "tailEnergyLast1s": 1560.21392482
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.5069,
+          "peakR": 0.5069,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 534.75389041,
+          "tailEnergyLast1s": 571.28511151
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 1,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 21601.2883938,
+          "tailEnergyLast1s": 23999.99762695
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.5,
+          "peakR": 0.5,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 1.45165,
+          "peakR": 1.45165,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 9720.8198555,
+          "tailEnergyLast1s": 10799.99862714
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 0.95,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.4493,
+          "peakR": 0.44879,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "fdn-reverb",
+      "presetName": "4x4 FDN Reverb",
+      "systemClass": "LTI",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 1.4331,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0,
+              "rms": 0,
+              "perOutputPeaks": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 1,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.3648,
+              "rms": 0.00125,
+              "perOutputPeaks": [
+                0.3648,
+                0.3648,
+                0.3648,
+                0.3648
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.8,
+          "peakR": 0.8,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.01839028,
+          "tailEnergyLast1s": 4.80040879,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.29249,
+              "rms": 0.00547,
+              "perOutputPeaks": [
+                0.2922,
+                0.29249,
+                0.29184,
+                0.29203
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 1.25418,
+          "peakR": 1.27437,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1495.52891938,
+          "tailEnergyLast1s": 3747.24440082,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.89359,
+              "rms": 0.15256,
+              "perOutputPeaks": [
+                0.89359,
+                0.71012,
+                0.67168,
+                0.64628
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 1.00982,
+          "peakR": 1.00982,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 849.63533417,
+          "tailEnergyLast1s": 1890.50593667,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.72569,
+              "rms": 0.11809,
+              "perOutputPeaks": [
+                0.72569,
+                0.48619,
+                0.5063,
+                0.47877
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 1.4331,
+          "peakR": 1.4331,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 5087.8115996,
+          "tailEnergyLast1s": 21234.50806219,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 1.19747,
+              "rms": 0.31626,
+              "perOutputPeaks": [
+                1.19747,
+                0.44949,
+                0.47441,
+                0.33951
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 1.14497,
+          "peakR": 1.14497,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.8636,
+              "rms": 0.04437,
+              "perOutputPeaks": [
+                0.57087,
+                0.47513,
+                0.48466,
+                0.8636
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 1.06774,
+          "peakR": 1.06774,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 2587.28525896,
+          "tailEnergyLast1s": 3991.33595621,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.89078,
+              "rms": 0.21996,
+              "perOutputPeaks": [
+                0.89078,
+                0.64303,
+                0.69858,
+                0.39295
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 1.13877,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.51708,
+              "rms": 0.02996,
+              "perOutputPeaks": [
+                0.44752,
+                0.46924,
+                0.43614,
+                0.51708
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 1.00334,
+          "peakR": 0.90838,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.69534,
+              "rms": 0.04989,
+              "perOutputPeaks": [
+                0.69534,
+                0.51927,
+                0.519,
+                0.51016
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "presetId": "chorus",
+      "presetName": "Simple Chorus",
+      "systemClass": "LTV",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 0.95264,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 15,
+          "peakL": 0.7,
+          "peakR": 0.7,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.56,
+          "peakR": 0.56,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 1.25363584
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.46787,
+          "peakR": 0.47796,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 182.00105902,
+          "tailEnergyLast1s": 997.68526966
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.42669,
+          "peakR": 0.42669,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 74.07145052,
+          "tailEnergyLast1s": 424.15603329
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.75458,
+          "peakR": 0.75458,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 823.74580245,
+          "tailEnergyLast1s": 5064.46232103
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.95264,
+          "peakR": 0.95264,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.76993,
+          "peakR": 0.76993,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 303.40025938,
+          "tailEnergyLast1s": 1799.40684369
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 0.7,
+          "peakR": 0.61932,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.3743,
+          "peakR": 0.38237,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "early-reflections-diffusion",
+      "presetName": "Early Reflections & Diffusion",
+      "systemClass": "LTI",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 0.73376,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 15,
+          "peakL": 0.7,
+          "peakR": 0.7,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.56,
+          "peakR": 0.56,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0.67549938
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.28987,
+          "peakR": 0.28263,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 311.13453629,
+          "tailEnergyLast1s": 528.28433175
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.34849,
+          "peakR": 0.34849,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 303.71630037,
+          "tailEnergyLast1s": 238.16404357
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.53713,
+          "peakR": 0.53713,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1698.27632484,
+          "tailEnergyLast1s": 6227.91524658
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.35068,
+          "peakR": 0.35068,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.40637,
+          "peakR": 0.40637,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 534.56417225,
+          "tailEnergyLast1s": 1023.65608286
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 0.7,
+          "peakR": 0.73376,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.22376,
+          "peakR": 0.22611,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "systemClass": "LTV",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 0.8,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 60,
+          "peakL": 0.8,
+          "peakR": 0.8,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.64,
+          "peakR": 0.64,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 4.17861488,
+          "tailEnergyLast1s": 1.89874542
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.49313,
+          "peakR": 0.47369,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1325.36671801,
+          "tailEnergyLast1s": 982.11368197
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.42021,
+          "peakR": 0.42021,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 562.36727069,
+          "tailEnergyLast1s": 373.09960481
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.56227,
+          "peakR": 0.56227,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 8162.45612993,
+          "tailEnergyLast1s": 4617.60737503
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.4,
+          "peakR": 0.4,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.625,
+          "peakR": 0.625,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 2580.14568091,
+          "tailEnergyLast1s": 1764.03643827
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 0.8,
+          "peakR": 0.76,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.37253,
+          "peakR": 0.37572,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "tape-echo",
+      "presetName": "Tape Echo",
+      "systemClass": "NONLINEAR",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 1,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 60,
+          "peakL": 1,
+          "peakR": 1,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.80011,
+          "peakR": 0.80011,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.34288292,
+          "tailEnergyLast1s": 1.42941041
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.39362,
+          "peakR": 0.39294,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 230.45580474,
+          "tailEnergyLast1s": 1101.50810389
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.52063,
+          "peakR": 0.52063,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 691.13074064,
+          "tailEnergyLast1s": 658.05113932
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.63951,
+          "peakR": 0.63951,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 12971.10183385,
+          "tailEnergyLast1s": 10688.4123619
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.5,
+          "peakR": 0.5,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 4.2e-7,
+          "tailEnergyLast1s": 4e-7
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.82136,
+          "peakR": 0.82136,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 4794.38337015,
+          "tailEnergyLast1s": 4576.70816851
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 1,
+          "peakR": 0.95,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.00016728,
+          "tailEnergyLast1s": 0.00014866
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.32191,
+          "peakR": 0.31412,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0
+        }
+      ]
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "systemClass": "LTV",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 0.8,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0,
+              "rms": 0,
+              "perOutputPeaks": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 15,
+          "peakL": 0.8,
+          "peakR": 0.8,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.20727,
+              "rms": 0.00096,
+              "perOutputPeaks": [
+                0.20727,
+                0.19125,
+                0.19125,
+                0.19125
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.64,
+          "peakR": 0.64,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0.25823657,
+          "tailEnergyLast1s": 1.33986001,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.16607,
+              "rms": 0.00421,
+              "perOutputPeaks": [
+                0.16607,
+                0.15526,
+                0.1557,
+                0.15345
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.49996,
+          "peakR": 0.52165,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 551.5760797,
+          "tailEnergyLast1s": 928.74618303,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.50733,
+              "rms": 0.09248,
+              "perOutputPeaks": [
+                0.50733,
+                0.4317,
+                0.41948,
+                0.42411
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.37705,
+          "peakR": 0.37705,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 199.6589392,
+          "tailEnergyLast1s": 341.13907261,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.33329,
+              "rms": 0.05868,
+              "perOutputPeaks": [
+                0.33329,
+                0.25751,
+                0.26056,
+                0.24642
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.32832,
+          "peakR": 0.32832,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 532.48702761,
+          "tailEnergyLast1s": 1515.13365817,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.37302,
+              "rms": 0.09604,
+              "perOutputPeaks": [
+                0.30295,
+                0.22297,
+                0.25732,
+                0.37302
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.75554,
+          "peakR": 0.75554,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.74385,
+              "rms": 0.04038,
+              "perOutputPeaks": [
+                0.74385,
+                0.37405,
+                0.38523,
+                0.31819
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.50954,
+          "peakR": 0.50954,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 664.08707758,
+          "tailEnergyLast1s": 1160.54688626,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.40345,
+              "rms": 0.1038,
+              "perOutputPeaks": [
+                0.25225,
+                0.2689,
+                0.33065,
+                0.40345
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 0.8,
+          "peakR": 0.76195,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.2951,
+              "rms": 0.01322,
+              "perOutputPeaks": [
+                0.2951,
+                0.27059,
+                0.26055,
+                0.21748
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.38064,
+          "peakR": 0.39124,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn",
+              "nodeType": "fdn4",
+              "outputCount": 4,
+              "peak": 0.40587,
+              "rms": 0.03047,
+              "perOutputPeaks": [
+                0.40587,
+                0.34536,
+                0.3265,
+                0.31831
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "presetId": "giant-space-fdn8",
+      "presetName": "Giant Space (FDN-8)",
+      "systemClass": "NONLINEAR",
+      "limiterMode": "off",
+      "maxPeakAcrossAllExcitations": 0.99524,
+      "totalFaults": 0,
+      "nonFiniteDetected": false,
+      "stabilityStatus": "PASS_EMPIRICALLY_BOUNDED",
+      "runs": [
+        {
+          "excitation": "silence",
+          "durationSec": 15,
+          "peakL": 0,
+          "peakR": 0,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0,
+              "rms": 0,
+              "perOutputPeaks": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "unitImpulse",
+          "durationSec": 60,
+          "peakL": 0.87824,
+          "peakR": 0.87824,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.513,
+              "rms": 0.00054,
+              "perOutputPeaks": [
+                0.513,
+                0.3915,
+                0.513,
+                0.3915,
+                0.513,
+                0.3915,
+                0.513,
+                0.3915
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "repeatedImpulses",
+          "durationSec": 15,
+          "peakL": 0.80084,
+          "peakR": 0.80084,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 1.46100022,
+          "tailEnergyLast1s": 17.25254485,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.41904,
+              "rms": 0.00476,
+              "perOutputPeaks": [
+                0.41904,
+                0.3132,
+                0.4104,
+                0.3132,
+                0.414,
+                0.31631,
+                0.4104,
+                0.3132
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "whiteNoise",
+          "durationSec": 15,
+          "peakL": 0.9952,
+          "peakR": 0.99524,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 5359.62208004,
+          "tailEnergyLast1s": 10392.60057937,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.70851,
+              "rms": 0.13237,
+              "perOutputPeaks": [
+                0.62432,
+                0.63417,
+                0.60731,
+                0.67759,
+                0.65618,
+                0.63341,
+                0.62503,
+                0.70851
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "pinkNoise",
+          "durationSec": 15,
+          "peakL": 0.9824,
+          "peakR": 0.9824,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 2829.69560412,
+          "tailEnergyLast1s": 6959.3304187,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.53003,
+              "rms": 0.09918,
+              "perOutputPeaks": [
+                0.52588,
+                0.44045,
+                0.53003,
+                0.45368,
+                0.48156,
+                0.49768,
+                0.46223,
+                0.47452
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "sine",
+          "durationSec": 15,
+          "peakL": 0.95752,
+          "peakR": 0.95752,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 19012.09619655,
+          "tailEnergyLast1s": 24831.01365038,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.69713,
+              "rms": 0.25023,
+              "perOutputPeaks": [
+                0.31491,
+                0.37957,
+                0.69713,
+                0.28541,
+                0.28394,
+                0.49606,
+                0.64647,
+                0.52822
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "toneBurst",
+          "durationSec": 15,
+          "peakL": 0.85793,
+          "peakR": 0.85793,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.71242,
+              "rms": 0.04194,
+              "perOutputPeaks": [
+                0.57858,
+                0.5075,
+                0.58087,
+                0.61363,
+                0.71242,
+                0.49197,
+                0.61585,
+                0.51919
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "multitone",
+          "durationSec": 15,
+          "peakL": 0.98617,
+          "peakR": 0.98617,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 7264.69139496,
+          "tailEnergyLast1s": 13655.2889137,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.69073,
+              "rms": 0.1707,
+              "perOutputPeaks": [
+                0.56528,
+                0.55707,
+                0.69073,
+                0.59009,
+                0.47679,
+                0.44165,
+                0.60932,
+                0.64166
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "asymmetricStereo",
+          "durationSec": 15,
+          "peakL": 0.87864,
+          "peakR": 0.84987,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.54881,
+              "rms": 0.02608,
+              "perOutputPeaks": [
+                0.54881,
+                0.47631,
+                0.50624,
+                0.4496,
+                0.52655,
+                0.44436,
+                0.5244,
+                0.52078
+              ]
+            }
+          ]
+        },
+        {
+          "excitation": "continuousThenSilence",
+          "durationSec": 30,
+          "peakL": 0.96369,
+          "peakR": 0.96044,
+          "nonFinite": false,
+          "faultCount": 0,
+          "bufferLimitHits": 0,
+          "finalInternalBufferEnergy": 0,
+          "tailEnergyLast1s": 0,
+          "fdnMultiOutputTelemetry": [
+            {
+              "nodeId": "fdn8",
+              "nodeType": "fdn8",
+              "outputCount": 8,
+              "peak": 0.56681,
+              "rms": 0.0436,
+              "perOutputPeaks": [
+                0.49946,
+                0.49169,
+                0.47839,
+                0.48568,
+                0.52494,
+                0.46497,
+                0.4832,
+                0.56681
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

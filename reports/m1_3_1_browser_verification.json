@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "milestone": "M2.1",
+  "milestone": "M2.3",
   "reportType": "browser_verification",
-  "generatedAtIso": "2026-12-09T17:36:20.992Z",
-  "elapsedMs": 25210,
+  "generatedAtIso": "2026-12-10T17:53:47.902Z",
+  "elapsedMs": 41065,
   "playwrightRuntime": {
     "driver": "playwright_node_api",
     "executableSource": "system_fallback",
@@ -13,7 +13,7 @@
   "overallStatus": "PASS",
   "compilerInspector": {
     "status": "PASS",
-    "compileOnlyNoticeVisible": true,
+    "runtimeBannerVisible": true,
     "compilerTabsVisited": [
       "overview",
       "schedule",
@@ -23,16 +23,63 @@
     "cycleItemVisible": true,
     "canvasCycleTagCount": 2
   },
+  "m23DualEngineQualification": {
+    "ghPagesCausalWorkletOk": true,
+    "causalPresetChecks": {
+      "Tape Echo": {
+        "observedPeak": 0.739028,
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "faultCount": 0
+      },
+      "4x4 FDN Reverb": {
+        "observedPeak": 0.768946,
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "faultCount": 0
+      },
+      "Shimmer Reverb": {
+        "observedPeak": 0.64031,
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "faultCount": 0
+      },
+      "Giant Space (FDN-8)": {
+        "observedPeak": 0.751769,
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "faultCount": 0
+      }
+    },
+    "allCausalPresetsAudioActive": true,
+    "causalHotAndCycleCheck": {
+      "causalHotParamOk": true,
+      "revBeforeCycle": 17,
+      "activeEngineOnCycle": "causal_topological_v1",
+      "runtimeStateOnCycle": "REJECTED",
+      "activePlanRevOnCycle": 17,
+      "activeDiffersFromEditing": true,
+      "retainedPeak": 0.739046
+    },
+    "cycleRetentionOk": true,
+    "perfMonitorOk": true,
+    "legacyVsCausalCardVisible": true,
+    "audibleAbControlsVisible": true,
+    "hasCausalSnapshotWithIR": true,
+    "preM23LoadedStrictlyAsLegacy": true,
+    "explicitMigrationModalOk": true
+  },
   "checks": {
     "publicRoot": {
-      "url": "http://127.0.0.1:64333/",
+      "url": "http://127.0.0.1:65064/",
       "publicBridgeHidden": true,
       "pageErrors": [],
       "consoleErrors": []
     },
     "githubPagesSubpath": {
-      "url": "http://127.0.0.1:64333/candles/",
+      "url": "http://127.0.0.1:65064/candles/",
       "workerAnalysisOk": true,
+      "causalWorkletOk": true,
       "failedRequests": [],
       "pageErrors": [],
       "consoleErrors": []
@@ -46,12 +93,12 @@
         "Tape Echo": {
           "nodeCount": 8,
           "edgeCount": 9,
-          "observedPeak": 0.738372
+          "observedPeak": 0.739046
         },
         "4x4 FDN Reverb": {
           "nodeCount": 9,
           "edgeCount": 17,
-          "observedPeak": 0.769134
+          "observedPeak": 0.765391
         },
         "Shimmer Reverb": {
           "nodeCount": 9,
@@ -74,7 +121,7 @@
     },
     "acousticAnalysisLab": {
       "cancelTriggered": true,
-      "coverageBadgeText": "FULL 100% • FFT 262144",
+      "coverageBadgeText": "FULL 100% • FFT 65536",
       "stftModesTested": [
         "combinedEnergy",
         "left",
@@ -94,9 +141,12 @@
       "nonlinearBadgeVisible": true,
       "validityBadgeVisible": true,
       "exploratoryWarningVisible": true,
+      "legacyVsCausalCardVisible": true,
+      "audibleAbControlsVisible": true,
       "snapshotSummary": {
-        "count": 2,
+        "count": 3,
         "allV2Reproducible": true,
+        "hasCausalSnapshotWithIR": true,
         "editorNodeIdsBeforeRerun": [
           "in",
           "in-mix",
@@ -114,7 +164,9 @@
     "projectPersistence": {
       "savedProjectVisible": true,
       "invalidImportRejectedAtomically": true,
-      "validImportReloadOk": true
+      "validImportReloadOk": true,
+      "preM23LoadedStrictlyAsLegacy": true,
+      "explicitMigrationModalOk": true
     },
     "mainSessionErrors": {
       "pageErrors": [],
@@ -123,6 +175,11 @@
     }
   },
   "screenshots": [
+    "reports/screenshots/m2-3-causal-active.png",
+    "reports/screenshots/m2-3-cycle-retained.png",
+    "reports/screenshots/m2-3-perf-monitor.png",
+    "reports/screenshots/m2-3-legacy-vs-causal.png",
+    "reports/screenshots/m2-3-migration-modal.png",
     "reports/screenshots/m1-3-1-overview.png",
     "reports/screenshots/m1-3-1-frequency.png",
     "reports/screenshots/m1-3-1-compare.png",

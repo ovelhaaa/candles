@@ -30,6 +30,14 @@ import {
 } from '../dsp/graph/normalizeGraph';
 import { validateDspGraph } from '../dsp/diagnostics/validateGraph';
 import { DspGraph } from '../dsp/contract/types';
+import {
+  compileVisualGraph,
+  CompileResult,
+  GRAPH_COMPILER_VERSION,
+  GRAPH_EXECUTOR_VERSION,
+  GRAPH_IR_SCHEMA_VERSION,
+} from '../dsp/compiler';
+import { isKnownTemporalSemantics, TemporalSemantics } from '../dsp/compiler/contract/temporalSemantics';
 import { MacroDef, MacroPort } from '../utils/macroUtils';
 
 export const PROJECT_SCHEMA_VERSION = 1 as const;
@@ -55,6 +63,14 @@ export interface ProjectAssetReference {
   note: string;
 }
 
+export interface ProjectExecutionConfig {
+  temporalSemantics: TemporalSemantics;
+  compilerVersion?: string;
+  executorVersion?: string;
+  irSchemaVersion?: number;
+  conservativeCausality?: boolean;
+}
+
 export interface CandlesProject {
   schemaVersion: typeof PROJECT_SCHEMA_VERSION;
   app: 'candles';
@@ -64,9 +80,11 @@ export interface CandlesProject {
     description?: string;
     createdAtIso: string;
     updatedAtIso: string;
-    temporalSemantics: 'legacy_jacobi_1sample';
+    temporalSemantics: TemporalSemantics;
     runtimeVersion: string;
   };
+  /** Explicit versioned execution configuration (M2.3.15); omitted in pre-M2.3 projects which strictly load as legacy_jacobi_1sample */
+  executionConfig?: ProjectExecutionConfig;
   graph: {
     nodes: Node[];
     edges: Edge[];
@@ -178,12 +196,16 @@ export function createCandlesProject(params: {
   macros: Record<string, MacroDef>;
   analysisSettings?: AnalysisConfig;
   snapshots?: AnalysisSnapshot[];
+  temporalSemantics?: TemporalSemantics;
+  conservativeCausality?: boolean;
 }): CandlesProject {
   const now = new Date().toISOString();
   const clonedNodes: Node[] = JSON.parse(JSON.stringify(params.nodes));
   const clonedEdges: Edge[] = JSON.parse(JSON.stringify(params.edges));
   const clonedMacros: Record<string, MacroDef> = JSON.parse(JSON.stringify(params.macros));
   const assets = extractProjectAssets(clonedNodes, clonedMacros);
+  const temporalSemantics: TemporalSemantics = params.temporalSemantics ?? 'legacy_jacobi_1sample';
+  const conservativeCausality = Boolean(params.conservativeCausality);
 
   let validatedSettings: AnalysisConfig = JSON.parse(JSON.stringify(DEFAULT_ANALYSIS_CONFIG));
   if (params.analysisSettings) {
@@ -192,6 +214,19 @@ export function createCandlesProject(params: {
       validatedSettings = check.config;
     }
   }
+
+  const executionConfig: ProjectExecutionConfig =
+    temporalSemantics === 'causal_topological_v1'
+      ? {
+          temporalSemantics: 'causal_topological_v1',
+          compilerVersion: GRAPH_COMPILER_VERSION,
+          executorVersion: GRAPH_EXECUTOR_VERSION,
+          irSchemaVersion: GRAPH_IR_SCHEMA_VERSION,
+          conservativeCausality,
+        }
+      : {
+          temporalSemantics: 'legacy_jacobi_1sample',
+        };
 
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -202,9 +237,10 @@ export function createCandlesProject(params: {
       description: params.description,
       createdAtIso: now,
       updatedAtIso: now,
-      temporalSemantics: 'legacy_jacobi_1sample',
+      temporalSemantics,
       runtimeVersion: ANALYSIS_RUNTIME_VERSION,
     },
+    executionConfig,
     graph: {
       nodes: clonedNodes,
       edges: clonedEdges,
@@ -631,15 +667,65 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
     errors.push(`Invalid app identifier '${String(parsed.app)}'; expected 'candles'.`);
   }
 
+  let resolvedSemantics: TemporalSemantics = 'legacy_jacobi_1sample';
+  let resolvedExecutionConfig: ProjectExecutionConfig = {
+    temporalSemantics: 'legacy_jacobi_1sample',
+  };
+
   if (!isPlainObject(parsed.metadata) || typeof parsed.metadata.name !== 'string') {
     errors.push('Project metadata with string name is required.');
-  } else if (
-    parsed.metadata.temporalSemantics !== undefined &&
-    parsed.metadata.temporalSemantics !== 'legacy_jacobi_1sample'
-  ) {
-    errors.push(
-      `Unsupported temporalSemantics '${String(parsed.metadata.temporalSemantics)}'; only 'legacy_jacobi_1sample' is supported in M1.3.1.`,
-    );
+  } else if (parsed.metadata.temporalSemantics !== undefined) {
+    if (!isKnownTemporalSemantics(parsed.metadata.temporalSemantics)) {
+      errors.push(
+        `Unsupported metadata.temporalSemantics '${String(parsed.metadata.temporalSemantics)}'; supported values are 'legacy_jacobi_1sample' and 'causal_topological_v1'. Refusing silent fallback.`,
+      );
+    } else {
+      resolvedSemantics = parsed.metadata.temporalSemantics;
+      resolvedExecutionConfig.temporalSemantics = resolvedSemantics;
+    }
+  }
+
+  if (parsed.executionConfig !== undefined) {
+    if (!isPlainObject(parsed.executionConfig)) {
+      errors.push('executionConfig must be a plain object.');
+    } else {
+      const ec = parsed.executionConfig;
+      if (ec.temporalSemantics !== undefined) {
+        if (!isKnownTemporalSemantics(ec.temporalSemantics)) {
+          errors.push(
+            `Unsupported executionConfig.temporalSemantics '${String(ec.temporalSemantics)}'; refusing silent fallback.`,
+          );
+        } else {
+          if (
+            isPlainObject(parsed.metadata) &&
+            parsed.metadata.temporalSemantics !== undefined &&
+            isKnownTemporalSemantics(parsed.metadata.temporalSemantics) &&
+            parsed.metadata.temporalSemantics !== ec.temporalSemantics
+          ) {
+            errors.push(
+              `Conflicting temporalSemantics between metadata ('${parsed.metadata.temporalSemantics}') and executionConfig ('${ec.temporalSemantics}').`,
+            );
+          }
+          resolvedSemantics = ec.temporalSemantics;
+        }
+      }
+      resolvedExecutionConfig = {
+        temporalSemantics: resolvedSemantics,
+        ...(typeof ec.compilerVersion === 'string' ? { compilerVersion: ec.compilerVersion } : {}),
+        ...(typeof ec.executorVersion === 'string' ? { executorVersion: ec.executorVersion } : {}),
+        ...(typeof ec.irSchemaVersion === 'number' && Number.isFinite(ec.irSchemaVersion)
+          ? { irSchemaVersion: ec.irSchemaVersion }
+          : {}),
+        ...(typeof ec.conservativeCausality === 'boolean'
+          ? { conservativeCausality: ec.conservativeCausality }
+          : {}),
+      };
+    }
+  } else {
+    // Pre-M2.3 project without executionConfig: strictly preserve legacy_jacobi_1sample (NEVER silent migration!)
+    resolvedExecutionConfig = {
+      temporalSemantics: resolvedSemantics,
+    };
   }
 
   if (!isPlainObject(parsed.graph)) {
@@ -819,9 +905,10 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
       description: typeof meta.description === 'string' ? meta.description.slice(0, 500) : undefined,
       createdAtIso: typeof meta.createdAtIso === 'string' ? meta.createdAtIso : new Date().toISOString(),
       updatedAtIso: new Date().toISOString(),
-      temporalSemantics: 'legacy_jacobi_1sample',
+      temporalSemantics: resolvedSemantics,
       runtimeVersion: typeof meta.runtimeVersion === 'string' ? meta.runtimeVersion : ANALYSIS_RUNTIME_VERSION,
     },
+    executionConfig: resolvedExecutionConfig,
     graph: {
       nodes: rootNodes,
       edges: rootEdges,
@@ -833,6 +920,119 @@ export function parseAndValidateProjectJson(rawJson: string): ProjectValidationR
   };
 
   return { ok: true, project, errors: [], warnings };
+}
+
+export interface ProjectCausalMigrationAnalysis {
+  canMigrate: boolean;
+  compileResult: CompileResult;
+  algebraicCycles: Array<{
+    cycleId: string;
+    nodeIds: string[];
+    edgeIds: string[];
+    explanation: string;
+  }>;
+  diagnostics: Array<{ code: string; severity: string; message: string }>;
+  warnings: string[];
+}
+
+/**
+ * Non-mutating causal migration preflight (M2.3.16):
+ * Compiles the graph under `causal_topological_v1` without modifying nodes/edges,
+ * identifying any algebraic cycles cleanly so the user can review and confirm migration.
+ */
+export function analyzeProjectCausalMigration(
+  input: {
+    nodes: Node[];
+    edges: Edge[];
+    macros?: Record<string, MacroDef>;
+    name?: string;
+  },
+  sampleRate = 48000,
+  conservativeCausality = false,
+): ProjectCausalMigrationAnalysis {
+  const compileResult = compileVisualGraph(
+    input.nodes as any,
+    input.edges as any,
+    (input.macros ?? {}) as any,
+    {
+      sampleRate,
+      memoryProfile: 'flexible',
+      temporalSemantics: 'causal_topological_v1',
+      conservativeCausality,
+      presetName: input.name,
+    },
+  );
+
+  const rawCycles = compileResult.ir?.dependencyAnalysis.algebraicCycles ?? [];
+  const algebraicCycles = rawCycles.map((cyc, idx) => ({
+    cycleId: cyc.id ?? `cycle_${idx + 1}`,
+    nodeIds: [...cyc.nodeIds],
+    edgeIds: [...cyc.edgeIds],
+    explanation: cyc.explanation,
+  }));
+
+  const diagnostics = compileResult.diagnostics.map((d) => ({
+    code: d.code,
+    severity: d.severity,
+    message: d.message,
+  }));
+
+  const warnings: string[] = [];
+  if (algebraicCycles.length > 0) {
+    warnings.push(
+      `Found ${algebraicCycles.length} algebraic cycle(s). Candles will NEVER automatically insert unit delays or remove connections; add an explicit delay/state element manually if you wish to run causally.`,
+    );
+  } else if (compileResult.ok) {
+    warnings.push(
+      'Upgrading from legacy_jacobi_1sample to causal_topological_v1 removes implicit 1-sample-per-edge latency and may audibly alter parallel phase alignment, feedback periods, and echo density. Preview Legacy × Causal before confirming.',
+    );
+  }
+
+  return {
+    canMigrate: compileResult.ok && algebraicCycles.length === 0,
+    compileResult,
+    algebraicCycles,
+    diagnostics,
+    warnings,
+  };
+}
+
+/**
+ * Explicitly upgrades a cloned CandlesProject to `causal_topological_v1`,
+ * preserving the original project object completely untouched.
+ */
+export function upgradeProjectToCausal(
+  project: CandlesProject,
+  sampleRate = 48000,
+  conservativeCausality = false,
+): { ok: true; upgradedProject: CandlesProject; analysis: ProjectCausalMigrationAnalysis } | { ok: false; analysis: ProjectCausalMigrationAnalysis } {
+  const analysis = analyzeProjectCausalMigration(
+    {
+      nodes: project.graph.nodes,
+      edges: project.graph.edges,
+      macros: project.macros,
+      name: project.metadata.name,
+    },
+    sampleRate,
+    conservativeCausality,
+  );
+
+  if (!analysis.canMigrate) {
+    return { ok: false, analysis };
+  }
+
+  const upgradedProject: CandlesProject = JSON.parse(JSON.stringify(project));
+  upgradedProject.metadata.temporalSemantics = 'causal_topological_v1';
+  upgradedProject.metadata.updatedAtIso = new Date().toISOString();
+  upgradedProject.metadata.runtimeVersion = ANALYSIS_RUNTIME_VERSION;
+  upgradedProject.executionConfig = {
+    temporalSemantics: 'causal_topological_v1',
+    compilerVersion: GRAPH_COMPILER_VERSION,
+    executorVersion: GRAPH_EXECUTOR_VERSION,
+    irSchemaVersion: GRAPH_IR_SCHEMA_VERSION,
+    conservativeCausality,
+  };
+  return { ok: true, upgradedProject, analysis };
 }
 
 export function serializeProjectJson(project: CandlesProject): string {

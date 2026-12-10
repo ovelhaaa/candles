@@ -1,14 +1,61 @@
-import { Download, Code, List, Settings, Undo, Redo, AlertOctagon, RefreshCw, Wand2, EyeOff, Eye, Circle, Activity, Cpu } from 'lucide-react';
+import {
+  Code,
+  List,
+  Undo,
+  Redo,
+  AlertOctagon,
+  RefreshCw,
+  Wand2,
+  EyeOff,
+  Eye,
+  Circle,
+  Activity,
+  Cpu,
+  Gauge,
+  ArrowUpRight,
+} from 'lucide-react';
 import { useStore } from '../store';
 import { audioEngine } from '../audio/AudioEngine';
 import { exportToCpp } from '../utils/exportCpp';
 import { useEffect, useState } from 'react';
-import { NODE_TYPES } from '../config/nodeTypes';
 import { flattenGraph } from '../utils/macroUtils';
+import type { TemporalSemantics } from '../dsp/compiler/contract/temporalSemantics';
 
 export function TopBar() {
-  const { nodes, edges, macros, setPresetsOpen, setAnalysisOpen, isCompilerOpen, setCompilerOpen, algebraicCycleNodeIds, undo, redo, past, future, autoArrange, hideWarnings, setHideWarnings } = useStore();
+  const {
+    nodes,
+    edges,
+    macros,
+    setPresetsOpen,
+    setAnalysisOpen,
+    isCompilerOpen,
+    setCompilerOpen,
+    algebraicCycleNodeIds,
+    undo,
+    redo,
+    past,
+    future,
+    autoArrange,
+    hideWarnings,
+    setHideWarnings,
+    runtimeEngine,
+    setRuntimeEngine,
+    runtimeStatus,
+    setRuntimeStatus,
+    isPerfMonitorOpen,
+    setPerfMonitorOpen,
+    setMigrationModalOpen,
+  } = useStore();
   const [isRecording, setIsRecording] = useState(false);
+
+  useEffect(() => {
+    const unsub = audioEngine.addRuntimeStatusListener((status) => {
+      setRuntimeStatus(status);
+    });
+    return () => {
+      unsub();
+    };
+  }, [setRuntimeStatus]);
 
   useEffect(() => {
     // Sync graph to audio engine through centralized normalizer (skips visual-only edits)
@@ -43,68 +90,125 @@ export function TopBar() {
 
   const toggleRecording = () => {
     if (isRecording) {
-       audioEngine.stopRecording();
-       setIsRecording(false);
+      audioEngine.stopRecording();
+      setIsRecording(false);
     } else {
-       audioEngine.startRecording();
-       setIsRecording(true);
+      audioEngine.startRecording();
+      setIsRecording(true);
     }
   };
 
+  const statusTone =
+    runtimeStatus.runtimeState === 'REJECTED' || runtimeStatus.runtimeState === 'ERROR'
+      ? 'bg-rose-950/60 border-rose-600/60 text-rose-200'
+      : runtimeStatus.activeDiffersFromEditing
+        ? 'bg-amber-950/60 border-amber-600/60 text-amber-200'
+        : runtimeStatus.activeEngine === 'causal_topological_v1'
+          ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-200'
+          : 'bg-slate-800/80 border-slate-700 text-slate-300';
+
   return (
-    <div className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 shadow-sm z-30 relative">
-      <div className="flex items-center space-x-3 w-1/3">
+    <div className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 shadow-sm z-30 relative gap-2">
+      <div className="flex items-center space-x-2.5 shrink-0">
         <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-inner">
           <span className="font-bold text-white text-lg leading-none">C</span>
         </div>
-        <h1 className="text-sm sm:text-base font-bold text-slate-100 tracking-tight leading-tight hidden sm:block">
-          Candles<br/>
-          <span className="text-[10px] sm:text-xs text-blue-400 font-medium uppercase tracking-wider">node based ambient dsp designer</span>
+        <h1 className="text-sm sm:text-base font-bold text-slate-100 tracking-tight leading-tight hidden xl:block">
+          Candles<br />
+          <span className="text-[10px] text-blue-400 font-medium uppercase tracking-wider">
+            node based ambient dsp designer
+          </span>
         </h1>
+
+        {/* M2.3.28: Explicit Dual-Engine Runtime Selector + Live State Indicator */}
+        <div className="flex items-center gap-1.5 pl-2 border-l border-slate-800">
+          <select
+            aria-label="Runtime Execution Engine"
+            data-testid="runtime-engine-select"
+            value={runtimeEngine}
+            onChange={(e) => setRuntimeEngine(e.target.value as TemporalSemantics)}
+            className={`text-xs font-mono px-2 py-1 rounded-md border outline-none cursor-pointer ${
+              runtimeEngine === 'causal_topological_v1'
+                ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-200'
+                : 'bg-slate-950 border-slate-700 text-slate-200'
+            }`}
+            title="Select live AudioWorklet execution semantics"
+          >
+            <option value="legacy_jacobi_1sample">Engine: Legacy Jacobi</option>
+            <option value="causal_topological_v1">Engine: Causal v1</option>
+          </select>
+
+          <span
+            data-testid="runtime-status-badge"
+            className={`hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[10px] font-mono uppercase tracking-wide ${statusTone}`}
+            title={
+              runtimeStatus.lastRejectionReason
+                ? `Last rejection: ${runtimeStatus.lastRejectionReason}`
+                : `Active: ${runtimeStatus.activeEngine} (rev ${runtimeStatus.activePlanRevision})`
+            }
+          >
+            <span>{runtimeStatus.runtimeState}</span>
+            {runtimeStatus.activeDiffersFromEditing && (
+              <span className="text-amber-300 font-bold">· ACTIVE≠EDIT</span>
+            )}
+          </span>
+
+          {runtimeEngine === 'legacy_jacobi_1sample' && (
+            <button
+              onClick={() => setMigrationModalOpen(true)}
+              data-testid="topbar-upgrade-causal-btn"
+              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-700/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-300 text-[11px] font-medium transition-colors cursor-pointer"
+              title="Inspect compatibility, compare Legacy × Causal, and explicitly upgrade to Causal Execution"
+            >
+              <ArrowUpRight size={13} />
+              <span>Upgrade</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center justify-end space-x-2 w-2/3">
-        <div className="flex items-center space-x-1 mr-2 border-r border-slate-700/50 pr-3">
+      <div className="flex items-center justify-end space-x-1.5 flex-1 min-w-0">
+        <div className="flex items-center space-x-1 mr-1 border-r border-slate-700/50 pr-2">
           <button
             onClick={toggleRecording}
-            className={`flex items-center space-x-1.5 p-1.5 rounded-lg transition-colors font-medium text-xs sm:px-3 ${isRecording ? 'text-red-400 bg-red-950/40 animate-pulse' : 'text-slate-400 hover:text-red-300 hover:bg-slate-800'}`}
+            className={`flex items-center space-x-1 p-1.5 rounded-lg transition-colors font-medium text-xs sm:px-2.5 ${isRecording ? 'text-red-400 bg-red-950/40 animate-pulse' : 'text-slate-400 hover:text-red-300 hover:bg-slate-800'}`}
             title="Record Audio to WAV"
           >
-            <Circle size={16} className={isRecording ? "fill-red-400" : ""} />
-            <span className="hidden sm:inline">{isRecording ? 'Recording...' : 'Record'}</span>
+            <Circle size={15} className={isRecording ? 'fill-red-400' : ''} />
+            <span className="hidden 2xl:inline">{isRecording ? 'Recording...' : 'Record'}</span>
           </button>
           <button
             onClick={handlePanic}
-            className="flex items-center space-x-1.5 p-1.5 text-red-400 hover:text-red-300 hover:bg-red-950 rounded-lg transition-colors font-medium text-xs sm:px-3"
+            className="flex items-center space-x-1 p-1.5 text-red-400 hover:text-red-300 hover:bg-red-950 rounded-lg transition-colors font-medium text-xs sm:px-2.5"
             title="Stop Audio (Panic)"
           >
-            <AlertOctagon size={16} />
-            <span className="hidden sm:inline">Panic</span>
+            <AlertOctagon size={15} />
+            <span className="hidden 2xl:inline">Panic</span>
           </button>
           <button
             onClick={handleRestartAudio}
-            className="flex items-center space-x-1.5 p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 rounded-lg transition-colors font-medium text-xs sm:px-3"
+            className="flex items-center space-x-1 p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950 rounded-lg transition-colors font-medium text-xs sm:px-2.5"
             title="Restart Audio Engine"
           >
-            <RefreshCw size={16} />
-            <span className="hidden sm:inline">Restart</span>
+            <RefreshCw size={15} />
+            <span className="hidden 2xl:inline">Restart</span>
           </button>
         </div>
 
-        <div className="flex items-center space-x-1 mr-2 border-r border-slate-700/50 pr-3">
+        <div className="hidden sm:flex items-center space-x-1 mr-1 border-r border-slate-700/50 pr-2">
           <button
             onClick={() => setHideWarnings(!hideWarnings)}
             className={`p-1.5 rounded-lg transition-colors ${hideWarnings ? 'text-amber-400 hover:text-amber-300 hover:bg-amber-950/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}
-            title={hideWarnings ? "Show Warnings" : "Hide Warnings"}
+            title={hideWarnings ? 'Show Warnings' : 'Hide Warnings'}
           >
-            {hideWarnings ? <EyeOff size={18} /> : <Eye size={18} />}
+            {hideWarnings ? <EyeOff size={17} /> : <Eye size={17} />}
           </button>
           <button
             onClick={autoArrange}
             className="p-1.5 text-slate-400 hover:text-blue-400 hover:bg-slate-800 rounded-lg transition-colors"
             title="Auto-Arrange Nodes"
           >
-            <Wand2 size={18} />
+            <Wand2 size={17} />
           </button>
           <button
             onClick={undo}
@@ -112,7 +216,7 @@ export function TopBar() {
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent rounded-lg transition-colors"
             title="Undo"
           >
-            <Undo size={18} />
+            <Undo size={17} />
           </button>
           <button
             onClick={redo}
@@ -120,53 +224,68 @@ export function TopBar() {
             className="p-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent rounded-lg transition-colors"
             title="Redo"
           >
-            <Redo size={18} />
+            <Redo size={17} />
           </button>
         </div>
 
         <button
+          data-testid="topbar-perf-button"
+          onClick={() => setPerfMonitorOpen(!isPerfMonitorOpen)}
+          className={`flex items-center space-x-1 border px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            isPerfMonitorOpen
+              ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200'
+              : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+          }`}
+          title="Runtime Performance Monitor"
+        >
+          <Gauge size={15} className="text-cyan-400" />
+          <span className="hidden lg:inline">Perf</span>
+        </button>
+
+        <button
           data-testid="topbar-compiler-button"
           onClick={() => setCompilerOpen(!isCompilerOpen)}
-          className={`flex items-center space-x-1.5 border px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+          className={`flex items-center space-x-1.5 border px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
             isCompilerOpen
               ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200'
               : algebraicCycleNodeIds.length > 0
                 ? 'bg-fuchsia-950/40 hover:bg-fuchsia-950/60 border-fuchsia-600/60 text-fuchsia-200'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
           }`}
-          title="Graph Compiler Inspector (Compile-Only M2.1)"
+          title="Graph Compiler Inspector"
         >
-          <Cpu size={16} className={algebraicCycleNodeIds.length > 0 ? 'text-fuchsia-400' : 'text-cyan-400'} />
+          <Cpu size={15} className={algebraicCycleNodeIds.length > 0 ? 'text-fuchsia-400' : 'text-cyan-400'} />
           <span className="hidden sm:inline">Compiler</span>
         </button>
 
         <button
           onClick={() => setAnalysisOpen(true)}
-          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer"
+          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer"
           title="Acoustic Analysis"
         >
-          <Activity size={16} className="text-emerald-400" />
+          <Activity size={15} className="text-emerald-400" />
           <span className="hidden sm:inline">Analysis</span>
         </button>
 
         <button
           onClick={() => setPresetsOpen(true)}
-          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer"
+          className="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer"
           title="Presets"
         >
-          <List size={16} className="text-blue-400" />
+          <List size={15} className="text-blue-400" />
           <span className="hidden sm:inline">Presets</span>
         </button>
-        
+
         <button
           onClick={handleExport}
-          className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors shadow-sm cursor-pointer"
+          className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors shadow-sm cursor-pointer"
           title="Export C++"
         >
-          <Code size={16} />
-          <span className="hidden sm:inline">Export Formats</span>
+          <Code size={15} />
+          <span className="hidden md:inline">Export</span>
         </button>
       </div>
     </div>
   );
 }
+

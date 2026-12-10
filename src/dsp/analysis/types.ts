@@ -8,13 +8,17 @@
  */
 
 import { TemporalSemantics } from '../compiler/contract/temporalSemantics';
+import { GraphIR } from '../compiler';
 import { DspDiagnostic, DspGraph, MacroDefLike, RuntimeFault, VisualEdgeLike, VisualNodeLike } from '../contract/types';
+import { DelayInterpolationMode } from '../primitives/interpolation';
 import { MemoryProfile } from '../memory/bufferPolicy';
 import { KernelBufferLimitEvent, KernelNodeTelemetry } from '../runtime/reverbKernel.js';
 
-export const ANALYSIS_RUNTIME_VERSION = 'candles-m1.3.1';
+export const ANALYSIS_RUNTIME_VERSION = 'candles-m2.3';
 export const ACOUSTIC_METRICS_VERSION = 'm1.3.1';
 export const ANALYSIS_SNAPSHOT_VERSION = 2 as const;
+
+export type SnapshotRerunMode = 'reexecute_original_ir' | 'recompile_historical_graph';
 
 export type ExcitationKind =
   | 'unitImpulse'
@@ -281,6 +285,8 @@ export interface OfflineRenderResult {
   telemetry: Record<string, KernelNodeTelemetry>;
   diagnostics: DspDiagnostic[];
   graph: DspGraph;
+  /** Present when rendered under `causal_topological_v1`: exact compiled GraphIR v2 executed */
+  compiledIR?: GraphIR;
   renderTimeMs: number;
   executionMetadata: RenderExecutionMetadata;
 }
@@ -522,6 +528,9 @@ export interface AnalysisProvenance {
   irSchemaVersion?: number;
   compilationSignature?: string;
   scheduleSignature?: string;
+  conservativeCausality?: boolean;
+  interpolationMode?: DelayInterpolationMode;
+  precisionPolicy?: string;
   graphSignature: string;
   presetName?: string;
   config: AnalysisConfig;
@@ -589,6 +598,8 @@ export interface AnalysisSnapshot {
   system: SystemClassification;
   /** Present when kind === 'reproducible': immutable normalized executable DSP graph */
   normalizedGraph?: DspGraph;
+  /** Present for reproducible causal snapshots: exact compiled GraphIR v2 for `reexecute_original_ir` mode */
+  compiledIR?: GraphIR;
   assetReferences?: SnapshotAssetReference[];
   diagnostics?: SnapshotDiagnosticsSummary;
   summary: {

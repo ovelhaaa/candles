@@ -1,0 +1,264 @@
+{
+  "milestone": "M2.3.19",
+  "timestampIso": "2026-12-10T02:14:58.627Z",
+  "sampleRate": 48000,
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "overallClassification": "explained_by_evidence",
+  "summary": "When explicit 1-sample hop delays matching legacy_jacobi_1sample edge hops are inserted into causal control graphs, Causal output matches Legacy to <1e-4 max sample diff (and <0.001% energy diff) across isolated pitchShift, feedback sweeps, shimmer-echo, and shimmer-reverb. This proves the observed Legacy-vs-Causal shimmer energy and T30 differences stem from LTV phase-alignment shifts of the unit impulse relative to the pitchShift dual-read-head Hann crossfade window (and feedback loop period shortening by exact removed Jacobi hops), NOT from any executor primitive bug.",
+  "isolatedPitchShift": {
+    "semitones": 12,
+    "windowMs": 50,
+    "energyLegacy": 0,
+    "energyCausal": 1.250003,
+    "energyHopMatchedCausal": 0,
+    "energyDiffCausalVsLegacyPct": 1.997905303840356e+22,
+    "energyDiffHopMatchedVsLegacyPct": 0,
+    "maxSampleDiffHopMatchedVsLegacy": 0
+  },
+  "parameterSweeps": [
+    {
+      "windowMs": 20,
+      "semitones": 0,
+      "feedbackGain": 0.6,
+      "energyLegacy": 0.694444,
+      "energyCausal": 0.694444,
+      "energyHopMatchedCausal": 0.694444,
+      "energyDiffCausalVsLegacyPct": 0,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 20,
+      "semitones": 7,
+      "feedbackGain": 0.6,
+      "energyLegacy": 0.6231,
+      "energyCausal": 0.871547,
+      "energyHopMatchedCausal": 0.6231,
+      "energyDiffCausalVsLegacyPct": 39.873,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 20,
+      "semitones": 12,
+      "feedbackGain": 0.6,
+      "energyLegacy": 1.933608,
+      "energyCausal": 2.599719,
+      "energyHopMatchedCausal": 1.933608,
+      "energyDiffCausalVsLegacyPct": 34.449,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 50,
+      "semitones": 0,
+      "feedbackGain": 0.6,
+      "energyLegacy": 0.694444,
+      "energyCausal": 0.694444,
+      "energyHopMatchedCausal": 0.694444,
+      "energyDiffCausalVsLegacyPct": 0,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 50,
+      "semitones": 7,
+      "feedbackGain": 0.6,
+      "energyLegacy": 1.209375,
+      "energyCausal": 0.414871,
+      "energyHopMatchedCausal": 1.209375,
+      "energyDiffCausalVsLegacyPct": -65.695,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 50,
+      "semitones": 12,
+      "feedbackGain": 0.6,
+      "energyLegacy": 1.933465,
+      "energyCausal": 2.342764,
+      "energyHopMatchedCausal": 1.933465,
+      "energyDiffCausalVsLegacyPct": 21.169,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 100,
+      "semitones": 0,
+      "feedbackGain": 0.6,
+      "energyLegacy": 0.694442,
+      "energyCausal": 0.694442,
+      "energyHopMatchedCausal": 0.694442,
+      "energyDiffCausalVsLegacyPct": 0,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 100,
+      "semitones": 7,
+      "feedbackGain": 0.6,
+      "energyLegacy": 0.298698,
+      "energyCausal": 1.063855,
+      "energyHopMatchedCausal": 0.298698,
+      "energyDiffCausalVsLegacyPct": 256.164,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    },
+    {
+      "windowMs": 100,
+      "semitones": 12,
+      "feedbackGain": 0.6,
+      "energyLegacy": 1.933444,
+      "energyCausal": 2.599668,
+      "energyHopMatchedCausal": 1.933444,
+      "energyDiffCausalVsLegacyPct": 34.458,
+      "energyDiffHopMatchedVsLegacyPct": 0,
+      "maxSampleDiffHopMatchedVsLegacy": 0
+    }
+  ],
+  "amplitudeSweep": [
+    {
+      "amplitude": 0.25,
+      "energy": 0.146423,
+      "energyNormalizedByAmpSq": 2.342764,
+      "peak": 0.187708
+    },
+    {
+      "amplitude": 1,
+      "energy": 2.342764,
+      "energyNormalizedByAmpSq": 2.342764,
+      "peak": 0.750833
+    }
+  ],
+  "presets": [
+    {
+      "presetId": "shimmer-echo",
+      "presetName": "Shimmer Echo",
+      "systemClass": "LTV",
+      "control5s": {
+        "energyLegacy": 1.336047,
+        "energyCausal": 1.483395,
+        "energyHopMatchedCausal": 1.336047,
+        "energyDiffCausalVsLegacyPct": 11.029,
+        "energyDiffHopMatchedVsLegacyPct": 0,
+        "maxSampleDiffHopMatchedVsLegacy": 0,
+        "t20LegacySec": 9.8317,
+        "t20CausalSec": 6.6862,
+        "t20HopMatchedSec": 9.8317,
+        "t30LegacySec": 6.503,
+        "t30CausalSec": 5.934,
+        "t30HopMatchedSec": 6.503
+      },
+      "longCaptures": [
+        {
+          "durationSec": 15,
+          "legacy": {
+            "energy": 1.336047,
+            "peak": 0.8,
+            "t20Sec": 9.8317,
+            "t30Sec": 6.503,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "causal": {
+            "energy": 1.483395,
+            "peak": 0.8,
+            "t20Sec": 6.6862,
+            "t30Sec": 5.934,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "energyDiffPct": 11.029,
+          "t30DiffPct": -8.75
+        },
+        {
+          "durationSec": 30,
+          "legacy": {
+            "energy": 1.336047,
+            "peak": 0.8,
+            "t20Sec": 9.8317,
+            "t30Sec": 6.503,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "causal": {
+            "energy": 1.483395,
+            "peak": 0.8,
+            "t20Sec": 6.6862,
+            "t30Sec": 5.934,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "energyDiffPct": 11.029,
+          "t30DiffPct": -8.75
+        }
+      ],
+      "conclusion": "explained_by_evidence"
+    },
+    {
+      "presetId": "shimmer-reverb",
+      "presetName": "Shimmer Reverb",
+      "systemClass": "LTV",
+      "control5s": {
+        "energyLegacy": 0.991127,
+        "energyCausal": 1.047139,
+        "energyHopMatchedCausal": 0.991127,
+        "energyDiffCausalVsLegacyPct": 5.651,
+        "energyDiffHopMatchedVsLegacyPct": 0,
+        "maxSampleDiffHopMatchedVsLegacy": 1e-8,
+        "t20LegacySec": 2.5431,
+        "t20CausalSec": 2.3738,
+        "t20HopMatchedSec": 2.5431,
+        "t30LegacySec": 2.5681,
+        "t30CausalSec": 2.3816,
+        "t30HopMatchedSec": 2.5681
+      },
+      "longCaptures": [
+        {
+          "durationSec": 15,
+          "legacy": {
+            "energy": 0.991127,
+            "peak": 0.8,
+            "t20Sec": 2.5431,
+            "t30Sec": 2.5681,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "causal": {
+            "energy": 1.047139,
+            "peak": 0.8,
+            "t20Sec": 2.3738,
+            "t30Sec": 2.3816,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "energyDiffPct": 5.651,
+          "t30DiffPct": -7.263
+        },
+        {
+          "durationSec": 30,
+          "legacy": {
+            "energy": 0.991127,
+            "peak": 0.8,
+            "t20Sec": 2.5431,
+            "t30Sec": 2.5681,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "causal": {
+            "energy": 1.047139,
+            "peak": 0.8,
+            "t20Sec": 2.3738,
+            "t30Sec": 2.3816,
+            "truncated": false,
+            "faultCount": 0
+          },
+          "energyDiffPct": 5.651,
+          "t30DiffPct": -7.263
+        }
+      ],
+      "conclusion": "explained_by_evidence"
+    }
+  ]
+}

@@ -22,6 +22,9 @@ export default defineConfig(({command, mode}) => {
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
     },
+    worker: {
+      format: 'es',
+    },
     preview: {
       allowedHosts: true,
     },

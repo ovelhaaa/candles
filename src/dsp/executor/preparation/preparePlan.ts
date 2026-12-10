@@ -31,8 +31,12 @@ import {
 } from '../../primitives/numericalPolicy';
 import { SafeMathAstNode } from '../../primitives/safeMathExpr';
 import {
+  DEFAULT_EXECUTOR_MEMORY_LIMITS,
+  EXECUTOR_STATE_LAYOUT_VERSION,
   ExecutorOptions,
   ExecutorTelemetryMode,
+  MemoryBudgetLimits,
+  MemoryPreflightEstimate,
   PreparedPlanSummary,
 } from '../contract/executorTypes';
 
@@ -197,6 +201,8 @@ export interface NodeRuntimeDescriptor {
   /** Internal energy/peak telemetry counters */
   telPeak: number;
   telSumSq: number;
+  telSumSqL: number;
+  telSumSqR: number;
   telSampleCount: number;
   telWindowAccum: number;
   telWindowSamples: number;
@@ -205,6 +211,12 @@ export interface NodeRuntimeDescriptor {
   telExcessiveAmplitudeCount: number;
   telNonFiniteCount: number;
   telRecoveryCount: number;
+  /** Number of logical outputs tracked per sample (4 for fdn4, 8 for fdn8, 1 otherwise) */
+  outCount: number;
+  /** Per-output peak/energy telemetry for multi-output nodes (fdn4/fdn8) */
+  outTelPeak: Float64Array | null;
+  outTelSumSqL: Float64Array | null;
+  outTelSumSqR: Float64Array | null;
 }
 
 export interface CompiledInstruction {
@@ -230,7 +242,9 @@ export interface CompiledInstruction {
   readSignalSlots: Int32Array;
   /** Routing plan when opcode === ROUTE_SIGNAL */
   routePlan: CompiledRoutePlan | null;
-  /** Whether this instruction is the last output of a node (used for telemetry sampling) */
+  /** Whether this instruction produces a node output that contributes to telemetry */
+  isTelemetryOutput: boolean;
+  /** Whether this instruction is the last output of a node in a sample (advances sample/window counter once) */
   isTelemetryAnchor: boolean;
 }
 
@@ -258,6 +272,10 @@ export interface PreparedExecutionPlan {
   instructions: CompiledInstruction[];
   /** Indices of audioFile nodes requiring external PCM assets */
   audioFileNodeIds: string[];
+  stateLayoutVersion: number;
+  memoryBudgetBytes: number | null;
+  memoryLimits: MemoryBudgetLimits;
+  preflightEstimate: MemoryPreflightEstimate;
   /** Memory accounting */
   signalStorageBytes: number;
   parameterStorageBytes: number;
@@ -272,6 +290,7 @@ export interface PreparePlanResult {
   ok: boolean;
   plan: PreparedExecutionPlan | null;
   diagnostics: CompilerDiagnostic[];
+  preflight?: MemoryPreflightEstimate;
 }
 
 export function initNodeStateValues(st: NodeStateRuntime): void {
@@ -385,16 +404,257 @@ function channelTargetCode(mode: string): number {
   return 0;
 }
 
+const SAFE_INT_LIMIT = Number.MAX_SAFE_INTEGER;
+
+function safeAddBytes(a: number, b: number, overflowed: { flag: boolean }): number {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0) {
+    overflowed.flag = true;
+    return SAFE_INT_LIMIT;
+  }
+  if (a > SAFE_INT_LIMIT - b) {
+    overflowed.flag = true;
+    return SAFE_INT_LIMIT;
+  }
+  return a + b;
+}
+
+function safeMulBytes(a: number, b: number, overflowed: { flag: boolean }): number {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0) {
+    overflowed.flag = true;
+    return SAFE_INT_LIMIT;
+  }
+  if (a === 0 || b === 0) return 0;
+  if (a > Math.floor(SAFE_INT_LIMIT / b)) {
+    overflowed.flag = true;
+    return SAFE_INT_LIMIT;
+  }
+  return a * b;
+}
+
+export function resolveMemoryLimits(options: ExecutorOptions = {}): MemoryBudgetLimits {
+  const custom = options.memoryLimits ?? {};
+  const budget =
+    typeof options.memoryBudgetBytes === 'number' &&
+    Number.isFinite(options.memoryBudgetBytes) &&
+    options.memoryBudgetBytes > 0
+      ? options.memoryBudgetBytes
+      : typeof custom.memoryBudgetBytes === 'number' &&
+          Number.isFinite(custom.memoryBudgetBytes) &&
+          custom.memoryBudgetBytes > 0
+        ? custom.memoryBudgetBytes
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.memoryBudgetBytes;
+
+  return {
+    memoryBudgetBytes: budget,
+    maxNodes:
+      typeof custom.maxNodes === 'number' && custom.maxNodes > 0
+        ? custom.maxNodes
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxNodes,
+    maxOperations:
+      typeof custom.maxOperations === 'number' && custom.maxOperations > 0
+        ? custom.maxOperations
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxOperations,
+    maxBuffers:
+      typeof custom.maxBuffers === 'number' && custom.maxBuffers > 0
+        ? custom.maxBuffers
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxBuffers,
+    maxBufferCapacitySamples:
+      typeof custom.maxBufferCapacitySamples === 'number' && custom.maxBufferCapacitySamples > 0
+        ? custom.maxBufferCapacitySamples
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxBufferCapacitySamples,
+    maxAggregateBufferSamples:
+      typeof custom.maxAggregateBufferSamples === 'number' && custom.maxAggregateBufferSamples > 0
+        ? custom.maxAggregateBufferSamples
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxAggregateBufferSamples,
+    maxAssetBytes:
+      typeof custom.maxAssetBytes === 'number' && custom.maxAssetBytes > 0
+        ? custom.maxAssetBytes
+        : DEFAULT_EXECUTOR_MEMORY_LIMITS.maxAssetBytes,
+  };
+}
+
+/**
+ * M2.3.0-B: Calculates exact typed-array memory requirements directly from a validated GraphIR
+ * using overflow-safe arithmetic (NEVER trusting `ir.resourcePlan`) and validates against
+ * aggregate & transition-peak budgets STRICTLY BEFORE allocating any buffers.
+ */
+export function estimatePlanMemoryPreflight(
+  ir: GraphIR,
+  options: ExecutorOptions = {},
+): MemoryPreflightEstimate {
+  const limits = resolveMemoryLimits(options);
+  const overflowed = { flag: false };
+  const violations: string[] = [];
+
+  const nodeCount = ir.nodeTemporalResolutions.length;
+  const operationCount = ir.schedule ? ir.schedule.orderedOperationIds.length : ir.operations.length;
+  const bufferCount = ir.bufferSlots.length;
+
+  if (nodeCount > limits.maxNodes) {
+    violations.push(`Node count (${nodeCount}) exceeds maxNodes limit (${limits.maxNodes}).`);
+  }
+  if (operationCount > limits.maxOperations) {
+    violations.push(`Operation count (${operationCount}) exceeds maxOperations limit (${limits.maxOperations}).`);
+  }
+  if (bufferCount > limits.maxBuffers) {
+    violations.push(`Buffer count (${bufferCount}) exceeds maxBuffers limit (${limits.maxBuffers}).`);
+  }
+
+  // 1. Signal storage: Float64Array(signalSlots.length * 2) = 16 bytes per slot
+  const signalStorageBytes = safeMulBytes(ir.signalSlots.length, 16, overflowed);
+
+  // 2. Parameter storage per node: paramTargets(8) + paramCurr(8) + paramSmoothCoeffs(8) + paramSmoothActive(1) = 25 bytes/slot + matrix bytes
+  let parameterStorageBytes = 0;
+  for (let i = 0; i < ir.parameterSlots.length; i++) {
+    const pSlot = ir.parameterSlots[i];
+    parameterStorageBytes = safeAddBytes(parameterStorageBytes, 25, overflowed);
+    if (pSlot.value.kind === 'matrix') {
+      const matElems = safeMulBytes(pSlot.value.rows, pSlot.value.columns, overflowed);
+      const flatBytes = safeMulBytes(matElems, 8, overflowed);
+      // Include conservative upper bound for optional Int32Array permutation table (rows * 4)
+      const permBytes = safeMulBytes(pSlot.value.rows, 4, overflowed);
+      parameterStorageBytes = safeAddBytes(parameterStorageBytes, flatBytes, overflowed);
+      parameterStorageBytes = safeAddBytes(parameterStorageBytes, permBytes, overflowed);
+    }
+  }
+
+  // 3. Scalar state & diagnostic ring buffers
+  let scalarStateBytes = 0;
+  let diagnosticBufferBytes = 0;
+  for (let i = 0; i < ir.stateSlots.length; i++) {
+    const stSlot = ir.stateSlots[i];
+    const f64Bytes = safeMulBytes(getF64StateSize(stSlot.nodeType), 8, overflowed);
+    const i32Bytes = 16; // Int32Array(4)
+    scalarStateBytes = safeAddBytes(scalarStateBytes, f64Bytes, overflowed);
+    scalarStateBytes = safeAddBytes(scalarStateBytes, i32Bytes, overflowed);
+    if (stSlot.nodeType === 'oscilloscope' || stSlot.nodeType === 'spectrum') {
+      diagnosticBufferBytes = safeAddBytes(diagnosticBufferBytes, 1024 * 4, overflowed);
+    }
+  }
+
+  // Per-output FDN telemetry typed arrays (outTelPeak + outTelSumSqL + outTelSumSqR)
+  for (let i = 0; i < ir.nodeTemporalResolutions.length; i++) {
+    const nt = ir.nodeTemporalResolutions[i].nodeType;
+    if (nt === 'fdn4' || nt === 'fdn8') {
+      const rows = nt === 'fdn8' ? 8 : 4;
+      diagnosticBufferBytes = safeAddBytes(diagnosticBufferBytes, rows * 8 * 3, overflowed);
+    }
+  }
+
+  // 4. Circular delay buffers: stereo Float32Array (2 * capacitySamples * 4 = 8 bytes/sample)
+  let delayBufferBytes = 0;
+  let aggregateBufferSamples = 0;
+  let maxSingleBufferSamples = 0;
+  for (let i = 0; i < ir.bufferSlots.length; i++) {
+    const b = ir.bufferSlots[i];
+    const cap = b.capacitySamples;
+    if (!Number.isInteger(cap) || cap <= 0) {
+      violations.push(`Buffer slot "${b.id}" on node "${b.nodeId}" has invalid capacitySamples (${String(cap)}).`);
+      continue;
+    }
+    if (cap > maxSingleBufferSamples) maxSingleBufferSamples = cap;
+    if (cap > limits.maxBufferCapacitySamples) {
+      violations.push(
+        `Buffer on node "${b.nodeId}" (${cap} samples) exceeds maxBufferCapacitySamples (${limits.maxBufferCapacitySamples}).`,
+      );
+    }
+    aggregateBufferSamples = safeAddBytes(aggregateBufferSamples, cap, overflowed);
+    const bufBytes = safeMulBytes(cap, 8, overflowed); // stereo Float32 (L+R)
+    delayBufferBytes = safeAddBytes(delayBufferBytes, bufBytes, overflowed);
+  }
+
+  if (aggregateBufferSamples > limits.maxAggregateBufferSamples) {
+    violations.push(
+      `Aggregate delay buffer capacity (${aggregateBufferSamples} samples/ch) exceeds maxAggregateBufferSamples (${limits.maxAggregateBufferSamples}).`,
+    );
+  }
+
+  // 5. Total candidate bytes + transition peak overhead (active plan + candidate + scratch/crossfade)
+  let candidateTotalBytes = 0;
+  candidateTotalBytes = safeAddBytes(candidateTotalBytes, signalStorageBytes, overflowed);
+  candidateTotalBytes = safeAddBytes(candidateTotalBytes, parameterStorageBytes, overflowed);
+  candidateTotalBytes = safeAddBytes(candidateTotalBytes, scalarStateBytes, overflowed);
+  candidateTotalBytes = safeAddBytes(candidateTotalBytes, delayBufferBytes, overflowed);
+  candidateTotalBytes = safeAddBytes(candidateTotalBytes, diagnosticBufferBytes, overflowed);
+
+  const activePlanBytes =
+    typeof options.activePlanBytes === 'number' &&
+    Number.isFinite(options.activePlanBytes) &&
+    options.activePlanBytes > 0
+      ? Math.ceil(options.activePlanBytes)
+      : 0;
+
+  // Crossfade transition requires two 128-sample stereo scratch buffers (2 * 128 * 4 * 2 = 2048 B)
+  // while simultaneously holding both active and candidate plans in memory.
+  const transitionOverheadBytes =
+    options.transitionMode === 'crossfade'
+      ? 2048
+      : options.transitionMode === 'state_transfer'
+        ? 0
+        : 0;
+
+  let peakTotalBytes = safeAddBytes(candidateTotalBytes, activePlanBytes, overflowed);
+  peakTotalBytes = safeAddBytes(peakTotalBytes, transitionOverheadBytes, overflowed);
+
+  if (overflowed.flag) {
+    violations.push('Numeric overflow occurred while calculating required plan memory.');
+  }
+
+  if (peakTotalBytes > limits.memoryBudgetBytes) {
+    violations.push(
+      activePlanBytes > 0
+        ? `Transition peak memory (${peakTotalBytes} B = active ${activePlanBytes} B + candidate ${candidateTotalBytes} B + overhead ${transitionOverheadBytes} B) exceeds configured budget (${limits.memoryBudgetBytes} B).`
+        : `Required executor typed-array memory (${candidateTotalBytes} B) exceeds configured budget (${limits.memoryBudgetBytes} B).`,
+    );
+  }
+
+  return {
+    ok: violations.length === 0,
+    nodeCount,
+    operationCount,
+    bufferCount,
+    aggregateBufferSamples,
+    maxSingleBufferSamples,
+    signalStorageBytes,
+    parameterStorageBytes,
+    scalarStateBytes,
+    delayBufferBytes,
+    diagnosticBufferBytes,
+    candidateTotalBytes,
+    activePlanBytes,
+    transitionOverheadBytes,
+    peakTotalBytes,
+    budgetBytes: limits.memoryBudgetBytes,
+    violations,
+  };
+}
+
 export function prepareCausalPlan(
   irCandidate: GraphIR,
   options: ExecutorOptions = {},
 ): PreparePlanResult {
+  // Step 1: Validate untrusted GraphIR strictly before any computation or allocation
   const validation = validateGraphIRForExecution(irCandidate);
   if (!validation.ok || !validation.ir || !validation.ir.schedule) {
     return { ok: false, plan: null, diagnostics: validation.diagnostics };
   }
 
   const ir = validation.ir;
+
+  // Step 2 (M2.3.0-B): Recalculate exact memory footprint & enforce budget/limits BEFORE ANY ALLOCATION!
+  const memoryLimits = resolveMemoryLimits(options);
+  const preflight = estimatePlanMemoryPreflight(ir, options);
+  if (!preflight.ok) {
+    return {
+      ok: false,
+      plan: null,
+      preflight,
+      diagnostics: preflight.violations.map((msg) =>
+        createCompilerDiagnostic('MEMORY_BUDGET_EXCEEDED', msg),
+      ),
+    };
+  }
+
   const sampleRate = ir.sampleRate;
   const invSr = 1.0 / sampleRate;
   const srMs = sampleRate * 0.001;
@@ -402,11 +662,16 @@ export function prepareCausalPlan(
   const interpolationMode: DelayInterpolationMode =
     options.interpolationMode === 'linear' ? 'linear' : 'cubic';
   const enableParamSmoothing = options.enableParamSmoothing !== false;
-  const diagnosticMode = Boolean(options.diagnosticMode);
-  const telemetryMode: ExecutorTelemetryMode = options.telemetryMode ?? 'normal';
+  const diagnosticMode =
+    Boolean(options.diagnosticMode) || options.diagnosticLevel === 'qualification';
+  const telemetryMode: ExecutorTelemetryMode =
+    options.telemetryMode ??
+    (options.diagnosticLevel === 'diagnostic' || options.diagnosticLevel === 'qualification'
+      ? 'diagnostic'
+      : 'normal');
   const telemetryWindowSamples = Math.max(128, Math.round(sampleRate * 0.25));
 
-  // 1. Signal slot indexing (dense 0..S-1)
+  // Step 3: Allocate signal slots (budget already preflight-verified)
   const signalSlotIds = ir.signalSlots.map((s) => s.id);
   const signalIndexById = new Map<string, number>();
   for (let i = 0; i < signalSlotIds.length; i++) {
@@ -576,6 +841,15 @@ export function prepareCausalPlan(
       cvIdx('q') >= 0 ||
       cvIdx('gain') >= 0;
 
+    const outCount = res.nodeType === 'fdn8' ? 8 : res.nodeType === 'fdn4' ? 4 : 1;
+    const outTelPeak = outCount > 1 ? new Float64Array(outCount) : null;
+    const outTelSumSqL = outCount > 1 ? new Float64Array(outCount) : null;
+    const outTelSumSqR = outCount > 1 ? new Float64Array(outCount) : null;
+    if (outTelPeak && outTelSumSqL && outTelSumSqR) {
+      diagnosticBufferBytes +=
+        outTelPeak.byteLength + outTelSumSqL.byteLength + outTelSumSqR.byteLength;
+    }
+
     const desc: NodeRuntimeDescriptor = {
       nodeIdx,
       nodeId: res.nodeId,
@@ -673,6 +947,8 @@ export function prepareCausalPlan(
       assumptions: assumptionsByNode.get(res.nodeId) ?? [],
       telPeak: 0,
       telSumSq: 0,
+      telSumSqL: 0,
+      telSumSqR: 0,
       telSampleCount: 0,
       telWindowAccum: 0,
       telWindowSamples: 0,
@@ -681,13 +957,17 @@ export function prepareCausalPlan(
       telExcessiveAmplitudeCount: 0,
       telNonFiniteCount: 0,
       telRecoveryCount: 0,
+      outCount,
+      outTelPeak,
+      outTelSumSqL,
+      outTelSumSqR,
     };
 
     recomputeNodeCachedCoeffs(desc, stateIdx >= 0 ? states[stateIdx] : null, sampleRate);
     nodes.push(desc);
   }
 
-  // Enforce optional memory budget before finalizing
+  // Post-allocation byte reconciliation (guaranteed <= preflight upper bound)
   const signalStorageBytes = signalStorage.byteLength;
   const totalTypedArrayBytes =
     signalStorageBytes +
@@ -696,37 +976,24 @@ export function prepareCausalPlan(
     delayBufferBytes +
     diagnosticBufferBytes;
 
-  if (
-    typeof options.memoryBudgetBytes === 'number' &&
-    Number.isFinite(options.memoryBudgetBytes) &&
-    options.memoryBudgetBytes > 0 &&
-    totalTypedArrayBytes > options.memoryBudgetBytes
-  ) {
-    return {
-      ok: false,
-      plan: null,
-      diagnostics: [
-        createCompilerDiagnostic(
-          'MEMORY_BUDGET_EXCEEDED',
-          `Prepared executor typed-array memory (${totalTypedArrayBytes} B) exceeds configured budget (${options.memoryBudgetBytes} B).`,
-        ),
-      ],
-    };
-  }
-
   // 4. Lower scheduled operations into flat integer-indexed CompiledInstruction tape
   const orderedIds = ir.schedule.orderedOperationIds;
   const instructions: CompiledInstruction[] = [];
   let routingInstructionCount = 0;
 
-  // Determine telemetry anchor op (last output-producing op per node in schedule order)
+  // Determine telemetry output ops (all FDN outputs + final output op of each node)
+  // and telemetry anchor op (last output-producing op per node so sample/window counters tick ONCE per sample)
   const lastOutStepByNode = new Map<number, number>();
+  const fdnOutputSteps = new Set<number>();
   for (let step = 0; step < orderedIds.length; step++) {
     const op = opById.get(orderedIds[step])!;
     if (op.kind === 'ROUTE_SIGNAL') continue;
     const nodeIdx = nodeIndexById.get(op.nodeId) ?? -1;
     if (nodeIdx >= 0 && (op.outputSignalSlotIds.length > 0 || op.kind === 'IO_OUTPUT')) {
       lastOutStepByNode.set(nodeIdx, step);
+      if (op.nodeType === 'fdn4' || op.nodeType === 'fdn8') {
+        fdnOutputSteps.add(step);
+      }
     }
   }
 
@@ -819,6 +1086,7 @@ export function prepareCausalPlan(
     let rPos = 0;
     for (const idx of readSlotSet) readSignalSlots[rPos++] = idx;
 
+    const isAnchor = lastOutStepByNode.get(nodeIdx) === step;
     instructions.push({
       step,
       opId: op.id,
@@ -834,7 +1102,8 @@ export function prepareCausalPlan(
       multiInSlots,
       readSignalSlots,
       routePlan,
-      isTelemetryAnchor: lastOutStepByNode.get(nodeIdx) === step,
+      isTelemetryOutput: isAnchor || fdnOutputSteps.has(step),
+      isTelemetryAnchor: isAnchor,
     });
   }
 
@@ -850,10 +1119,13 @@ export function prepareCausalPlan(
     memoryProfile: ir.memoryProfile,
     precisionPolicy: DSP_PRECISION_POLICY,
     totalTypedArrayBytes,
+    stateLayoutVersion: EXECUTOR_STATE_LAYOUT_VERSION,
+    preflightEstimate: preflight,
   };
 
   return {
     ok: true,
+    preflight,
     plan: {
       ir,
       sampleRate,
@@ -875,6 +1147,10 @@ export function prepareCausalPlan(
       buffers,
       instructions,
       audioFileNodeIds,
+      stateLayoutVersion: EXECUTOR_STATE_LAYOUT_VERSION,
+      memoryBudgetBytes: memoryLimits.memoryBudgetBytes,
+      memoryLimits,
+      preflightEstimate: preflight,
       signalStorageBytes,
       parameterStorageBytes,
       scalarStateBytes,

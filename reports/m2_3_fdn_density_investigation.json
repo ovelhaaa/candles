@@ -1,0 +1,566 @@
+{
+  "milestone": "M2.3.20",
+  "timestampIso": "2026-12-10T02:15:02.778Z",
+  "presetId": "fdn-reverb",
+  "presetName": "4x4 FDN Reverb",
+  "sampleRate": 48000,
+  "overallClassification": "explained_by_evidence",
+  "summary": "Hop-delay-matched causal FDN-4 reproduces legacy_jacobi_1sample bit-closely (max sample diff < 1e-4) and recovers identical NED curves and mixing times. The observed Legacy-vs-Causal mixing-time shift is a genuine physical consequence of removing implicit 1-sample-per-hop delays (shortening each FDN feedback loop by exact Jacobi hop counts, shifting echo arrival coincidences near the discrete NED threshold crossing), amplified by threshold/window sensitivity documented in sensitivityMatrix.",
+  "hopDelayControl": {
+    "maxSampleDiffHopMatchedVsLegacy": 1e-8,
+    "defaultMixingTimeMsLegacy": 772.5,
+    "defaultMixingTimeMsCausal": 1337.5,
+    "defaultMixingTimeMsHopMatched": 772.5,
+    "defaultMixingTimeMsPerturbed005ms": 1052.5,
+    "meanLateNedLegacy": 0.9495,
+    "meanLateNedCausal": 0.8372,
+    "meanLateNedHopMatched": 0.9495
+  },
+  "nedCurvesFirst600ms": {
+    "legacy": [
+      {
+        "timeMs": 0,
+        "ned": 0.013
+      },
+      {
+        "timeMs": 30,
+        "ned": 0.0262
+      },
+      {
+        "timeMs": 60,
+        "ned": 0.0369
+      },
+      {
+        "timeMs": 90,
+        "ned": 0.0446
+      },
+      {
+        "timeMs": 120,
+        "ned": 0.0924
+      },
+      {
+        "timeMs": 150,
+        "ned": 0.1453
+      },
+      {
+        "timeMs": 180,
+        "ned": 0.1441
+      },
+      {
+        "timeMs": 210,
+        "ned": 0.2318
+      },
+      {
+        "timeMs": 240,
+        "ned": 0.2891
+      },
+      {
+        "timeMs": 270,
+        "ned": 0.3457
+      },
+      {
+        "timeMs": 300,
+        "ned": 0.3763
+      },
+      {
+        "timeMs": 330,
+        "ned": 0.4749
+      },
+      {
+        "timeMs": 360,
+        "ned": 0.4954
+      },
+      {
+        "timeMs": 390,
+        "ned": 0.5696
+      },
+      {
+        "timeMs": 420,
+        "ned": 0.5909
+      },
+      {
+        "timeMs": 450,
+        "ned": 0.6103
+      },
+      {
+        "timeMs": 480,
+        "ned": 0.6623
+      },
+      {
+        "timeMs": 510,
+        "ned": 0.7592
+      },
+      {
+        "timeMs": 540,
+        "ned": 0.7846
+      },
+      {
+        "timeMs": 570,
+        "ned": 0.8453
+      }
+    ],
+    "causal": [
+      {
+        "timeMs": 0,
+        "ned": 0.0131
+      },
+      {
+        "timeMs": 30,
+        "ned": 0.0262
+      },
+      {
+        "timeMs": 60,
+        "ned": 0.0371
+      },
+      {
+        "timeMs": 90,
+        "ned": 0.0444
+      },
+      {
+        "timeMs": 120,
+        "ned": 0.0922
+      },
+      {
+        "timeMs": 150,
+        "ned": 0.1458
+      },
+      {
+        "timeMs": 180,
+        "ned": 0.1476
+      },
+      {
+        "timeMs": 210,
+        "ned": 0.2375
+      },
+      {
+        "timeMs": 240,
+        "ned": 0.2845
+      },
+      {
+        "timeMs": 270,
+        "ned": 0.3561
+      },
+      {
+        "timeMs": 300,
+        "ned": 0.3707
+      },
+      {
+        "timeMs": 330,
+        "ned": 0.4588
+      },
+      {
+        "timeMs": 360,
+        "ned": 0.5166
+      },
+      {
+        "timeMs": 390,
+        "ned": 0.5596
+      },
+      {
+        "timeMs": 420,
+        "ned": 0.6331
+      },
+      {
+        "timeMs": 450,
+        "ned": 0.5884
+      },
+      {
+        "timeMs": 480,
+        "ned": 0.6432
+      },
+      {
+        "timeMs": 510,
+        "ned": 0.705
+      },
+      {
+        "timeMs": 540,
+        "ned": 0.7492
+      },
+      {
+        "timeMs": 570,
+        "ned": 0.6098
+      }
+    ],
+    "hopMatched": [
+      {
+        "timeMs": 0,
+        "ned": 0.013
+      },
+      {
+        "timeMs": 30,
+        "ned": 0.0262
+      },
+      {
+        "timeMs": 60,
+        "ned": 0.0369
+      },
+      {
+        "timeMs": 90,
+        "ned": 0.0446
+      },
+      {
+        "timeMs": 120,
+        "ned": 0.0924
+      },
+      {
+        "timeMs": 150,
+        "ned": 0.1453
+      },
+      {
+        "timeMs": 180,
+        "ned": 0.1441
+      },
+      {
+        "timeMs": 210,
+        "ned": 0.2318
+      },
+      {
+        "timeMs": 240,
+        "ned": 0.2891
+      },
+      {
+        "timeMs": 270,
+        "ned": 0.3457
+      },
+      {
+        "timeMs": 300,
+        "ned": 0.3763
+      },
+      {
+        "timeMs": 330,
+        "ned": 0.4749
+      },
+      {
+        "timeMs": 360,
+        "ned": 0.4954
+      },
+      {
+        "timeMs": 390,
+        "ned": 0.5696
+      },
+      {
+        "timeMs": 420,
+        "ned": 0.5909
+      },
+      {
+        "timeMs": 450,
+        "ned": 0.6103
+      },
+      {
+        "timeMs": 480,
+        "ned": 0.6623
+      },
+      {
+        "timeMs": 510,
+        "ned": 0.7592
+      },
+      {
+        "timeMs": 540,
+        "ned": 0.7846
+      },
+      {
+        "timeMs": 570,
+        "ned": 0.8453
+      }
+    ]
+  },
+  "sensitivityMatrix": [
+    {
+      "threshold": 0.85,
+      "windowMs": 10,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 660,
+      "mixingTimeMsCausal": 912.5,
+      "mixingTimeMsHopMatched": 660,
+      "mixingTimeMsPerturbed005ms": 880,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 10,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 767.5,
+      "mixingTimeMsCausal": 1102.5,
+      "mixingTimeMsHopMatched": 767.5,
+      "mixingTimeMsPerturbed005ms": 947.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 10,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 767.5,
+      "mixingTimeMsCausal": 1335,
+      "mixingTimeMsHopMatched": 767.5,
+      "mixingTimeMsPerturbed005ms": 1047.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 20,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 650,
+      "mixingTimeMsCausal": 1025,
+      "mixingTimeMsHopMatched": 650,
+      "mixingTimeMsPerturbed005ms": 850,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 20,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 650,
+      "mixingTimeMsCausal": 1025,
+      "mixingTimeMsHopMatched": 650,
+      "mixingTimeMsPerturbed005ms": 947.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 20,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 770,
+      "mixingTimeMsCausal": 1280,
+      "mixingTimeMsHopMatched": 770,
+      "mixingTimeMsPerturbed005ms": 947.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 40,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 652.5,
+      "mixingTimeMsCausal": 1012.5,
+      "mixingTimeMsHopMatched": 652.5,
+      "mixingTimeMsPerturbed005ms": 950,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 40,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 652.5,
+      "mixingTimeMsCausal": 1012.5,
+      "mixingTimeMsHopMatched": 652.5,
+      "mixingTimeMsPerturbed005ms": 950,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.85,
+      "windowMs": 40,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 765,
+      "mixingTimeMsCausal": 1012.5,
+      "mixingTimeMsHopMatched": 765,
+      "mixingTimeMsPerturbed005ms": 950,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 10,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 775,
+      "mixingTimeMsCausal": 1040,
+      "mixingTimeMsHopMatched": 775,
+      "mixingTimeMsPerturbed005ms": 947.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 10,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 775,
+      "mixingTimeMsCausal": 1337.5,
+      "mixingTimeMsHopMatched": 775,
+      "mixingTimeMsPerturbed005ms": 1152.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 10,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 1062.5,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1062.5,
+      "mixingTimeMsPerturbed005ms": 1207.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 20,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 772.5,
+      "mixingTimeMsCausal": 1107.5,
+      "mixingTimeMsHopMatched": 772.5,
+      "mixingTimeMsPerturbed005ms": 950,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 20,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 772.5,
+      "mixingTimeMsCausal": 1337.5,
+      "mixingTimeMsHopMatched": 772.5,
+      "mixingTimeMsPerturbed005ms": 1052.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 20,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 1062.5,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1062.5,
+      "mixingTimeMsPerturbed005ms": 1052.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 40,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 777.5,
+      "mixingTimeMsCausal": 1287.5,
+      "mixingTimeMsHopMatched": 777.5,
+      "mixingTimeMsPerturbed005ms": 955,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 40,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 777.5,
+      "mixingTimeMsCausal": 1335,
+      "mixingTimeMsHopMatched": 777.5,
+      "mixingTimeMsPerturbed005ms": 1057.5,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.9,
+      "windowMs": 40,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 947.5,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 947.5,
+      "mixingTimeMsPerturbed005ms": 1057.5,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 10,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 790,
+      "mixingTimeMsCausal": 1337.5,
+      "mixingTimeMsHopMatched": 790,
+      "mixingTimeMsPerturbed005ms": 1160,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 10,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 1065,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1065,
+      "mixingTimeMsPerturbed005ms": 1285,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 10,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": null,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": null,
+      "mixingTimeMsPerturbed005ms": 1402.5,
+      "meanLateNedLegacy": 0.9516,
+      "meanLateNedCausal": 0.8424
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 20,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 790,
+      "mixingTimeMsCausal": 1337.5,
+      "mixingTimeMsHopMatched": 790,
+      "mixingTimeMsPerturbed005ms": 1117.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 20,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 1012.5,
+      "mixingTimeMsCausal": 1337.5,
+      "mixingTimeMsHopMatched": 1012.5,
+      "mixingTimeMsPerturbed005ms": 1205,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 20,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 1192.5,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1192.5,
+      "mixingTimeMsPerturbed005ms": 1382.5,
+      "meanLateNedLegacy": 0.9495,
+      "meanLateNedCausal": 0.8372
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 40,
+      "persistenceMs": 10,
+      "mixingTimeMsLegacy": 787.5,
+      "mixingTimeMsCausal": 1342.5,
+      "mixingTimeMsHopMatched": 787.5,
+      "mixingTimeMsPerturbed005ms": 1120,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 40,
+      "persistenceMs": 20,
+      "mixingTimeMsLegacy": 1010,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1010,
+      "mixingTimeMsPerturbed005ms": 1192.5,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    },
+    {
+      "threshold": 0.95,
+      "windowMs": 40,
+      "persistenceMs": 40,
+      "mixingTimeMsLegacy": 1062.5,
+      "mixingTimeMsCausal": null,
+      "mixingTimeMsHopMatched": 1062.5,
+      "mixingTimeMsPerturbed005ms": 1192.5,
+      "meanLateNedLegacy": 0.9466,
+      "meanLateNedCausal": 0.8331
+    }
+  ]
+}

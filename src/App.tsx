@@ -15,6 +15,8 @@ import { OnboardingOverlay } from './components/OnboardingOverlay';
 import { PresetsPanel } from './components/PresetsPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
 import { CompilerInspectorPanel } from './components/CompilerInspectorPanel';
+import { PerformanceMonitor } from './components/PerformanceMonitor';
+import { CausalMigrationModal } from './components/CausalMigrationModal';
 import { useEffect } from 'react';
 import { useStore } from './store';
 
@@ -65,6 +67,8 @@ export default function App() {
         <PresetsPanel />
         <AnalysisPanel />
         <CompilerInspectorPanel />
+        <PerformanceMonitor />
+        <CausalMigrationModal />
         <OnboardingOverlay />
       </ReactFlowProvider>
     </div>

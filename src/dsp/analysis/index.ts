@@ -43,6 +43,7 @@ export * from './spectral/fft';
 export * from './spectral/spectralAnalysis';
 export * from './comparison/snapshots';
 export * from './comparison/abCompare';
+export * from './comparison/semanticsCompare';
 export * from './export/exporters';
 
 const TEMPORAL_SEMANTICS = 'legacy_jacobi_1sample';
@@ -267,6 +268,9 @@ export function computeAcousticMetricsFromRender(
       irSchemaVersion: render.executionMetadata.irSchemaVersion,
       compilationSignature: render.executionMetadata.compilationSignature,
       scheduleSignature: render.executionMetadata.scheduleSignature,
+      conservativeCausality: render.executionMetadata.conservativeCausality,
+      interpolationMode: 'linear',
+      precisionPolicy: 'float32_audio_float64_accum',
       graphSignature,
       presetName: callbacks.presetName,
       config,

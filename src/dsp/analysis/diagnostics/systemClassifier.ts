@@ -103,21 +103,48 @@ function findTimeVaryingDerivedNodes(graph: DspGraph, nodeMap: Map<string, DspNo
     forwardAdj.set(e.sourceNodeId, list);
   }
 
+  const incomingByNode = new Map<string, DspEdge[]>();
+  for (const e of graph.edges) {
+    const list = incomingByNode.get(e.targetNodeId) ?? [];
+    list.push(e);
+    incomingByNode.set(e.targetNodeId, list);
+  }
+
+  const effectiveScalar = (node: DspNode, key: string, fallback: number): number => {
+    let val = getScalar(node, key, fallback);
+    const inc = incomingByNode.get(node.id) ?? [];
+    for (const edge of inc) {
+      if (edge.targetPortId !== `param-${key}`) continue;
+      const src = nodeMap.get(edge.sourceNodeId);
+      if (src && !src.bypassed && src.type === 'knob') {
+        val += getScalar(src, 'value', 0);
+      }
+    }
+    return val;
+  };
+
   const seeds: string[] = [];
   for (const n of graph.nodes) {
     if (n.bypassed) continue;
     if (n.type === 'lfo') {
-      const rate = getScalar(n, 'rate', 1);
-      const depth = getScalar(n, 'depth', 1);
+      const rate = effectiveScalar(n, 'rate', 1);
+      const depth = effectiveScalar(n, 'depth', 1);
       if (Math.abs(rate) > 0 && Math.abs(depth) > 0) seeds.push(n.id);
     } else if (n.type === 'chorus') {
-      if (Math.abs(getScalar(n, 'depth', 3)) > 0 && Math.abs(getScalar(n, 'mix', 0.5)) > 0) seeds.push(n.id);
+      const depth = effectiveScalar(n, 'depth', 3);
+      const mix = effectiveScalar(n, 'mix', 0.5);
+      const rate = effectiveScalar(n, 'rate', 0.5);
+      if (Math.abs(depth) > 0 && Math.abs(mix) > 0 && Math.abs(rate) > 0) seeds.push(n.id);
     } else if (n.type === 'phaser') {
-      if (Math.abs(getScalar(n, 'depth', 0.8)) > 0 && Math.abs(getScalar(n, 'mix', 0.5)) > 0) seeds.push(n.id);
+      const depth = effectiveScalar(n, 'depth', 0.8);
+      const mix = effectiveScalar(n, 'mix', 0.5);
+      if (Math.abs(depth) > 0 && Math.abs(mix) > 0) seeds.push(n.id);
     } else if (n.type === 'tremolo') {
-      if (Math.abs(getScalar(n, 'depth', 0.8)) > 0) seeds.push(n.id);
+      if (Math.abs(effectiveScalar(n, 'depth', 0.8)) > 0) seeds.push(n.id);
     } else if (n.type === 'pitchShift') {
-      if (Math.abs(getScalar(n, 'mix', 1)) > 0 && Math.abs(getScalar(n, 'semitones', 12)) > 0) seeds.push(n.id);
+      const mix = effectiveScalar(n, 'mix', 1);
+      const semi = effectiveScalar(n, 'semitones', 12);
+      if (Math.abs(mix) > 0 && Math.abs(semi) > 0) seeds.push(n.id);
     }
   }
 
@@ -489,11 +516,14 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'clamp': {
+        // All clamp modes (0=hard clip, 1=soft tanh, 2=atan, or any clamped/rounded mode value) are nonlinear.
         const mode = getScalar(node, 'mode', 1);
-        if (mode === 0 || mode === 1 || mode === 2) {
-          activeNonLinearNodes.push(`${node.id} (clamp mode=${mode})`);
-          reasons.push(`Active '${node.id}' (clamp mode ${mode}) introduces waveshaping/compression (NONLINEAR).`);
-        }
+        const drive = getScalar(node, 'drive', 1);
+        const threshold = getScalar(node, 'threshold', 1);
+        activeNonLinearNodes.push(`${node.id} (clamp mode=${mode}, drive=${drive}, thresh=${threshold})`);
+        reasons.push(
+          `Active '${node.id}' (clamp mode ${mode}) introduces amplitude-dependent waveshaping/saturation (NONLINEAR).`,
+        );
         break;
       }
       case 'envelope': {
@@ -502,11 +532,14 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'lfo': {
-        // LFO itself is a time-varying source; if it only feeds a param-* port with non-zero rate/depth,
-        // the target node's universal CV check already records LTV (or autonomous if routed to audio).
-        // Record here too when rate > 0 && depth > 0 so direct LFO-to-param is clearly attributed.
-        const rate = getScalar(node, 'rate', 1);
-        const depth = getScalar(node, 'depth', 1);
+        let rate = getScalar(node, 'rate', 1);
+        let depth = getScalar(node, 'depth', 1);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-rate') rate += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-depth') depth += getScalar(src, 'value', 0);
+        }
         if (Math.abs(rate) > 0 && Math.abs(depth) > 0) {
           activeTimeVaryingNodes.push(`${node.id} (lfo rate=${rate}Hz, depth=${depth})`);
           reasons.push(`Active '${node.id}' injects time-varying modulation (LTV).`);
@@ -514,17 +547,31 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'chorus': {
-        const depth = getScalar(node, 'depth', 3);
-        const mix = getScalar(node, 'mix', 0.5);
+        let depth = getScalar(node, 'depth', 3);
+        let mix = getScalar(node, 'mix', 0.5);
+        let rate = getScalar(node, 'rate', 0.5);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-depth') depth += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-mix') mix += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-rate') rate += getScalar(src, 'value', 0);
+        }
         if (Math.abs(depth) > 0 && Math.abs(mix) > 0) {
-          activeTimeVaryingNodes.push(`${node.id} (chorus)`);
+          activeTimeVaryingNodes.push(`${node.id} (chorus rate=${rate}Hz, depth=${depth}ms, mix=${mix})`);
           reasons.push(`Active '${node.id}' (chorus) modulates delay lines over time (LTV).`);
         }
         break;
       }
       case 'phaser': {
-        const depth = getScalar(node, 'depth', 0.8);
-        const mix = getScalar(node, 'mix', 0.5);
+        let depth = getScalar(node, 'depth', 0.8);
+        let mix = getScalar(node, 'mix', 0.5);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-depth') depth += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-mix') mix += getScalar(src, 'value', 0);
+        }
         if (Math.abs(depth) > 0 && Math.abs(mix) > 0) {
           activeTimeVaryingNodes.push(`${node.id} (phaser)`);
           reasons.push(`Active '${node.id}' (phaser) sweeps all-pass frequencies over time (LTV).`);
@@ -532,7 +579,12 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'tremolo': {
-        const depth = getScalar(node, 'depth', 0.8);
+        let depth = getScalar(node, 'depth', 0.8);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-depth') depth += getScalar(src, 'value', 0);
+        }
         if (Math.abs(depth) > 0) {
           activeTimeVaryingNodes.push(`${node.id} (tremolo)`);
           reasons.push(`Active '${node.id}' (tremolo) modulates amplitude over time (LTV).`);
@@ -540,9 +592,16 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
         break;
       }
       case 'pitchShift': {
-        const mix = getScalar(node, 'mix', 1);
-        const semi = getScalar(node, 'semitones', 12);
-        // Unison (semitones === 0) or dry (mix === 0) without CV modulation is LTI!
+        let mix = getScalar(node, 'mix', 1);
+        let semi = getScalar(node, 'semitones', 12);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-mix') mix += getScalar(src, 'value', 0);
+          if (edge.targetPortId === 'param-semitones') semi += getScalar(src, 'value', 0);
+        }
+        // Unison (effective semitones === 0) or dry (effective mix === 0) without dynamic CV is LTI;
+        // any non-zero shift with non-zero mix uses time-varying dual read-head resampling (LTV).
         if (Math.abs(mix) > 0 && Math.abs(semi) > 0) {
           activeTimeVaryingNodes.push(`${node.id} (pitchShift ${semi} st)`);
           reasons.push(`Active '${node.id}' (pitchShift) uses time-varying dual read-head resampling (LTV).`);

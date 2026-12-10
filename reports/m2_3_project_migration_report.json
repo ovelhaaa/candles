@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "project_migration",
+  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "preM23LoadsStrictlyAsLegacy": true,
+  "validProjectUpgradedExplicitly": true,
+  "originalPreservedUntouched": true,
+  "algebraicCycleRejectedWithoutGraphMutation": true,
+  "status": "PASS"
+}

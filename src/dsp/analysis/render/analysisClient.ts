@@ -107,9 +107,13 @@ export class AcousticAnalysisClient {
       }
     };
 
-    // For complex modes (stereo-matrix / adaptiveCapture) within the 15s cap, yield before & after
-    // while still honoring AbortSignal inside renderNormalizedGraphOffline's per-block loop.
-    if (config.channelMode === 'stereo-matrix' || config.adaptiveCapture?.enabled) {
+    // For causal_topological_v1 or complex modes (stereo-matrix / adaptiveCapture) within the 15s cap,
+    // delegate directly to runAcousticAnalysisOnNormalizedGraph so causal execution semantics are honored.
+    if (
+      config.temporalSemantics === 'causal_topological_v1' ||
+      config.channelMode === 'stereo-matrix' ||
+      config.adaptiveCapture?.enabled
+    ) {
       await yieldToEventLoop();
       checkAbort();
       const res = runAcousticAnalysisOnNormalizedGraph(graph, diagnostics, config, {

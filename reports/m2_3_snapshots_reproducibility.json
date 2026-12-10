@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "causal_snapshots_reproducibility",
+  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "snapshotVersion": 2,
+  "kind": "reproducible",
+  "hasEmbeddedIR": true,
+  "compatibilityStatus": "executable",
+  "reexecuteOriginalIR": {
+    "rerunModeUsed": "reexecute_original_ir",
+    "exactGraphSignatureMatch": true,
+    "comparisonOutcome": "matched",
+    "maxMetricAbsDiff": 0
+  },
+  "recompileHistoricalGraph": {
+    "rerunModeUsed": "recompile_historical_graph",
+    "exactGraphSignatureMatch": true,
+    "comparisonOutcome": "matched",
+    "maxMetricAbsDiff": 0
+  },
+  "status": "PASS"
+}

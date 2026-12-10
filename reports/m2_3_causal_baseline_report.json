@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "causal_baseline_summary",
+  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "manifestPath": "reports/baselines/m2_3_causal/manifest.json",
+  "manifestPresent": true,
+  "presetCount": 9,
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": 2,
+  "presets": [
+    {
+      "presetName": "Schroeder Reverb",
+      "compilationSignature": "19fd3c56247d08c7546f2c47ed9de3a9ef887788ec2a5f7a21edf0c962296b33"
+    },
+    {
+      "presetName": "Simple Echo",
+      "compilationSignature": "8cc1bac921ac1a650839c36db40e9726071babe0df6cc36f31ffdbcb14d86aed"
+    },
+    {
+      "presetName": "4x4 FDN Reverb",
+      "compilationSignature": "262553ac7792379c0b4d58ad0428e6af2a2fcba10046c931aa0de5b02226e78e"
+    },
+    {
+      "presetName": "Simple Chorus",
+      "compilationSignature": "fabc11a6aa65fa8c34f84c4c0629add85458949e27be4bdc9c6ffef4bbabdac4"
+    },
+    {
+      "presetName": "Early Reflections & Diffusion",
+      "compilationSignature": "3f0f28d11d34c7242e63dccbd3c3baa98003749406035ddad7852fea677c111e"
+    },
+    {
+      "presetName": "Shimmer Echo",
+      "compilationSignature": "47785f5d64493fe244665fe0df0dbbd5a09c3eea7283aa7d69dcb444c51c6009"
+    },
+    {
+      "presetName": "Tape Echo",
+      "compilationSignature": "4f0fa5925ac2a2c29bb1278fe19b3f549c2349e50610708d91a149ecf61260ec"
+    },
+    {
+      "presetName": "Shimmer Reverb",
+      "compilationSignature": "0cb2bf91a29a042575044fd0ef03f73380bea949c7195dd97fc549f78bbdbab9"
+    },
+    {
+      "presetName": "Giant Space (FDN-8)",
+      "compilationSignature": "ccae5b26a94abcd458dd6ed2d024d943f8e63dbc8287dc2fe339957d99dca13e"
+    }
+  ],
+  "status": "PASS"
+}

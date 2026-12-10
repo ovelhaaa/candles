@@ -14,6 +14,7 @@
  *     curves only (explicitly flagged as non-re-executable).
  */
 
+import { GRAPH_COMPILER_VERSION, GRAPH_IR_SCHEMA_VERSION, GraphIR } from '../../compiler';
 import { DspGraph } from '../../contract/types';
 import { compareAnalysisSnapshots } from './abCompare';
 import { runAcousticAnalysisOnNormalizedGraph } from '../index';
@@ -26,6 +27,7 @@ import {
   AnalysisResult,
   AnalysisSnapshot,
   SnapshotAssetReference,
+  SnapshotRerunMode,
 } from '../types';
 
 export const DEFAULT_TEMPORAL_SEMANTICS = 'legacy_jacobi_1sample';
@@ -138,6 +140,10 @@ export function createAnalysisSnapshot(
   const bufferLimitHitCount = result.render.bufferLimitEvents.reduce((acc, e) => acc + e.hitCount, 0);
   const immutableGraph: DspGraph | undefined =
     kind === 'reproducible' ? JSON.parse(JSON.stringify(result.render.graph)) : undefined;
+  const immutableIR: GraphIR | undefined =
+    kind === 'reproducible' && result.render.compiledIR
+      ? JSON.parse(JSON.stringify(result.render.compiledIR))
+      : undefined;
   const assetReferences = extractAssetReferences(result.render.graph);
 
   return {
@@ -152,6 +158,7 @@ export function createAnalysisSnapshot(
     provenance: JSON.parse(JSON.stringify(result.provenance)),
     system: JSON.parse(JSON.stringify(result.system)),
     normalizedGraph: immutableGraph,
+    compiledIR: immutableIR,
     assetReferences,
     diagnostics: {
       faultCount: result.render.faultCount,
@@ -225,18 +232,22 @@ export interface SnapshotCompatibilityReport {
   dspContractVersion: number | null;
   runtimeVersion: string | null;
   graphSignatureMatches: boolean | null;
+  hasEmbeddedIR: boolean;
+  compilerVersionChanged: boolean;
   missingAssets: SnapshotAssetReference[];
   errors: string[];
   warnings: string[];
 }
 
 const KNOWN_TEMPORAL_SEMANTICS = new Set<string>(['legacy_jacobi_1sample', 'causal_topological_v1']);
-const EXECUTABLE_TEMPORAL_SEMANTICS = new Set<string>(['legacy_jacobi_1sample']);
+const EXECUTABLE_TEMPORAL_SEMANTICS = new Set<string>(['legacy_jacobi_1sample', 'causal_topological_v1']);
 const SUPPORTED_DSP_CONTRACT_VERSIONS = new Set<number>([1]);
 const KNOWN_RUNTIME_VERSIONS = new Set<string>([
   'candles-m1.3.0',
   'candles-m1.3.1',
   'candles-m2.1',
+  'candles-m2.2',
+  'candles-m2.3',
 ]);
 const RESERVED_SNAPSHOT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -279,6 +290,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion: null,
       runtimeVersion: null,
       graphSignatureMatches: null,
+      hasEmbeddedIR: false,
+      compilerVersionChanged: false,
       missingAssets: [],
       errors: ['Snapshot must be a plain JSON object.'],
       warnings: [],
@@ -294,6 +307,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion: null,
       runtimeVersion: null,
       graphSignatureMatches: null,
+      hasEmbeddedIR: false,
+      compilerVersionChanged: false,
       missingAssets: [],
       errors: ['Snapshot contains disallowed reserved keys (__proto__/constructor/prototype).'],
       warnings: [],
@@ -319,6 +334,10 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
         : typeof snapshot.normalizedGraph?.schemaVersion === 'number'
           ? snapshot.normalizedGraph.schemaVersion
           : null;
+  const hasEmbeddedIR = Boolean(snapshot.compiledIR && typeof snapshot.compiledIR === 'object');
+  const compilerVersionChanged = Boolean(
+    provenance?.compilerVersion && provenance.compilerVersion !== GRAPH_COMPILER_VERSION,
+  );
 
   if (snapshotVersion !== 1 && snapshotVersion !== 2) {
     errors.push(`Unsupported snapshotVersion=${String(snapshot.snapshotVersion)}; supported versions are 1 and 2.`);
@@ -330,6 +349,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion,
       runtimeVersion,
       graphSignatureMatches: null,
+      hasEmbeddedIR,
+      compilerVersionChanged,
       missingAssets: [],
       errors,
       warnings,
@@ -345,6 +366,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion,
       runtimeVersion,
       graphSignatureMatches: null,
+      hasEmbeddedIR,
+      compilerVersionChanged,
       missingAssets: [],
       errors: [],
       warnings: [
@@ -375,7 +398,7 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
     errors.push(`Embedded normalizedGraph.schemaVersion=${graph.schemaVersion} is not supported.`);
   }
 
-  // Validate temporalSemantics (CRITICAL: NEVER execute unknown or unimplemented semantics silently)
+  // Validate temporalSemantics (CRITICAL: NEVER execute unknown semantics silently)
   if (!temporalSemantics) {
     errors.push('Snapshot provenance is missing explicit temporalSemantics; refusing silent execution.');
   } else if (!KNOWN_TEMPORAL_SEMANTICS.has(temporalSemantics)) {
@@ -384,8 +407,32 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
     );
   } else if (!EXECUTABLE_TEMPORAL_SEMANTICS.has(temporalSemantics)) {
     errors.push(
-      `Temporal semantics "${temporalSemantics}" is recognized by the M2.1 Graph Compiler, but the causal execution engine is not yet implemented (deferred to M2.2).`,
+      `Temporal semantics "${temporalSemantics}" is not executable in this runtime build.`,
     );
+  }
+
+  // Validate embedded causal IR if present
+  if (temporalSemantics === 'causal_topological_v1' && snapshot.compiledIR) {
+    const ir = snapshot.compiledIR;
+    if (ir.irSchemaVersion !== GRAPH_IR_SCHEMA_VERSION) {
+      errors.push(
+        `Embedded compiledIR.irSchemaVersion=${String(ir.irSchemaVersion)} is not supported (expected ${GRAPH_IR_SCHEMA_VERSION}).`,
+      );
+    }
+    if (ir.temporalSemantics !== 'causal_topological_v1') {
+      errors.push(
+        `Embedded compiledIR.temporalSemantics="${String(ir.temporalSemantics)}" does not match causal_topological_v1.`,
+      );
+    }
+    if (
+      provenance?.compilationSignature &&
+      ir.signatures?.compilationSignature &&
+      ir.signatures.compilationSignature !== provenance.compilationSignature
+    ) {
+      errors.push(
+        `Embedded compiledIR compilationSignature mismatch: IR="${ir.signatures.compilationSignature}" vs provenance="${provenance.compilationSignature}".`,
+      );
+    }
   }
 
   // Validate analysisConfig (including combined DSP + analysis memory budget)
@@ -423,6 +470,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion,
       runtimeVersion,
       graphSignatureMatches,
+      hasEmbeddedIR,
+      compilerVersionChanged,
       missingAssets: [],
       errors,
       warnings,
@@ -446,6 +495,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
       dspContractVersion,
       runtimeVersion,
       graphSignatureMatches,
+      hasEmbeddedIR,
+      compilerVersionChanged,
       missingAssets,
       errors: [],
       warnings,
@@ -459,10 +510,18 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
     warnings.push('Snapshot provenance omitted runtimeVersion; executing in compatibility mode.');
   } else if (!KNOWN_RUNTIME_VERSIONS.has(runtimeVersion)) {
     status = 'compatibility_mode';
-    warnings.push(`Snapshot was recorded by unrecognized runtimeVersion "${runtimeVersion}"; executing in compatibility mode under ${temporalSemantics}.`);
-  } else if (runtimeVersion !== 'candles-m1.3.1' && runtimeVersion !== 'candles-m2.1') {
+    warnings.push(
+      `Snapshot was recorded by unrecognized runtimeVersion "${runtimeVersion}"; executing in compatibility mode under ${temporalSemantics}.`,
+    );
+  } else if (runtimeVersion === 'candles-m1.3.0') {
     status = 'compatibility_mode';
     warnings.push(`Snapshot was recorded under older runtimeVersion "${runtimeVersion}"; running in compatibility mode.`);
+  }
+
+  if (compilerVersionChanged) {
+    warnings.push(
+      `Snapshot was compiled with ${provenance?.compilerVersion}; current compiler is ${GRAPH_COMPILER_VERSION}. Choose reexecute_original_ir or recompile_historical_graph explicitly.`,
+    );
   }
 
   return {
@@ -473,6 +532,8 @@ export function validateSnapshotCompatibility(rawSnapshot: unknown): SnapshotCom
     dspContractVersion,
     runtimeVersion,
     graphSignatureMatches,
+    hasEmbeddedIR,
+    compilerVersionChanged,
     missingAssets: [],
     errors: [],
     warnings,
@@ -496,6 +557,9 @@ export interface SnapshotRerunOutput {
   rerunResult: AnalysisResult;
   rerunSnapshot: AnalysisSnapshot;
   comparison: ABComparisonResult;
+  rerunModeUsed: SnapshotRerunMode | 'legacy_direct';
+  compilerVersionChanged: boolean;
+  compilationSignatureChanged: boolean;
   exactGraphSignatureMatch: boolean;
   comparableMetricCount: number;
   comparisonOutcome: SnapshotComparisonOutcome;
@@ -508,12 +572,18 @@ export interface SnapshotRerunOutput {
 export interface RerunSnapshotOptions {
   /** Explicitly opt in to re-executing a graph with unbound audioFile nodes treated as silence */
   allowMissingAssetsAsSilence?: boolean;
+  /**
+   * Explicit causal snapshot replay mode (M2.3.12):
+   * - `reexecute_original_ir`: executes the exact stored `compiledIR` without recompiling
+   * - `recompile_historical_graph`: recompiles `normalizedGraph` with the current compiler
+   */
+  rerunMode?: SnapshotRerunMode;
 }
 
 /**
  * Re-executes a reproducible v2 snapshot in isolation WITHOUT touching any external/editor state.
- * Validates full compatibility BEFORE execution, verifies graph signature integrity, and
- * distinguishes exact matches from indeterminate zero-comparable-metric results.
+ * Validates full compatibility BEFORE execution, verifies graph signature integrity, supports
+ * causal IR replay vs historical recompilation, and distinguishes exact matches from indeterminate results.
  */
 export function rerunReproducibleSnapshot(
   snapshot: AnalysisSnapshot,
@@ -544,6 +614,7 @@ export function rerunReproducibleSnapshot(
   const effectiveConfig = assertValidAnalysisConfig(
     {
       ...baseConfig,
+      temporalSemantics: snapshot.provenance.temporalSemantics,
       ...(configOverrides ?? {}),
       excitation: {
         ...baseConfig.excitation,
@@ -556,8 +627,42 @@ export function rerunReproducibleSnapshot(
     { graph: graphClone },
   );
 
+  const isCausal = effectiveConfig.temporalSemantics === 'causal_topological_v1';
+  let rerunModeUsed: SnapshotRerunMode | 'legacy_direct' = 'legacy_direct';
+  let precompiledIR: GraphIR | undefined;
+
+  if (isCausal) {
+    const requestedMode: SnapshotRerunMode =
+      options.rerunMode ??
+      (snapshot.compiledIR &&
+      (!configOverrides ||
+        (configOverrides.sampleRate === undefined &&
+          configOverrides.memoryProfile === undefined &&
+          configOverrides.conservativeCausality === undefined &&
+          configOverrides.limiterMode === undefined))
+        ? 'reexecute_original_ir'
+        : 'recompile_historical_graph');
+
+    rerunModeUsed = requestedMode;
+
+    if (requestedMode === 'reexecute_original_ir') {
+      if (!snapshot.compiledIR) {
+        throw new Error(
+          `Snapshot "${snapshot.name}" cannot run in reexecute_original_ir mode because it does not embed compiledIR. Use rerunMode="recompile_historical_graph" explicitly.`,
+        );
+      }
+      if (snapshot.compiledIR.sampleRate !== effectiveConfig.sampleRate) {
+        throw new Error(
+          `Cannot use reexecute_original_ir with sampleRate override (${effectiveConfig.sampleRate} Hz != IR ${snapshot.compiledIR.sampleRate} Hz). Use rerunMode="recompile_historical_graph".`,
+        );
+      }
+      precompiledIR = JSON.parse(JSON.stringify(snapshot.compiledIR));
+    }
+  }
+
   const rerunResult = runAcousticAnalysisOnNormalizedGraph(graphClone, [], effectiveConfig, {
     presetName: snapshot.provenance.presetName,
+    precompiledIR,
   });
   const rerunSnapshot = createAnalysisSnapshot(rerunResult, `${snapshot.name} (Re-run)`, {
     kind: 'reproducible',
@@ -591,12 +696,26 @@ export function rerunReproducibleSnapshot(
         ? 'matched'
         : 'differs';
 
+  const compilerVersionChanged = Boolean(
+    snapshot.provenance.compilerVersion &&
+      rerunResult.provenance.compilerVersion &&
+      snapshot.provenance.compilerVersion !== rerunResult.provenance.compilerVersion,
+  );
+  const compilationSignatureChanged = Boolean(
+    snapshot.provenance.compilationSignature &&
+      rerunResult.provenance.compilationSignature &&
+      snapshot.provenance.compilationSignature !== rerunResult.provenance.compilationSignature,
+  );
+
   return {
     originalSnapshot: snapshot,
     compatibility,
     rerunResult,
     rerunSnapshot,
     comparison,
+    rerunModeUsed,
+    compilerVersionChanged,
+    compilationSignatureChanged,
     exactGraphSignatureMatch: rerunResult.provenance.graphSignature === snapshot.graphSignature,
     comparableMetricCount,
     comparisonOutcome,

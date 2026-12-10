@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "browser_benchmarks",
+  "generatedAtIso": "2026-12-10T17:53:47.902Z",
+  "status": "PASS",
+  "environment": {
+    "driver": "playwright_chromium_headless",
+    "executableSource": "system_fallback",
+    "clockAvailableInWorklet": false,
+    "honestyNote": "performance.now() was NOT available inside AudioWorkletGlobalScope in this Chromium build; quantum durations are honestly reported as null (never fabricated)."
+  },
+  "presets": [
+    {
+      "presetName": "Tape Echo",
+      "engine": "causal_topological_v1",
+      "sampleRate": 44100,
+      "quantumSize": 128,
+      "quantumBudgetMs": 2.9024943310657596,
+      "clockAvailable": false,
+      "avgQuantumDurationMs": null,
+      "maxQuantumDurationMs": null,
+      "quantumBudgetFraction": null,
+      "quantaProcessed": 2625,
+      "compileTimeMs": 15.3,
+      "prepareTimeMs": 0,
+      "memoryBytes": 212660,
+      "faultCount": 0
+    },
+    {
+      "presetName": "4x4 FDN Reverb",
+      "engine": "causal_topological_v1",
+      "sampleRate": 44100,
+      "quantumSize": 128,
+      "quantumBudgetMs": 2.9024943310657596,
+      "clockAvailable": false,
+      "avgQuantumDurationMs": null,
+      "maxQuantumDurationMs": null,
+      "quantumBudgetFraction": null,
+      "quantaProcessed": 3076,
+      "compileTimeMs": 20.2,
+      "prepareTimeMs": 0,
+      "memoryBytes": 125606,
+      "faultCount": 0
+    },
+    {
+      "presetName": "Shimmer Reverb",
+      "engine": "causal_topological_v1",
+      "sampleRate": 44100,
+      "quantumSize": 128,
+      "quantumBudgetMs": 2.9024943310657596,
+      "clockAvailable": false,
+      "avgQuantumDurationMs": null,
+      "maxQuantumDurationMs": null,
+      "quantumBudgetFraction": null,
+      "quantaProcessed": 3493,
+      "compileTimeMs": 29,
+      "prepareTimeMs": 0,
+      "memoryBytes": 157199,
+      "faultCount": 0
+    },
+    {
+      "presetName": "Giant Space (FDN-8)",
+      "engine": "causal_topological_v1",
+      "sampleRate": 44100,
+      "quantumSize": 128,
+      "quantumBudgetMs": 2.9024943310657596,
+      "clockAvailable": false,
+      "avgQuantumDurationMs": null,
+      "maxQuantumDurationMs": null,
+      "quantumBudgetFraction": null,
+      "quantaProcessed": 3920,
+      "compileTimeMs": 37.2,
+      "prepareTimeMs": 0,
+      "memoryBytes": 512590,
+      "faultCount": 0
+    }
+  ]
+}

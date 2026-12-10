@@ -28,6 +28,9 @@ export function PresetsPanel() {
     macros,
     analysisConfig,
     analysisSnapshots,
+    runtimeEngine,
+    conservativeCausality,
+    setMigrationModalOpen,
   } = useStore();
   const [userPresets, setUserPresets] = useState<any[]>([]);
   const [savedProjects, setSavedProjects] = useState<CandlesProject[]>([]);
@@ -100,6 +103,8 @@ export function PresetsPanel() {
       macros,
       analysisSettings: analysisConfig,
       snapshots: analysisSnapshots,
+      temporalSemantics: runtimeEngine,
+      conservativeCausality,
     });
     const res = saveProjectToStorage(project);
     if (!res.saved) {
@@ -112,8 +117,8 @@ export function PresetsPanel() {
     setProjectStatus({
       type: assetWarn ? 'warn' : 'ok',
       text: assetWarn
-        ? `Saved "${project.metadata.name}" with ${Object.keys(project.macros).length} macro(s). External/local audioFile binaries are stored as metadata references only.`
-        : `Saved reproducible project "${project.metadata.name}" (${Object.keys(project.macros).length} macro(s), ${project.snapshots.length} snapshot(s)).`,
+        ? `Saved "${project.metadata.name}" [${project.metadata.temporalSemantics}] with ${Object.keys(project.macros).length} macro(s). External/local audioFile binaries are stored as metadata references only.`
+        : `Saved reproducible project "${project.metadata.name}" [${project.metadata.temporalSemantics}] (${Object.keys(project.macros).length} macro(s), ${project.snapshots.length} snapshot(s)).`,
     });
   };
 
@@ -125,6 +130,8 @@ export function PresetsPanel() {
       macros,
       analysisSettings: analysisConfig,
       snapshots: analysisSnapshots,
+      temporalSemantics: runtimeEngine,
+      conservativeCausality,
     });
     const json = serializeProjectJson(project);
     const blob = new Blob([json], { type: 'application/json' });
@@ -406,37 +413,66 @@ export function PresetsPanel() {
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                  Saved Projects ({savedProjects.length})
-                </h3>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Saved Projects ({savedProjects.length})
+                  </h3>
+                  {runtimeEngine === 'legacy_jacobi_1sample' && (
+                    <button
+                      onClick={() => {
+                        setPresetsOpen(false);
+                        setMigrationModalOpen(true);
+                      }}
+                      className="text-[10px] font-mono text-emerald-300 hover:text-emerald-200 underline cursor-pointer"
+                    >
+                      Upgrade Current to Causal
+                    </button>
+                  )}
+                </div>
                 {savedProjects.length === 0 ? (
                   <div className="text-xs text-slate-500 italic py-4 text-center">
                     No saved v1 projects yet.
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {savedProjects.map((proj) => (
-                      <div
-                        key={proj.metadata.id}
-                        className="flex items-stretch bg-slate-800/50 border border-slate-700/60 rounded-xl overflow-hidden"
-                      >
-                        <button
-                          onClick={() => handleLoadProject(proj)}
-                          className="flex-1 text-left p-3 hover:bg-slate-800 transition-colors"
+                    {savedProjects.map((proj) => {
+                      const isCausalProj =
+                        (proj.executionConfig?.temporalSemantics ?? proj.metadata.temporalSemantics) ===
+                        'causal_topological_v1';
+                      return (
+                        <div
+                          key={proj.metadata.id}
+                          className="flex items-stretch bg-slate-800/50 border border-slate-700/60 rounded-xl overflow-hidden"
                         >
-                          <div className="font-semibold text-slate-200 text-sm">{proj.metadata.name}</div>
-                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                            {proj.graph.nodes.length} nodes • {Object.keys(proj.macros).length} macros • {proj.snapshots.length} snaps
-                          </div>
-                        </button>
-                        <button
-                          onClick={(e) => handleDeleteProject(proj.metadata.id, e)}
-                          className="px-3 border-l border-slate-700/50 hover:bg-red-900/30 text-slate-500 hover:text-red-400"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    ))}
+                          <button
+                            onClick={() => handleLoadProject(proj)}
+                            className="flex-1 text-left p-3 hover:bg-slate-800 transition-colors"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-slate-200 text-sm">{proj.metadata.name}</span>
+                              <span
+                                className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
+                                  isCausalProj
+                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                                }`}
+                              >
+                                {isCausalProj ? 'CAUSAL v1' : 'LEGACY'}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                              {proj.graph.nodes.length} nodes • {Object.keys(proj.macros).length} macros • {proj.snapshots.length} snaps
+                            </div>
+                          </button>
+                          <button
+                            onClick={(e) => handleDeleteProject(proj.metadata.id, e)}
+                            className="px-3 border-l border-slate-700/50 hover:bg-red-900/30 text-slate-500 hover:text-red-400"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

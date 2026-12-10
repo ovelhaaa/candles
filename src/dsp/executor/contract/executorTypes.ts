@@ -1,9 +1,9 @@
 /**
- * Causal Execution Engine Public Contract & Diagnostic Types — Candles M2.2
+ * Causal Execution Engine Public Contract & Diagnostic Types — Candles M2.3
  *
  * Pure TypeScript, zero React/DOM/WebAudio/AudioWorklet dependencies.
- * Designed for deterministic headless/offline execution of Graph IR Schema v2
- * under `causal_topological_v1` semantics and future C++ parity.
+ * Designed for deterministic headless, offline, and real-time AudioWorklet execution
+ * of Graph IR Schema v2 under `causal_topological_v1` semantics and future C++ parity.
  */
 
 import {
@@ -17,7 +17,60 @@ import { MemoryProfile } from '../../memory/bufferPolicy';
 import { DelayInterpolationMode } from '../../primitives/interpolation';
 import { DspPrecisionPolicy } from '../../primitives/numericalPolicy';
 
+export const EXECUTOR_STATE_LAYOUT_VERSION = 2 as const;
+
 export type ExecutorTelemetryMode = 'normal' | 'diagnostic' | 'offline';
+
+export type DiagnosticLevel = 'off' | 'normal' | 'diagnostic' | 'qualification';
+
+export type PlanTransitionMemoryMode = 'replace' | 'state_transfer' | 'crossfade';
+
+export interface MemoryBudgetLimits {
+  /** Hard byte limit for total typed arrays (including transition peak when activePlanBytes > 0) */
+  memoryBudgetBytes: number;
+  /** Maximum node count allowed in a prepared plan */
+  maxNodes: number;
+  /** Maximum scheduled instruction count allowed */
+  maxOperations: number;
+  /** Maximum circular delay buffer slots allowed */
+  maxBuffers: number;
+  /** Maximum capacity in samples for a single circular buffer (per channel) */
+  maxBufferCapacitySamples: number;
+  /** Maximum aggregate sample capacity across all circular buffers (per channel) */
+  maxAggregateBufferSamples: number;
+  /** Maximum byte size for external audio assets */
+  maxAssetBytes: number;
+}
+
+export const DEFAULT_EXECUTOR_MEMORY_LIMITS: MemoryBudgetLimits = {
+  memoryBudgetBytes: 64 * 1024 * 1024, // 64 MB default operational cap
+  maxNodes: 512,
+  maxOperations: 4096,
+  maxBuffers: 256,
+  maxBufferCapacitySamples: 48000 * 30, // 30s @ 48 kHz per single delay line
+  maxAggregateBufferSamples: 48000 * 120, // 120s aggregate per channel
+  maxAssetBytes: 64 * 1024 * 1024,
+};
+
+export interface MemoryPreflightEstimate {
+  ok: boolean;
+  nodeCount: number;
+  operationCount: number;
+  bufferCount: number;
+  aggregateBufferSamples: number;
+  maxSingleBufferSamples: number;
+  signalStorageBytes: number;
+  parameterStorageBytes: number;
+  scalarStateBytes: number;
+  delayBufferBytes: number;
+  diagnosticBufferBytes: number;
+  candidateTotalBytes: number;
+  activePlanBytes: number;
+  transitionOverheadBytes: number;
+  peakTotalBytes: number;
+  budgetBytes: number;
+  violations: string[];
+}
 
 export interface ExecutorOptions {
   /** Delay-line interpolation mode (default: 'cubic') */
@@ -34,8 +87,16 @@ export interface ExecutorOptions {
   diagnosticMode?: boolean;
   /** Internal energy telemetry mode (default: 'normal') */
   telemetryMode?: ExecutorTelemetryMode;
-  /** Optional hard byte limit enforced during prepare() */
+  /** Optional unified diagnostic verbosity level */
+  diagnosticLevel?: DiagnosticLevel;
+  /** Optional hard byte limit enforced BEFORE allocation during prepare() */
   memoryBudgetBytes?: number;
+  /** Optional fine-grained aggregate limits enforced BEFORE allocation */
+  memoryLimits?: Partial<MemoryBudgetLimits>;
+  /** Bytes currently held by an active plan when preparing a candidate plan during transition */
+  activePlanBytes?: number;
+  /** Transition mode used to compute peak memory overhead during preflight */
+  transitionMode?: PlanTransitionMemoryMode;
 }
 
 export interface PreparedPlanSummary {
@@ -50,28 +111,75 @@ export interface PreparedPlanSummary {
   memoryProfile: MemoryProfile;
   precisionPolicy: DspPrecisionPolicy;
   totalTypedArrayBytes: number;
+  stateLayoutVersion: number;
+  preflightEstimate?: MemoryPreflightEstimate;
 }
 
 export interface ExecutorPrepareResult {
   ok: boolean;
   diagnostics: CompilerDiagnostic[];
   planSummary: PreparedPlanSummary | null;
+  preflight?: MemoryPreflightEstimate;
+}
+
+export type ParameterUpdatePolicyAction =
+  | 'HOT_UPDATE'
+  | 'RECOMPILE_REQUIRED'
+  | 'BUFFER_RESIZE_REQUIRED'
+  | 'REJECTED'
+  | 'RESET_REQUIRED';
+
+export interface ParameterUpdateOptions {
+  /**
+   * Allow synchronous circular-buffer resize inside `updateParameter()`.
+   * Default `true` for headless/offline backward compatibility; MUST be `false`
+   * in the real-time AudioWorklet hot path so allocations never happen inside process().
+   */
+  allowSynchronousResize?: boolean;
+  /** Optional override for global memory budget enforcement during resize */
+  memoryBudgetBytes?: number;
 }
 
 export interface ParameterUpdateResult {
   ok: boolean;
   action: ParameterUpdateAction;
+  policyAction: ParameterUpdatePolicyAction;
   applied: boolean;
   smoothingActive: boolean;
   bufferResized: boolean;
+  nominalValue: number | string | number[][] | null;
+  effectiveValue: number | string | number[][] | null;
+  clamped: boolean;
+  clampedReason?: string;
   reason: string;
 }
 
+export type NodeStateTransferDecisionKind =
+  | 'full_transfer'
+  | 'partial_transfer'
+  | 'history_only'
+  | 'reset_required'
+  | 'incompatible';
+
+export interface NodeStateTransferDecision {
+  nodeId: string;
+  nodeType: DspNodeType;
+  decision: NodeStateTransferDecisionKind;
+  transferredParams: string[];
+  resetParams: string[];
+  bufferAction: 'none' | 'copied' | 'resized' | 'reset';
+  stateAction: 'none' | 'copied' | 'reset';
+  reasons: string[];
+}
+
 export interface StateTransferReport {
+  compatible: boolean;
+  globalResetReason?: string;
   transferredNodeIds: string[];
   resizedBufferNodeIds: string[];
   resetNodeIds: string[];
   skippedIncompatible: Array<{ nodeId: string; reason: string }>;
+  decisions: NodeStateTransferDecision[];
 }
 
 export interface RuntimeFaultEntry {
@@ -126,6 +234,8 @@ export interface ExecutorNodeEnergyEntry {
   nodeId: string;
   nodeType: DspNodeType;
   energy: number;
+  energyL: number;
+  energyR: number;
   rms: number;
   capacitySamples: number;
 }
@@ -137,21 +247,36 @@ export interface ExecutorInternalEnergyReport {
   perNode: ExecutorNodeEnergyEntry[];
 }
 
+export interface ExecutorPerOutputTelemetry {
+  outputPort: string;
+  peak: number;
+  energy: number;
+  energyL: number;
+  energyR: number;
+  rms: number;
+}
+
 export interface ExecutorNodeTelemetrySnapshot {
   nodeId: string;
   nodeType: DspNodeType;
   peak: number;
   rms: number;
   sampleCount: number;
+  outputCount: number;
+  channelEnergyL: number;
+  channelEnergyR: number;
   lastWindowEnergy: number;
   prevWindowEnergy: number;
+  energyGrowthDetected: boolean;
   excessiveAmplitudeCount: number;
   nonFiniteCount: number;
   recoveryCount: number;
+  perOutput?: ExecutorPerOutputTelemetry[];
 }
 
 export interface ExecutorDiagnostics {
   executorVersion: string;
+  stateLayoutVersion: number;
   compilerVersion: string | null;
   irSchemaVersion: number | null;
   temporalSemantics: TemporalSemantics;
@@ -197,6 +322,7 @@ export interface CausalExecutor {
     nodeId: string,
     paramName: string,
     nextValue: number | string | number[][],
+    options?: ParameterUpdateOptions,
   ): ParameterUpdateResult;
   transferCompatibleStateFrom(previous: CausalExecutor): StateTransferReport;
   setAudioFile(
@@ -205,6 +331,7 @@ export interface CausalExecutor {
     bufferR?: Float32Array | null,
     playing?: boolean,
   ): void;
+  removeAudioFile?(nodeId: string): void;
   playAudioFile(nodeId: string, playing: boolean, resetPtr?: boolean): void;
   triggerLatencyPing(nodeId: string): void;
   getLatencyResult(nodeId: string): number | null;

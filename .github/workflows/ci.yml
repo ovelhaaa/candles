@@ -1,4 +1,4 @@
-name: CI — Candles M2.2 Causal Executor & Qualification Pipeline
+name: CI — Candles M2.3 Dual-Engine Runtime & Acoustic Qualification Pipeline
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       - name: TypeScript typecheck
         run: npm run lint
 
-      - name: Production Vite build
+      - name: Production Vite build (including ES Worklet & Compiler Worker bundles)
         run: npm run build
 
       - name: Core, DSP, Analysis & Persistence Test Suite
@@ -36,11 +36,17 @@ jobs:
       - name: M2.2 Causal Execution Engine Test Suite (8 sub-suites)
         run: npm run test:executor
 
+      - name: M2.3 Runtime Integration, Parity, State Transfer, Preflight & Migration Suite
+        run: npm run test:integration
+
       - name: M1.3.1 Golden Baseline & M2 Temporal Reference Fixtures
         run: npm run test:baseline
 
-      - name: Read-Only Legacy Golden Baseline Verification (m1_3_1)
+      - name: Read-Only Legacy Golden Baseline Verification (m1_3_1 — 9/9 bit-exact)
         run: npm run baseline:verify
+
+      - name: Read-Only Causal Frozen Baseline Verification (m2_3_causal — 9/9 bit-exact)
+        run: npm run baseline:verify:causal
 
       - name: M1.3 Extended Acoustic & Controlled Experiments Suite
         run: npm run test:analysis:extended
@@ -51,17 +57,17 @@ jobs:
       - name: M2.2 Extended 15s & 30s Limiter-OFF Stability Suite (Causal)
         run: npm run test:executor:stability:extended
 
-      - name: Generate M2.2 Qualification Reports & Head-to-Head Benchmarks
-        run: npm run report:m2-2
+      - name: Generate M2.3 Headless Qualification Reports
+        run: npm run report:m2-3
 
-      - name: Upload M2.2 Verification Reports Artifact
+      - name: Upload M2.3 Verification Reports Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2-2-verification-reports
+          name: m2-3-verification-reports
           path: |
-            reports/m2_2_*.json
-            reports/baselines/m2_2_causal/manifest.json
+            reports/m2_3_*.json
+            reports/baselines/m2_3_causal/manifest.json
           if-no-files-found: ignore
 
   browser-verify:
@@ -86,16 +92,18 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Run Headless Chromium Production Qualification (/ and /candles/ + Compiler Inspector)
-        run: npm run test:browser
+      - name: Run Headless Chromium Dual-Engine Production Qualification (/ and /candles/)
+        run: npm run test:browser:causal
 
-      - name: Upload Browser Qualification Report & Screenshots
+      - name: Upload Browser Qualification Reports & Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2-2-browser-qualification
+          name: m2-3-browser-qualification
           path: |
             reports/m1_3_1_browser_verification.json
+            reports/m2_3_browser_parity.json
+            reports/m2_3_browser_benchmarks.json
             reports/screenshots/*.png
           if-no-files-found: ignore
 
@@ -104,51 +112,114 @@ jobs:
     needs: [verify, browser-verify]
     if: always()
     steps:
-      - name: Download M2.2 Verification Reports
+      - name: Download M2.3 Verification Reports
         uses: actions/download-artifact@v4
         with:
-          name: m2-2-verification-reports
+          name: m2-3-verification-reports
           path: reports-merged
         continue-on-error: true
 
       - name: Download Browser Qualification Artifact
         uses: actions/download-artifact@v4
         with:
-          name: m2-2-browser-qualification
+          name: m2-3-browser-qualification
           path: reports-browser
         continue-on-error: true
 
-      - name: Consolidate Final Qualification Report After Browser Verification
+      - name: Consolidate Final Qualification Report with Honest Overall Status (M2.3.0-F)
+        env:
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          BROWSER_RESULT: ${{ needs.browser-verify.result }}
+          GITHUB_SHA_VAL: ${{ github.sha }}
+          GITHUB_RUN_ID_VAL: ${{ github.run_id }}
         run: |
           node -e '
             const fs = require("node:fs");
             const path = require("node:path");
-            const consPath = path.resolve("reports-merged/m2_2_consolidated_qualification.json");
-            const browserPath = path.resolve("reports-browser/reports/m1_3_1_browser_verification.json");
-            const browserAltPath = path.resolve("reports-browser/m1_3_1_browser_verification.json");
-            const consolidated = fs.existsSync(consPath)
-              ? JSON.parse(fs.readFileSync(consPath, "utf8"))
-              : { milestone: "M2.2", overallStatus: "FAIL", missingVerifyArtifact: true };
-            const bPath = fs.existsSync(browserPath) ? browserPath : fs.existsSync(browserAltPath) ? browserAltPath : null;
-            consolidated.ciConsolidation = {
-              consolidatedAt: new Date().toISOString(),
-              verifyJobResult: "${{ needs.verify.result }}",
-              browserVerifyJobResult: "${{ needs.browser-verify.result }}",
-              browserReportAttached: Boolean(bPath),
-              browserReportSummary: bPath ? JSON.parse(fs.readFileSync(bPath, "utf8")) : null,
+            const readIf = (p) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null);
+            const verifyRes = process.env.VERIFY_RESULT || "unknown";
+            const browserRes = process.env.BROWSER_RESULT || "unknown";
+
+            const baseValidation =
+              readIf(path.resolve("reports-merged/reports/m2_3_validation_report.json")) ||
+              readIf(path.resolve("reports-merged/m2_3_validation_report.json")) ||
+              { schemaVersion: 1, milestone: "M2.3", reportType: "consolidated_validation", gates: {} };
+
+            const browserParity =
+              readIf(path.resolve("reports-browser/reports/m2_3_browser_parity.json")) ||
+              readIf(path.resolve("reports-browser/m2_3_browser_parity.json"));
+            const browserBench =
+              readIf(path.resolve("reports-browser/reports/m2_3_browser_benchmarks.json")) ||
+              readIf(path.resolve("reports-browser/m2_3_browser_benchmarks.json"));
+
+            // Never reuse stale browser evidence when browser-verify failed, was skipped, or produced no artifact!
+            const browserGateStatus =
+              browserRes === "skipped"
+                ? "NOT_RUN"
+                : browserRes === "cancelled"
+                  ? "BLOCKED"
+                  : browserRes !== "success" || !browserParity
+                    ? "FAIL"
+                    : browserParity.ok || browserParity.overallStatus === "PASS"
+                      ? "PASS"
+                      : "FAIL";
+
+            const benchGateStatus =
+              browserRes === "skipped"
+                ? "NOT_RUN"
+                : browserRes === "cancelled"
+                  ? "BLOCKED"
+                  : browserRes !== "success" || !browserBench
+                    ? "FAIL"
+                    : browserBench.status === "PASS"
+                      ? "PASS"
+                      : "FAIL";
+
+            const gates = {
+              ...(baseValidation.gates || {}),
+              verifyJob: verifyRes === "success" ? "PASS" : verifyRes === "skipped" ? "NOT_RUN" : "FAIL",
+              realBrowserQualification: browserGateStatus,
+              realBrowserBenchmarks: benchGateStatus,
             };
+
+            const vals = Object.values(gates);
+            let overallStatus = "PASS";
+            if (vals.includes("FAIL")) overallStatus = "FAIL";
+            else if (vals.includes("BLOCKED")) overallStatus = "BLOCKED";
+            else if (vals.includes("NOT_RUN")) overallStatus = "NOT_RUN";
+            else if (vals.length === 0) overallStatus = "INDETERMINATE";
+
+            const consolidated = {
+              ...baseValidation,
+              overallStatus,
+              gates,
+              ciConsolidation: {
+                consolidatedAt: new Date().toISOString(),
+                commitSha: process.env.GITHUB_SHA_VAL || null,
+                runId: process.env.GITHUB_RUN_ID_VAL || null,
+                verifyJobResult: verifyRes,
+                browserVerifyJobResult: browserRes,
+                browserParityAttached: Boolean(browserParity),
+                browserBenchmarksAttached: Boolean(browserBench),
+              },
+            };
+
             fs.mkdirSync("reports-final", { recursive: true });
             fs.writeFileSync(
-              path.resolve("reports-final/m2_2_consolidated_qualification.json"),
+              path.resolve("reports-final/m2_3_validation_report.json"),
               JSON.stringify(consolidated, null, 2) + "\n",
               "utf8"
             );
+            console.log(JSON.stringify(consolidated, null, 2));
+            if (overallStatus !== "PASS") {
+              process.exitCode = 1;
+            }
           '
 
       - name: Upload Final Consolidated Qualification Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2-2-consolidated-qualification
-          path: reports-final/m2_2_consolidated_qualification.json
+          name: m2-3-consolidated-qualification
+          path: reports-final/m2_3_validation_report.json
           if-no-files-found: ignore

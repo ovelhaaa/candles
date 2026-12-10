@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M2.3",
+  "reportType": "parity_report",
+  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "isolatedPrimitiveParity": [
+    {
+      "primitive": "delay_cubic",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "delay_linear",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "lpf",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "hpf",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "damping",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "biquad_lowpass",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "allpass",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "comb",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "clamp_tanh",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "tremolo",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0.0000686943531036377,
+      "tolerance": 0.0001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "chorus",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0.001680321991443634,
+      "tolerance": 0.002,
+      "status": "PASS"
+    },
+    {
+      "primitive": "phaser",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0.00003505498170852661,
+      "tolerance": 0.002,
+      "status": "PASS"
+    },
+    {
+      "primitive": "pitchShift",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0.023096601478755474,
+      "tolerance": 0.03,
+      "status": "PASS"
+    },
+    {
+      "primitive": "fdn4_out1",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    },
+    {
+      "primitive": "fdn8_out1",
+      "alignedHopShiftSamples": 2,
+      "maxAbsDiff": 0,
+      "tolerance": 0.000001,
+      "status": "PASS"
+    }
+  ],
+  "headlessVsWorkletCoreCausalParity": [
+    {
+      "presetName": "Schroeder Reverb",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Simple Echo",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "4x4 FDN Reverb",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Simple Chorus",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Early Reflections & Diffusion",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Shimmer Echo",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Tape Echo",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Shimmer Reverb",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    },
+    {
+      "presetName": "Giant Space (FDN-8)",
+      "maxSampleAbsDiff": 0,
+      "classification": "bit_exact"
+    }
+  ],
+  "allIsolatedPass": true,
+  "allWorkletCoreBitExact": true
+}

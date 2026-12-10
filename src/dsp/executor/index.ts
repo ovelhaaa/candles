@@ -90,5 +90,10 @@ export function prepareCausalExecutorFromIR(
 }
 
 export * from './contract/executorTypes';
-export { prepareCausalPlan, InstructionOpcode } from './preparation/preparePlan';
+export {
+  estimatePlanMemoryPreflight,
+  InstructionOpcode,
+  prepareCausalPlan,
+  resolveMemoryLimits,
+} from './preparation/preparePlan';
 export { CandlesCausalExecutor, createCausalExecutor };
