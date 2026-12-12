@@ -256,6 +256,27 @@ export interface ExecutorPerOutputTelemetry {
   rms: number;
 }
 
+export interface StereoFdnLineTelemetry {
+  lineIndex: number;
+  delaySamples: number;
+  delayMs: number;
+  capacitySamples: number;
+  monoBufferBytes: number;
+  peak: number;
+  rms: number;
+  accumulatedEnergy: number;
+  storedBufferEnergy: number;
+  faultCount: number;
+}
+
+export interface StereoFdnMemoryTelemetry {
+  dimension: number;
+  monoDelayBytes: number;
+  stereoEquivalentDelayBytes: number;
+  savingsBytes: number;
+  fastPath: string;
+}
+
 export interface ExecutorNodeTelemetrySnapshot {
   nodeId: string;
   nodeType: DspNodeType;
@@ -272,6 +293,8 @@ export interface ExecutorNodeTelemetrySnapshot {
   nonFiniteCount: number;
   recoveryCount: number;
   perOutput?: ExecutorPerOutputTelemetry[];
+  stereoFdnLines?: StereoFdnLineTelemetry[];
+  stereoFdnMemory?: StereoFdnMemoryTelemetry;
 }
 
 export interface ExecutorDiagnostics {

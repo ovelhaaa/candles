@@ -56,12 +56,14 @@ type AppState = {
   isAnalysisOpen: boolean;
   isCompilerOpen: boolean;
   isDiffusionDesignerOpen: boolean;
+  isFdnDesignerOpen: boolean;
   setAddNodeOpen: (isOpen: boolean) => void;
   setPropertiesOpen: (isOpen: boolean) => void;
   setPresetsOpen: (isOpen: boolean) => void;
   setAnalysisOpen: (isOpen: boolean) => void;
   setCompilerOpen: (isOpen: boolean) => void;
   setDiffusionDesignerOpen: (isOpen: boolean) => void;
+  setFdnDesignerOpen: (isOpen: boolean) => void;
   insertDiffusionSubgraph: (subNodes: AppNode[], subEdges: Edge[], switchToCausal?: boolean) => void;
 
   // M2.1/M2.3 Graph Compiler Inspector & Dual-Engine Runtime state
@@ -409,6 +411,7 @@ export const useStore = create<AppState>((set, get) => ({
   isAnalysisOpen: false,
   isCompilerOpen: false,
   isDiffusionDesignerOpen: false,
+  isFdnDesignerOpen: false,
   setAddNodeOpen: (isOpen) => set({ isAddNodeOpen: isOpen }),
   setPropertiesOpen: (isOpen) => set({ isPropertiesOpen: isOpen }),
   setPresetsOpen: (isOpen) => set({ isPresetsOpen: isOpen }),
@@ -416,12 +419,14 @@ export const useStore = create<AppState>((set, get) => ({
     isAnalysisOpen: isOpen,
     isCompilerOpen: isOpen ? false : state.isCompilerOpen,
     isDiffusionDesignerOpen: isOpen ? false : state.isDiffusionDesignerOpen,
+    isFdnDesignerOpen: isOpen ? false : state.isFdnDesignerOpen,
   })),
   setCompilerOpen: (isOpen) => {
     set((state) => ({
       isCompilerOpen: isOpen,
       isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
       isDiffusionDesignerOpen: isOpen ? false : state.isDiffusionDesignerOpen,
+      isFdnDesignerOpen: isOpen ? false : state.isFdnDesignerOpen,
     }));
     if (isOpen) {
       const st = get();
@@ -434,6 +439,13 @@ export const useStore = create<AppState>((set, get) => ({
     isDiffusionDesignerOpen: isOpen,
     isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
     isCompilerOpen: isOpen ? false : state.isCompilerOpen,
+    isFdnDesignerOpen: isOpen ? false : state.isFdnDesignerOpen,
+  })),
+  setFdnDesignerOpen: (isOpen) => set((state) => ({
+    isFdnDesignerOpen: isOpen,
+    isAnalysisOpen: isOpen ? false : state.isAnalysisOpen,
+    isCompilerOpen: isOpen ? false : state.isCompilerOpen,
+    isDiffusionDesignerOpen: isOpen ? false : state.isDiffusionDesignerOpen,
   })),
   insertDiffusionSubgraph: (subNodes, subEdges, switchToCausal = true) => {
     if (!subNodes || subNodes.length === 0) return;

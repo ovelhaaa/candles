@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "browser_qualification",
+  "generatedAtIso": "2026-12-11T20:15:49.495Z",
+  "elapsedMs": 67387,
+  "ok": true,
+  "overallStatus": "PASS",
+  "routesVerified": [
+    "/",
+    "/candles/"
+  ],
+  "topBarZeroOverlap1440px": true,
+  "topBarOverlapCount": 0,
+  "fdnDesigner": {
+    "nonMutatingOnGenerate": true,
+    "customMatrixPreservedVerbatim": true,
+    "orthoErrAfterEdit": 1.89,
+    "explicitProjectRestoredOrthogonality": true,
+    "orthoErrAfterProj": 2.88e-16,
+    "energyFlowRowCount": 4,
+    "workerBadgeText": "WEB WORKER",
+    "equalMemoryRowCount": 6,
+    "sweepRowCount": 8
+  },
+  "stereoFdnLabPresets": {
+    "listedPresetCount": 7,
+    "liveCausalWorkletChecks": {
+      "m32-compact-stereo-tank": {
+        "presetName": "Compact Stereo Tank",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.764054,
+        "faultCount": 0,
+        "memoryBytes": 24265
+      },
+      "m32-dense-eight": {
+        "presetName": "Dense Eight",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.511142,
+        "faultCount": 0,
+        "memoryBytes": 48273
+      }
+    },
+    "allStereoFdnAudioOk": true
+  },
+  "historicalM23AndM31BrowserGateOk": true,
+  "screenshots": [
+    "reports/screenshots/m3-2-fdn-designer.png",
+    "reports/screenshots/m3-2-matrix-inspector.png",
+    "reports/screenshots/m3-2-energy-flow.png",
+    "reports/screenshots/m3-2-experiments.png",
+    "reports/screenshots/m3-2-stereo-fdn-presets.png"
+  ]
+}

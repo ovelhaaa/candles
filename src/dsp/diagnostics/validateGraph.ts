@@ -204,6 +204,60 @@ export function validateDspGraph(graph: DspGraph): {
             paramName,
             message: `Matrix parameter '${paramName}' on '${node.id}' has wrong kind.`,
           });
+        } else if (paramSpec.allowRectangular) {
+          const m = paramVal.value;
+          if (!Array.isArray(m)) {
+            diagnostics.push({
+              code: 'INVALID_MATRIX_DIMENSIONS',
+              severity: 'ERROR',
+              nodeId: node.id,
+              paramName,
+              message: `Rectangular matrix '${paramName}' on '${node.id}' must be a 2D array.`,
+            });
+          } else if (m.length === 0) {
+            if (!paramSpec.allowEmpty) {
+              diagnostics.push({
+                code: 'INVALID_MATRIX_DIMENSIONS',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Rectangular matrix '${paramName}' on '${node.id}' cannot be empty.`,
+              });
+            }
+          } else {
+            const cols = Array.isArray(m[0]) ? m[0].length : 0;
+            let dimOk = m.length >= 1 && m.length <= 16 && cols >= 1 && cols <= 16;
+            let finiteOk = true;
+            for (let r = 0; r < m.length; r++) {
+              if (!Array.isArray(m[r]) || m[r].length !== cols) {
+                dimOk = false;
+                break;
+              }
+              for (let c = 0; c < cols; c++) {
+                if (typeof m[r][c] !== 'number' || !Number.isFinite(m[r][c])) {
+                  finiteOk = false;
+                }
+              }
+            }
+            if (!dimOk) {
+              diagnostics.push({
+                code: 'INVALID_MATRIX_DIMENSIONS',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Rectangular matrix '${paramName}' on '${node.id}' has inconsistent or out-of-bounds dimensions (${m.length}x${cols}).`,
+              });
+            }
+            if (!finiteOk) {
+              diagnostics.push({
+                code: 'NON_FINITE_MATRIX_ENTRY',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Matrix '${paramName}' on '${node.id}' contains non-finite (NaN/Infinity) coefficients.`,
+              });
+            }
+          }
         } else {
           const expectedSize = paramSpec.size;
           const m = paramVal.value;

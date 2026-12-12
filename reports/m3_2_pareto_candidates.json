@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "pareto_candidates",
+  "generatedAt": "2026-12-10T23:03:15.184Z",
+  "sampleRate": 48000,
+  "totalEvaluated": 20,
+  "elapsedMs": 4144.96,
+  "missingMetricPolicy": "exclude_invalid_from_dominance",
+  "objectives": [
+    {
+      "key": "mixingTimeMs",
+      "direction": "min"
+    },
+    {
+      "key": "earlyNed100ms",
+      "direction": "max"
+    },
+    {
+      "key": "meanLateNed",
+      "direction": "max"
+    },
+    {
+      "key": "delayMemoryBytes",
+      "direction": "min"
+    },
+    {
+      "key": "opsPerSample",
+      "direction": "min"
+    },
+    {
+      "key": "colorationPeriodicity",
+      "direction": "min"
+    },
+    {
+      "key": "stereoDecorrelation",
+      "direction": "max"
+    }
+  ],
+  "paretoFrontCount": 7,
+  "dominatedCount": 13,
+  "invalidMetricCount": 0,
+  "paretoFront": [
+    {
+      "id": "fdn4_hadamard_dualColumnOrthogonal_alternatingSigns_independent",
+      "label": "FDN-4 | hadamard | dualColumnOrthogonal/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "hadamard",
+      "injectionFamily": "dualColumnOrthogonal",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.8781895489682625,
+      "mixingTimeMs": null,
+      "earlyNed100ms": 0.13839,
+      "meanLateNed": 0.61032,
+      "iaccFull": 0.12487,
+      "stereoDecorrelation": 0.87513,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.23887
+    },
+    {
+      "id": "fdn4_hadamard_hadamardColumns_alternatingSigns_independent",
+      "label": "FDN-4 | hadamard | hadamardColumns/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "hadamard",
+      "injectionFamily": "hadamardColumns",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.790004390253624,
+      "mixingTimeMs": 240,
+      "earlyNed100ms": 0.11939,
+      "meanLateNed": 0.7533,
+      "iaccFull": 0.0125,
+      "stereoDecorrelation": 0.9875,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.37299
+    },
+    {
+      "id": "fdn4_householder_hadamardColumns_orthogonal_independent",
+      "label": "FDN-4 | householder | hadamardColumns/orthogonal",
+      "dimension": 4,
+      "matrixFamily": "householder",
+      "injectionFamily": "hadamardColumns",
+      "extractionFamily": "orthogonal",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.9737905919048575,
+      "mixingTimeMs": null,
+      "earlyNed100ms": 0.12641,
+      "meanLateNed": 0.51258,
+      "iaccFull": 0.39935,
+      "stereoDecorrelation": 0.60065,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.14905
+    },
+    {
+      "id": "fdn4_householder_hadamardColumns_alternatingSigns_independent",
+      "label": "FDN-4 | householder | hadamardColumns/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "householder",
+      "injectionFamily": "hadamardColumns",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.9380654244257948,
+      "mixingTimeMs": null,
+      "earlyNed100ms": 0.12886,
+      "meanLateNed": 0.58613,
+      "iaccFull": 0.01364,
+      "stereoDecorrelation": 0.99996,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.22433
+    },
+    {
+      "id": "fdn4_givens_dualColumnOrthogonal_alternatingSigns_independent",
+      "label": "FDN-4 | givens | dualColumnOrthogonal/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "givens",
+      "injectionFamily": "dualColumnOrthogonal",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.7906454977492345,
+      "mixingTimeMs": 392.5,
+      "earlyNed100ms": 0.10828,
+      "meanLateNed": 0.64784,
+      "iaccFull": 0.0809,
+      "stereoDecorrelation": 0.9191,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.27899
+    },
+    {
+      "id": "fdn4_givens_hadamardColumns_alternatingSigns_independent",
+      "label": "FDN-4 | givens | hadamardColumns/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "givens",
+      "injectionFamily": "hadamardColumns",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 64,
+      "t30Sec": 0.7759863897403664,
+      "mixingTimeMs": 295,
+      "earlyNed100ms": 0.1029,
+      "meanLateNed": 0.67877,
+      "iaccFull": 0.05785,
+      "stereoDecorrelation": 0.94215,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.2128
+    },
+    {
+      "id": "fdn4_randomOrthogonal_hadamardColumns_alternatingSigns_independent",
+      "label": "FDN-4 | randomOrthogonal | hadamardColumns/alternatingSigns",
+      "dimension": 4,
+      "matrixFamily": "randomOrthogonal",
+      "injectionFamily": "hadamardColumns",
+      "extractionFamily": "alternatingSigns",
+      "monoFdnDelayBytes": 18264,
+      "monoSavingsBytes": 18264,
+      "opsPerSample": 68,
+      "t30Sec": 0.9007720717097847,
+      "mixingTimeMs": null,
+      "earlyNed100ms": 0.09296,
+      "meanLateNed": 0.42951,
+      "iaccFull": 0.18614,
+      "stereoDecorrelation": 0.81386,
+      "rank1Collapsed": false,
+      "colorationPeriodicity": 0.19009
+    }
+  ],
+  "status": "PASS"
+}

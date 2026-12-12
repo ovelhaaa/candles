@@ -41,7 +41,8 @@ export type DspNodeType =
   | 'diffuserBank'
   | 'nestedAllpass'
   | 'modAllpass'
-  | 'stereoRotate';
+  | 'stereoRotate'
+  | 'stereoFdn';
 
 export type NodeCategory =
   | 'io'
@@ -81,7 +82,7 @@ export interface DspPort {
 
 export type DspParameterValue =
   | { kind: 'scalar'; value: number }
-  | { kind: 'matrix'; size: number; value: number[][] }
+  | { kind: 'matrix'; size: number; rows?: number; cols?: number; value: number[][] }
   | { kind: 'expression'; value: string };
 
 export interface DspNode {

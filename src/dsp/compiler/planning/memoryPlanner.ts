@@ -126,6 +126,24 @@ function estimateNodePerSampleOps(node: DspNode, paramSlots: ParameterSlot[]): N
       return { addSub: 24, mul: 8, bufRead: 0, bufWrite: 0, interp: 0, matrixMul: 32, transcendental: 0, dynamicCoeff: 0 };
     case 'fdn8':
       return { addSub: 112, mul: 16, bufRead: 0, bufWrite: 0, interp: 0, matrixMul: 128, transcendental: 0, dynamicCoeff: 0 };
+    case 'stereoFdn': {
+      const dimEntry = node.parameters.dimension;
+      const n = dimEntry && dimEntry.kind === 'scalar' ? (dimEntry.value >= 8 ? 8 : dimEntry.value <= 2 ? 2 : 4) : 4;
+      const famEntry = node.parameters.matrixFamily;
+      const fam = famEntry && famEntry.kind === 'scalar' ? Math.round(famEntry.value) : 4;
+      const matrixOps =
+        fam <= 3 ? n : fam === 4 ? n * Math.log2(n) : fam === 5 ? 3 * n : fam === 6 || fam === 7 ? 4 * n : n * n;
+      return {
+        addSub: 4 * n + 4,
+        mul: 4 * n + 6,
+        bufRead: n, // N mono reads (NOT 2*N!)
+        bufWrite: n, // N mono writes (NOT 2*N!)
+        interp: 0,
+        matrixMul: Math.round(matrixOps + 4 * n), // A + B (Nx2) + C (2xN)
+        transcendental: 0,
+        dynamicCoeff: 0,
+      };
+    }
     case 'mixer':
       return { addSub: 6, mul: 10, bufRead: 0, bufWrite: 0, interp: 0, matrixMul: 0, transcendental: 0, dynamicCoeff: 0 };
     case 'clamp': {

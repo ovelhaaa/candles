@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "stereo_transfer",
+  "generatedAt": "2026-12-10T23:03:35.334Z",
+  "analyticVsCausalFft": {
+    "sampleRate": 16000,
+    "fftSize": 8192,
+    "maxAbsComplexError": 3.5534e-8,
+    "binChecks": [
+      {
+        "bin": 48,
+        "freqHz": 93.75,
+        "maxAbsComplexError": 3.4689e-8,
+        "sigma1": 0.49999,
+        "sigma2": 0.13844
+      },
+      {
+        "bin": 128,
+        "freqHz": 250,
+        "maxAbsComplexError": 3.5534e-8,
+        "sigma1": 0.66443,
+        "sigma2": 0.3571
+      },
+      {
+        "bin": 317,
+        "freqHz": 619.14,
+        "maxAbsComplexError": 2.6546e-8,
+        "sigma1": 0.48971,
+        "sigma2": 0.2146
+      },
+      {
+        "bin": 733,
+        "freqHz": 1431.64,
+        "maxAbsComplexError": 2.3961e-8,
+        "sigma1": 0.87823,
+        "sigma2": 0.35486
+      },
+      {
+        "bin": 1451,
+        "freqHz": 2833.98,
+        "maxAbsComplexError": 2.4753e-8,
+        "sigma1": 0.85761,
+        "sigma2": 0.19507
+      },
+      {
+        "bin": 2503,
+        "freqHz": 4888.67,
+        "maxAbsComplexError": 2.056e-8,
+        "sigma1": 0.4694,
+        "sigma2": 0.18101
+      },
+      {
+        "bin": 3517,
+        "freqHz": 6869.14,
+        "maxAbsComplexError": 2.4265e-8,
+        "sigma1": 0.73624,
+        "sigma2": 0.32944
+      }
+    ],
+    "pass": true
+  },
+  "rank1CollapseControl": {
+    "rank1Detected": true,
+    "rank1CollapsedFraction": 1,
+    "rank1MeanSigmaRatio": 0,
+    "fullRankDetectedAsFullRank": true,
+    "fullRankMeanSigmaRatio": 0.32841,
+    "pass": true
+  },
+  "status": "PASS"
+}

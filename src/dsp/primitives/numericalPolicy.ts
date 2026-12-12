@@ -37,6 +37,9 @@ export const DSP_POLICY = {
   diffusionGain: [-0.9899, 0.9899] as const,
   modAllpassRateHz: [0, 20] as const,
   modAllpassDepthMs: [0, 8] as const,
+  stereoFdnFeedbackGain: [-1.05, 1.05] as const,
+  stereoFdnDamping: [0, 0.98] as const,
+  stereoFdnMix: [0, 2] as const,
   smoothingConvergenceEps: 1e-7,
   maxFaultLogEntries: 256,
   maxBufferLimitEvents: 64,
@@ -67,6 +70,7 @@ export const SMOOTHING_MS_BY_NODE_TYPE: Partial<Record<DspNodeType, Readonly<Rec
   nestedAllpass: { outerGain: 8, midGain: 8, innerGain: 8 },
   modAllpass: { delayMs: 10, gain: 8, modDepthMs: 8 },
   stereoRotate: { angleDeg: 6 },
+  stereoFdn: { feedbackGain: 8, damping: 8, dryMix: 6, wetMix: 6 },
 };
 
 export function clampVal(v: number, lo: number, hi: number): number {

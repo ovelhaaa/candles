@@ -90,8 +90,13 @@ function benchmarkGraph(
   const p95Ms = percentile(timesMs, 0.95);
   const p99Ms = percentile(timesMs, 0.99);
   const blockBudgetMs = (blockSize / sampleRate) * 1000;
-  const rtfMedian = medianMs / blockBudgetMs;
-  const rtfP95 = p95Ms / blockBudgetMs;
+  // Standardized M3.2.0-I benchmark terminology:
+  //   processingLoad = processingTime / availableAudioTime (< 1.0 means faster than real-time)
+  //   realTimeSpeedFactor = availableAudioTime / processingTime (> 1.0 means faster than real-time)
+  const processingLoadMedian = medianMs / blockBudgetMs;
+  const processingLoadP95 = p95Ms / blockBudgetMs;
+  const realTimeSpeedFactorMedian = blockBudgetMs / Math.max(1e-6, medianMs);
+  const realTimeSpeedFactorP95 = blockBudgetMs / Math.max(1e-6, p95Ms);
 
   return {
     id,
@@ -102,8 +107,13 @@ function benchmarkGraph(
     medianBlockMs: Number(medianMs.toFixed(5)),
     p95BlockMs: Number(p95Ms.toFixed(5)),
     p99BlockMs: Number(p99Ms.toFixed(5)),
-    rtfMedian: Number(rtfMedian.toFixed(5)),
-    rtfP95: Number(rtfP95.toFixed(5)),
+    processingLoadMedian: Number(processingLoadMedian.toFixed(5)),
+    processingLoadP95: Number(processingLoadP95.toFixed(5)),
+    realTimeSpeedFactorMedian: Number(realTimeSpeedFactorMedian.toFixed(2)),
+    realTimeSpeedFactorP95: Number(realTimeSpeedFactorP95.toFixed(2)),
+    // Retained for backward compatibility with M3.1 consumers (identical to processingLoad)
+    rtfMedian: Number(processingLoadMedian.toFixed(5)),
+    rtfP95: Number(processingLoadP95.toFixed(5)),
     instructionCount: prepPlan.plan.instructions.length,
     delayBufferBytes: prepPlan.plan.delayBufferBytes,
     scalarStateBytes: prepPlan.plan.scalarStateBytes,

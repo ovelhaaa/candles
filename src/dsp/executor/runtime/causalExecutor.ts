@@ -244,6 +244,12 @@ export class CandlesCausalExecutor implements CausalExecutor {
       if (n.outTelPeak) n.outTelPeak.fill(0);
       if (n.outTelSumSqL) n.outTelSumSqL.fill(0);
       if (n.outTelSumSqR) n.outTelSumSqR.fill(0);
+      if (n.stereoFdn) {
+        n.stereoFdn.linePtrs.fill(0);
+        n.stereoFdn.linePeak.fill(0);
+        n.stereoFdn.lineSumSq.fill(0);
+        n.stereoFdn.lineFaults.fill(0);
+      }
       recomputeNodeCachedCoeffs(n, n.stateIdx >= 0 ? plan.states[n.stateIdx] : null, plan.sampleRate);
     }
     for (const af of this.audioFiles.values()) {
@@ -964,9 +970,36 @@ export class CandlesCausalExecutor implements CausalExecutor {
         } else {
           const curBuf = curPlan.buffers[curNode.bufferIdx];
           const prevBuf = prevPlan.buffers[prevNode.bufferIdx];
-          if (curBuf.capacitySamples === prevBuf.capacitySamples) {
+          if (curNode.nodeType === 'stereoFdn' && curNode.stereoFdn && prevNode.stereoFdn) {
+            const sameDim = curNode.stereoFdn.dimension === prevNode.stereoFdn.dimension;
+            let sameCaps = sameDim && curBuf.capacitySamples === prevBuf.capacitySamples;
+            if (sameCaps) {
+              for (let k = 0; k < curNode.stereoFdn.dimension; k++) {
+                if (curNode.stereoFdn.lineCaps[k] !== prevNode.stereoFdn.lineCaps[k]) {
+                  sameCaps = false;
+                  break;
+                }
+              }
+            }
+            if (sameCaps) {
+              curBuf.bufferL.set(prevBuf.bufferL);
+              curNode.stereoFdn.linePtrs.set(prevNode.stereoFdn.linePtrs);
+              bufferAction = 'copied';
+            } else {
+              curBuf.bufferL.fill(0);
+              curNode.stereoFdn.linePtrs.fill(0);
+              bufferAction = 'reset';
+              nodeReasons.push('Stereo FDN mono delay layout changed; delay buffers reset.');
+            }
+          } else if (curBuf.channels !== prevBuf.channels) {
+            curBuf.bufferL.fill(0);
+            curBuf.bufferR.fill(0);
+            curBuf.ptr = 0;
+            bufferAction = 'reset';
+            nodeReasons.push('Delay buffer channel layout changed; delay buffer reset.');
+          } else if (curBuf.capacitySamples === prevBuf.capacitySamples) {
             curBuf.bufferL.set(prevBuf.bufferL);
-            curBuf.bufferR.set(prevBuf.bufferR);
+            if (curBuf.channels === 2) curBuf.bufferR.set(prevBuf.bufferR);
             curBuf.ptr = prevBuf.ptr;
             bufferAction = 'copied';
           } else {
@@ -974,13 +1007,13 @@ export class CandlesCausalExecutor implements CausalExecutor {
             const newLen = curBuf.capacitySamples;
             const copyCount = Math.min(oldLen, newLen);
             curBuf.bufferL.fill(0);
-            curBuf.bufferR.fill(0);
+            if (curBuf.channels === 2) curBuf.bufferR.fill(0);
             for (let age = 1; age <= copyCount; age++) {
               let srcIdx = prevBuf.ptr - age;
               if (srcIdx < 0) srcIdx += oldLen;
               const dstIdx = newLen - age;
               curBuf.bufferL[dstIdx] = prevBuf.bufferL[srcIdx];
-              curBuf.bufferR[dstIdx] = prevBuf.bufferR[srcIdx];
+              if (curBuf.channels === 2) curBuf.bufferR[dstIdx] = prevBuf.bufferR[srcIdx];
             }
             curBuf.ptr = 0;
             bufferAction = 'resized';
@@ -1193,6 +1226,9 @@ export class CandlesCausalExecutor implements CausalExecutor {
       const st = plan.states[node.stateIdx];
       initNodeStateValues(st);
       recomputeNodeCachedCoeffs(node, st, plan.sampleRate);
+    }
+    if (node.stereoFdn) {
+      node.stereoFdn.linePtrs.fill(0);
     }
   }
 
@@ -1652,6 +1688,48 @@ export class CandlesCausalExecutor implements CausalExecutor {
                 readDelayCubicSafeRaw(bufR, len, ptr, dR2, false)) *
               0.5;
           }
+        } else if (t === 'stereoFdn' && node.stereoFdn) {
+          const sfdn = node.stereoFdn;
+          const dim = sfdn.dimension;
+          const st = states[node.stateIdx];
+          const f = st.f64;
+          const freeze = node.pFreeze >= 0 && pc[node.pFreeze] >= 0.5;
+          let fbGain = node.pFeedbackGain >= 0 ? pc[node.pFeedbackGain] : 0.84;
+          if (node.cvFeedbackGain >= 0) fbGain += sig[node.cvFeedbackGain << 1];
+          fbGain = clampVal(fbGain, DSP_POLICY.stereoFdnFeedbackGain[0], DSP_POLICY.stereoFdnFeedbackGain[1]);
+          let damp = node.pDamping >= 0 ? pc[node.pDamping] : 0.18;
+          if (node.cvDamping >= 0) damp += sig[node.cvDamping << 1];
+          damp = clampVal(damp, DSP_POLICY.stereoFdnDamping[0], DSP_POLICY.stereoFdnDamping[1]);
+          let wetMix = node.pWetMix >= 0 ? pc[node.pWetMix] : 1.0;
+          if (node.cvWetMix >= 0) wetMix += sig[node.cvWetMix << 1];
+          wetMix = clampVal(wetMix, DSP_POLICY.stereoFdnMix[0], DSP_POLICY.stereoFdnMix[1]);
+
+          const effGain = freeze ? 1.0 : fbGain;
+          const effDamp = freeze ? 0.0 : damp;
+          const oneMinusDamp = 1.0 - effDamp;
+
+          const offsets = sfdn.lineOffsets;
+          const caps = sfdn.lineCaps;
+          const delays = sfdn.lineDelays;
+          const ptrs = sfdn.linePtrs;
+          const matC = sfdn.matC;
+
+          let wetL = 0;
+          let wetR = 0;
+          for (let i = 0; i < dim; i++) {
+            const cap = caps[i];
+            let rIdx = ptrs[i] - delays[i];
+            if (rIdx < 0) rIdx += cap;
+            const u = bufL[offsets[i] + rIdx];
+            const lp = oneMinusDamp * u + effDamp * f[i];
+            const r = effGain * lp;
+            f[8 + i] = lp;
+            f[16 + i] = r;
+            wetL += matC[i] * r;
+            wetR += matC[dim + i] * r;
+          }
+          yL = wetMix * wetL;
+          yR = wetMix * wetR;
         }
 
         // Guard READ_STATE output
@@ -1750,6 +1828,62 @@ export class CandlesCausalExecutor implements CausalExecutor {
           g = clampVal(g, DSP_POLICY.allpassGain[0], DSP_POLICY.allpassGain[1]);
           wL = xL + g * dL;
           wR = xR + g * dR;
+        } else if (t === 'stereoFdn' && node.stereoFdn) {
+          const sfdn = node.stereoFdn;
+          const dim = sfdn.dimension;
+          const st = states[node.stateIdx];
+          const f = st.f64;
+          const freeze = node.pFreeze >= 0 && pc[node.pFreeze] >= 0.5;
+
+          // Commit one-pole damping state from READ_STATE
+          for (let i = 0; i < dim; i++) {
+            f[i] = f[8 + i];
+          }
+
+          // Zero-alloc matrix multiply A * r -> aOutView
+          sfdn.applicator.apply(sfdn.rView, sfdn.aOutView);
+
+          const matB = sfdn.matB;
+          const offsets = sfdn.lineOffsets;
+          const caps = sfdn.lineCaps;
+          const ptrs = sfdn.linePtrs;
+          const linePeak = sfdn.linePeak;
+          const lineSumSq = sfdn.lineSumSq;
+          const lineFaults = sfdn.lineFaults;
+
+          let anyFault = false;
+          let faultIsNonFinite = false;
+          for (let i = 0; i < dim; i++) {
+            const inj = freeze ? 0.0 : matB[i * 2] * xL + matB[i * 2 + 1] * xR;
+            let s = inj + f[24 + i];
+            if (!Number.isFinite(s) || Math.abs(s) > OVERFLOW_LIMIT) {
+              anyFault = true;
+              if (!Number.isFinite(s)) faultIsNonFinite = true;
+              lineFaults[i]++;
+              s = 0;
+            }
+            const p = ptrs[i];
+            bufL[offsets[i] + p] = s;
+            const nextP = p + 1;
+            ptrs[i] = nextP >= caps[i] ? 0 : nextP;
+
+            const mag = Math.abs(s);
+            if (mag > linePeak[i]) linePeak[i] = mag;
+            lineSumSq[i] += s * s;
+          }
+
+          if (anyFault) {
+            if (faultIsNonFinite) this.nonFiniteCount++;
+            else this.overflowCount++;
+            node.telNonFiniteCount++;
+            this.recordFault(
+              faultIsNonFinite ? 'NON_FINITE_STATE_WRITE' : 'NUMERICAL_OVERFLOW',
+              `Node "${node.nodeId}" (stereoFdn) exceeded numerical safety bounds in WRITE_STATE; state recovered to 0.`,
+              node.nodeId,
+            );
+            this.recoverNodeState(plan, node);
+          }
+          continue;
         }
         // multitap, pitchShift, chorus write raw xL, xR
 
@@ -1774,7 +1908,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
         }
 
         bufL[ptr] = wL;
-        bufR[ptr] = wR;
+        if (buf.channels === 2) bufR[ptr] = wR;
         buf.ptr = ptr + 1 >= len ? 0 : ptr + 1;
         continue;
       }
@@ -2653,6 +2787,25 @@ export class CandlesCausalExecutor implements CausalExecutor {
         const s = Math.sin(theta);
         yL = c * xL - s * xR;
         yR = s * xL + c * xR;
+      } else if (t === 'stereoFdn' && node.stereoFdn) {
+        // Split COMPUTE phase of stereoFdn when direct feedthrough (dryMix / custom D) is active
+        const xOff = inst.inPrimarySlot >= 0 ? inst.inPrimarySlot << 1 : -1;
+        const xL = xOff >= 0 ? sig[xOff] : 0;
+        const xR = xOff >= 0 ? sig[xOff + 1] : 0;
+        const wOff = inst.delayedSlot >= 0 ? inst.delayedSlot << 1 : -1;
+        const wetL = wOff >= 0 ? sig[wOff] : 0;
+        const wetR = wOff >= 0 ? sig[wOff + 1] : 0;
+        if (node.stereoFdn.hasCustomD) {
+          const matD = node.stereoFdn.matD;
+          yL = wetL + matD[0] * xL + matD[1] * xR;
+          yR = wetR + matD[2] * xL + matD[3] * xR;
+        } else {
+          let dryMix = node.pDryMix >= 0 ? pc[node.pDryMix] : 0;
+          if (node.cvDryMix >= 0) dryMix += sig[node.cvDryMix << 1];
+          dryMix = clampVal(dryMix, DSP_POLICY.stereoFdnMix[0], DSP_POLICY.stereoFdnMix[1]);
+          yL = wetL + dryMix * xL;
+          yR = wetR + dryMix * xR;
+        }
       }
 
       // Numerical safety guard per COMPUTE output
@@ -2755,6 +2908,14 @@ export class CandlesCausalExecutor implements CausalExecutor {
     let totalSamples = 0;
     const perNode: ExecutorNodeEnergyEntry[] = [];
 
+    const fdnNodeByBufIdx = new Map<number, (typeof plan.nodes)[number]>();
+    for (let i = 0; i < plan.nodes.length; i++) {
+      const n = plan.nodes[i];
+      if (n.stereoFdn && n.bufferIdx >= 0) {
+        fdnNodeByBufIdx.set(n.bufferIdx, n);
+      }
+    }
+
     for (let i = 0; i < plan.buffers.length; i++) {
       const b = plan.buffers[i];
       const len = b.capacitySamples;
@@ -2762,15 +2923,41 @@ export class CandlesCausalExecutor implements CausalExecutor {
       const bR = b.bufferR;
       let energyL = 0;
       let energyR = 0;
-      for (let j = 0; j < len; j++) {
-        const l = bL[j];
-        const r = bR[j];
-        energyL += l * l;
-        energyR += r * r;
+      let countedSamples = len;
+      const fdnNode = fdnNodeByBufIdx.get(i);
+      if (fdnNode?.stereoFdn) {
+        const sfdn = fdnNode.stereoFdn;
+        countedSamples = 0;
+        for (let k = 0; k < sfdn.dimension; k++) {
+          const off = sfdn.lineOffsets[k];
+          const cap = sfdn.lineCaps[k];
+          const del = sfdn.lineDelays[k];
+          const ptr = sfdn.linePtrs[k];
+          countedSamples += del;
+          for (let d = 1; d <= del; d++) {
+            let idx = ptr - d;
+            if (idx < 0) idx += cap;
+            const v = bL[off + idx];
+            energyL += v * v;
+          }
+        }
+      } else if (b.channels === 1) {
+        for (let j = 0; j < len; j++) {
+          const l = bL[j];
+          energyL += l * l;
+        }
+      } else {
+        for (let j = 0; j < len; j++) {
+          const l = bL[j];
+          const r = bR[j];
+          energyL += l * l;
+          energyR += r * r;
+        }
       }
+      const chCount = b.channels === 1 ? 1 : 2;
       const energy = energyL + energyR;
       totalBufferEnergy += energy;
-      totalSamples += len * 2;
+      totalSamples += countedSamples * chCount;
       if (energy > maxNodeEnergy) maxNodeEnergy = energy;
       perNode.push({
         nodeId: b.nodeId,
@@ -2778,7 +2965,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
         energy,
         energyL,
         energyR,
-        rms: len > 0 ? Math.sqrt(energy / (len * 2)) : 0,
+        rms: countedSamples > 0 ? Math.sqrt(energy / (countedSamples * chCount)) : 0,
         capacitySamples: len,
       });
     }
@@ -2876,6 +3063,48 @@ export class CandlesCausalExecutor implements CausalExecutor {
           n.telPrevWindowEnergy > 1e-12 &&
           n.telLastWindowEnergy > n.telPrevWindowEnergy * 1.05;
 
+        let stereoFdnLines: ExecutorNodeTelemetrySnapshot['stereoFdnLines'];
+        let stereoFdnMemory: ExecutorNodeTelemetrySnapshot['stereoFdnMemory'];
+        if (n.stereoFdn && n.bufferIdx >= 0) {
+          const sfdn = n.stereoFdn;
+          const bL = plan.buffers[n.bufferIdx].bufferL;
+          const dim = sfdn.dimension;
+          stereoFdnLines = [];
+          for (let k = 0; k < dim; k++) {
+            const off = sfdn.lineOffsets[k];
+            const cap = sfdn.lineCaps[k];
+            const del = sfdn.lineDelays[k];
+            const ptr = sfdn.linePtrs[k];
+            let stored = 0;
+            for (let d = 1; d <= del; d++) {
+              let idx = ptr - d;
+              if (idx < 0) idx += cap;
+              const v = bL[off + idx];
+              stored += v * v;
+            }
+            const acc = sfdn.lineSumSq[k];
+            stereoFdnLines.push({
+              lineIndex: k,
+              delaySamples: sfdn.lineDelays[k],
+              delayMs: sfdn.delaysMs[k],
+              capacitySamples: cap,
+              monoBufferBytes: cap * 4,
+              peak: sfdn.linePeak[k],
+              rms: this.samplesProcessed > 0 ? Math.sqrt(acc / this.samplesProcessed) : 0,
+              accumulatedEnergy: acc,
+              storedBufferEnergy: stored,
+              faultCount: sfdn.lineFaults[k],
+            });
+          }
+          stereoFdnMemory = {
+            dimension: dim,
+            monoDelayBytes: sfdn.monoDelayBytes,
+            stereoEquivalentDelayBytes: sfdn.stereoEquivalentDelayBytes,
+            savingsBytes: sfdn.savingsBytes,
+            fastPath: sfdn.fastPathName,
+          };
+        }
+
         nodeTelemetry.push({
           nodeId: n.nodeId,
           nodeType: n.nodeType,
@@ -2892,6 +3121,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
           nonFiniteCount: n.telNonFiniteCount,
           recoveryCount: n.telRecoveryCount,
           ...(perOutput ? { perOutput } : {}),
+          ...(stereoFdnLines ? { stereoFdnLines, stereoFdnMemory } : {}),
         });
       }
     }

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "energy_validation",
+  "generatedAt": "2026-12-11T20:09:35.611Z",
+  "losslessOrthogonalChecks": [
+    {
+      "dimension": 2,
+      "samplesEvaluated": 16001,
+      "expectedInjectedEnergy": 1,
+      "energyCheckpoints": [
+        0.9999999,
+        0.9999999,
+        0.9999999,
+        1
+      ],
+      "maxAbsoluteDrift": 1e-7,
+      "faultCount": 0,
+      "pass": true
+    },
+    {
+      "dimension": 4,
+      "samplesEvaluated": 16001,
+      "expectedInjectedEnergy": 1,
+      "energyCheckpoints": [
+        1.0000001,
+        1.0000001,
+        1.0000001,
+        1.0000001
+      ],
+      "maxAbsoluteDrift": 1e-7,
+      "faultCount": 0,
+      "pass": true
+    },
+    {
+      "dimension": 8,
+      "samplesEvaluated": 16001,
+      "expectedInjectedEnergy": 1,
+      "energyCheckpoints": [
+        0.9999999,
+        0.9999999,
+        0.9999999,
+        0.9999999
+      ],
+      "maxAbsoluteDrift": 1e-7,
+      "faultCount": 0,
+      "pass": true
+    }
+  ],
+  "nonOrthogonalAmplificationControl": {
+    "rawMaxSingularValue": 1.293393,
+    "warningsEmitted": [
+      "Expansive feedback matrix detected (σ_max≈1.2934, ρ(A)≈1.2195 > 1): lossless or near-unity loop gains may diverge unless compensated by sufficient per-line attenuation.",
+      "Matrix is not orthogonal (||AᵀA - I||_F = 8.376e-1). Use explicit Normalize or Project-to-Orthogonal if lossless feedback mixing is desired."
+    ],
+    "pass": true
+  },
+  "status": "PASS"
+}

@@ -69,10 +69,10 @@ function makeGraph(nodes: DspNode[], edges: DspEdge[]): DspGraph {
   return { schemaVersion: DSP_GRAPH_SCHEMA_VERSION, nodes, edges };
 }
 
-test('All 33 DSP primitives have formal temporal contracts with loweringSupported=true', () => {
+test('All 34 DSP primitives have formal temporal contracts with loweringSupported=true', () => {
   const allSpecTypes = Object.keys(PRIMITIVE_SPECS) as DspNodeType[];
   const contracts = getAllPrimitiveContracts();
-  assert.equal(contracts.length, 33);
+  assert.equal(contracts.length, 34);
   assert.equal(contracts.length, allSpecTypes.length);
   for (const t of allSpecTypes) {
     const c = getPrimitiveContract(t);

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "consolidated_validation",
+  "generatedAt": "2026-12-11T20:19:39.437Z",
+  "runId": "local-1797020333872",
+  "gitMetadataAvailable": false,
+  "commitSha": null,
+  "branch": null,
+  "overallStatus": "PASS",
+  "listeningQualificationStatus": "LISTENING_QUALIFICATION_PENDING",
+  "historicalBaselinesUntouched": true,
+  "gates": {
+    "foundationFixesPartA": "PASS",
+    "matrixMathematicalValidation": "PASS",
+    "energyConservationAndLosslessProof": "PASS",
+    "matrixFamilyComparisonExperiment": "PASS",
+    "stereo2x2TransferAndFloat64Parity": "PASS",
+    "injectionExtractionAndRank1Experiments": "PASS",
+    "diffusionFdnIntegrationExperiment": "PASS",
+    "equalMemoryFdnExperiments": "PASS",
+    "compactFdnCandidates": "PASS",
+    "paretoOptimalCandidates": "PASS",
+    "headlessFdnBenchmarks": "PASS",
+    "stereoFdn7PresetsMatrix": "PASS",
+    "monoDelayMemoryProof": "PASS",
+    "multiExcitationStabilityStress": "PASS",
+    "historicalBaselines18BitExact": "PASS",
+    "realBrowserQualification": "PASS"
+  },
+  "failedGates": [],
+  "notRunGates": [],
+  "blockedOrIndeterminateGates": [],
+  "summary": {
+    "stereoFdnPresetCount": 7,
+    "frozenBitExactCount": 18,
+    "compactStereoTankDelayBytes": 24728,
+    "denseEightMonoDelayBytes": 51372,
+    "denseEightStereoEquivalentBytes": 102744,
+    "equalMemoryRowCount": 30,
+    "paretoFrontIds": [
+      "fdn4_hadamard_dualColumnOrthogonal_alternatingSigns_independent",
+      "fdn4_hadamard_hadamardColumns_alternatingSigns_independent",
+      "fdn4_householder_hadamardColumns_orthogonal_independent",
+      "fdn4_householder_hadamardColumns_alternatingSigns_independent",
+      "fdn4_givens_dualColumnOrthogonal_alternatingSigns_independent",
+      "fdn4_givens_hadamardColumns_alternatingSigns_independent",
+      "fdn4_randomOrthogonal_hadamardColumns_alternatingSigns_independent"
+    ],
+    "stabilityPassedScenarios": 42,
+    "stabilityTotalScenarios": 42
+  }
+}

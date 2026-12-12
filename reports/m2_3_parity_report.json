@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "milestone": "M2.3",
   "reportType": "parity_report",
-  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "generatedAtIso": "2026-12-10T23:00:50.366Z",
   "isolatedPrimitiveParity": [
     {
       "primitive": "delay_cubic",

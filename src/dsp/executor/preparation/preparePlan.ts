@@ -19,6 +19,13 @@ import {
 } from '../../compiler';
 import { DspNodeType } from '../../contract/types';
 import { computeDiffuserBankLayout, computeNestedAllpassLayout } from '../../diffusion/nodeLayout';
+import { createFeedbackMatrixApplicator } from '../../fdn/matrix/feedbackMatrices';
+import {
+  FdnDimension,
+  FeedbackMatrixApplicator,
+  RectangularMatrixData,
+} from '../../fdn/matrix/types';
+import { resolveStereoFdnLayout } from '../../fdn/topology/stereoFdnLayout';
 import { MemoryProfile } from '../../memory/bufferPolicy';
 import { computeBiquadCoeffsInto, computeOnePoleHpfAlpha, computeOnePoleLpfAlpha } from '../../primitives/filters';
 import { DelayInterpolationMode } from '../../primitives/interpolation';
@@ -65,12 +72,43 @@ export interface NodeDelayBufferRuntime {
   nodeIdx: number;
   nodeId: string;
   nodeType: DspNodeType;
+  /** Real allocated channel count: 1 for mono delay storage (stereoFdn), 2 for stereo delay nodes */
+  channels: 1 | 2;
   bufferL: Float32Array;
   bufferR: Float32Array;
   capacitySamples: number;
   ptr: number;
   requestedDelayMs: number;
   modulationMarginMs: number;
+}
+
+export interface StereoFdnRuntimeData {
+  dimension: FdnDimension;
+  applicator: FeedbackMatrixApplicator;
+  fastPathName: string;
+  /** Rectangular B (N x 2) flattened row-major */
+  matB: Float64Array;
+  /** Rectangular C (2 x N) flattened row-major */
+  matC: Float64Array;
+  /** Direct D (2 x 2) flattened row-major */
+  matD: Float64Array;
+  hasCustomD: boolean;
+  /** Sub-buffer byte/sample offsets inside the single mono Float32Array */
+  lineOffsets: Int32Array;
+  lineCaps: Int32Array;
+  lineDelays: Int32Array;
+  linePtrs: Int32Array;
+  delaysMs: Float64Array;
+  /** Zero-alloc subarray views into node state.f64 ([16..16+N] and [24..24+N]) */
+  rView: Float64Array;
+  aOutView: Float64Array;
+  /** Per-line Energy Flow telemetry */
+  linePeak: Float64Array;
+  lineSumSq: Float64Array;
+  lineFaults: Int32Array;
+  monoDelayBytes: number;
+  stereoEquivalentDelayBytes: number;
+  savingsBytes: number;
 }
 
 export interface NodeStateRuntime {
@@ -171,6 +209,11 @@ export interface NodeRuntimeDescriptor {
   pStereoPhaseDeg: number;
   pInterpMode: number;
   pAngleDeg: number;
+  /** M3.2 True Stereo FDN fast param indices */
+  pFeedbackGain: number;
+  pDryMix: number;
+  pWetMix: number;
+  pFreeze: number;
   /** Fixed CV signal slot indices by role (-1 if unconnected) */
   cvDelayMs: number;
   cvFeedback: number;
@@ -214,8 +257,13 @@ export interface NodeRuntimeDescriptor {
   cvModRateHz: number;
   cvModDepthMs: number;
   cvAngleDeg: number;
+  cvFeedbackGain: number;
+  cvDryMix: number;
+  cvWetMix: number;
   /** Pre-classified FDN matrix (fdn4/fdn8 only) */
   matrix: ClassifiedMatrix | null;
+  /** Pre-compiled True Stereo FDN mono delay & matrix runtime (stereoFdn only) */
+  stereoFdn: StereoFdnRuntimeData | null;
   /** Pre-compiled safe math AST (math only) */
   mathAst: SafeMathAstNode | null;
   /** Whether filter coefficients need per-sample recomputation due to CV/mod input */
@@ -455,6 +503,8 @@ function getF64StateSize(nodeType: DspNodeType): number {
       return 4;  // [0]=env, [1]=att, [2]=rel
     case 'latency':
       return 2;  // [0]=lastMeasuredMs
+    case 'stereoFdn':
+      return 32; // [0..7]=lpState, [8..15]=lpNext, [16..23]=rVec, [24..31]=aOut
     case 'oscilloscope':
     case 'spectrum':
       return 2;  // [0]=lastPostTime
@@ -469,6 +519,8 @@ function getI32StateSize(nodeType: DspNodeType): number {
       return 42;
     case 'nestedAllpass':
       return 12;
+    case 'stereoFdn':
+      return 32;
     default:
       return 4;
   }
@@ -624,7 +676,7 @@ export function estimatePlanMemoryPreflight(
     }
   }
 
-  // 4. Circular delay buffers: stereo Float32Array (2 * capacitySamples * 4 = 8 bytes/sample)
+  // 4. Circular delay buffers: mono (channels===1 -> 4 B/sample) or stereo (channels===2 -> 8 B/sample)
   let delayBufferBytes = 0;
   let aggregateBufferSamples = 0;
   let maxSingleBufferSamples = 0;
@@ -642,7 +694,8 @@ export function estimatePlanMemoryPreflight(
       );
     }
     aggregateBufferSamples = safeAddBytes(aggregateBufferSamples, cap, overflowed);
-    const bufBytes = safeMulBytes(cap, 8, overflowed); // stereo Float32 (L+R)
+    const bytesPerSample = b.channels === 1 ? 4 : 8;
+    const bufBytes = safeMulBytes(cap, bytesPerSample, overflowed);
     delayBufferBytes = safeAddBytes(delayBufferBytes, bufBytes, overflowed);
   }
 
@@ -818,6 +871,12 @@ export function prepareCausalPlan(
 
     let matrix: ClassifiedMatrix | null = null;
     let mathAst: SafeMathAstNode | null = null;
+    let rawStereoFdnMatrices: {
+      matrixA?: RectangularMatrixData;
+      matrixB?: RectangularMatrixData;
+      matrixC?: RectangularMatrixData;
+      matrixD?: RectangularMatrixData;
+    } | null = null;
 
     for (let i = 0; i < nodeParams.length; i++) {
       const pSlot = nodeParams[i];
@@ -831,7 +890,22 @@ export function prepareCausalPlan(
         paramTargets[i] = pSlot.value.value;
         paramCurr[i] = pSlot.value.value;
       } else if (pSlot.value.kind === 'matrix') {
-        matrix = classifyFlatMatrixExact(pSlot.value.coefficients, pSlot.value.rows);
+        if (res.nodeType === 'stereoFdn') {
+          if (pSlot.value.rows > 0 && pSlot.value.columns > 0) {
+            if (!rawStereoFdnMatrices) rawStereoFdnMatrices = {};
+            const rect: RectangularMatrixData = {
+              rows: pSlot.value.rows,
+              cols: pSlot.value.columns,
+              values: [...pSlot.value.coefficients],
+            };
+            if (pSlot.paramName === 'matrixA') rawStereoFdnMatrices.matrixA = rect;
+            else if (pSlot.paramName === 'matrixB') rawStereoFdnMatrices.matrixB = rect;
+            else if (pSlot.paramName === 'matrixC') rawStereoFdnMatrices.matrixC = rect;
+            else if (pSlot.paramName === 'matrixD') rawStereoFdnMatrices.matrixD = rect;
+          }
+        } else {
+          matrix = classifyFlatMatrixExact(pSlot.value.coefficients, pSlot.value.rows);
+        }
       } else if (pSlot.value.kind === 'expression') {
         mathAst = pSlot.value.compiledAst;
       }
@@ -889,18 +963,20 @@ export function prepareCausalPlan(
       if (vizBuffer) diagnosticBufferBytes += vizBuffer.byteLength;
     }
 
-    // Allocate circular delay buffers if needed
+    // Allocate circular delay buffers if needed (mono channels===1 allocates ONLY bufferL!)
     let bufferIdx = -1;
     const bufSlot = bufferSlotByNode.get(res.nodeId);
     if (bufSlot) {
       bufferIdx = buffers.length;
       const cap = bufSlot.capacitySamples;
+      const channels: 1 | 2 = bufSlot.channels === 1 ? 1 : 2;
       const bufferL = new Float32Array(cap);
-      const bufferR = new Float32Array(cap);
+      const bufferR = channels === 1 ? new Float32Array(0) : new Float32Array(cap);
       buffers.push({
         nodeIdx,
         nodeId: res.nodeId,
         nodeType: res.nodeType,
+        channels,
         bufferL,
         bufferR,
         capacitySamples: cap,
@@ -909,6 +985,79 @@ export function prepareCausalPlan(
         modulationMarginMs: bufSlot.modulationMarginMs,
       });
       delayBufferBytes += bufferL.byteLength + bufferR.byteLength;
+    }
+
+    // Build True Stereo FDN runtime descriptor (mono delay packing + rectangular B/C + fast-path A)
+    let stereoFdn: StereoFdnRuntimeData | null = null;
+    if (res.nodeType === 'stereoFdn' && stateIdx >= 0) {
+      const getScalar = (name: string, fallback: number): number => {
+        const idx = pIdx(name);
+        return idx >= 0 ? paramCurr[idx] : fallback;
+      };
+      const layout = resolveStereoFdnLayout(
+        {
+          dimension: getScalar('dimension', 4),
+          matrixFamily: getScalar('matrixFamily', 0),
+          sparseMode: getScalar('sparseMode', 0),
+          injectionFamily: getScalar('injectionFamily', 0),
+          extractionFamily: getScalar('extractionFamily', 0),
+          coupling: getScalar('coupling', 0),
+          delayStrategy: getScalar('delayStrategy', 2),
+          minDelayMs: getScalar('minDelayMs', 11.3),
+          maxDelayMs: getScalar('maxDelayMs', 37.9),
+          feedbackGain: getScalar('feedbackGain', 0.84),
+          damping: getScalar('damping', 0.18),
+          dryMix: getScalar('dryMix', 0),
+          wetMix: getScalar('wetMix', 1),
+          freeze: getScalar('freeze', 0),
+          seed: getScalar('seed', 1337),
+          matrixA: rawStereoFdnMatrices?.matrixA,
+          matrixB: rawStereoFdnMatrices?.matrixB,
+          matrixC: rawStereoFdnMatrices?.matrixC,
+          matrixD: rawStereoFdnMatrices?.matrixD,
+        },
+        sampleRate,
+        ir.memoryProfile,
+      );
+      const dim = layout.dimension;
+      const applicator = createFeedbackMatrixApplicator(layout.feedbackSpec);
+      const lineOffsets = new Int32Array(dim);
+      const lineCaps = new Int32Array(dim);
+      const lineDelays = new Int32Array(dim);
+      const linePtrs = new Int32Array(dim);
+      const delaysMs = new Float64Array(dim);
+      let cursor = 0;
+      for (let i = 0; i < dim; i++) {
+        lineOffsets[i] = cursor;
+        lineCaps[i] = layout.capacitiesSamples[i];
+        lineDelays[i] = layout.delaysSamples[i];
+        delaysMs[i] = layout.delaysMs[i];
+        cursor += layout.capacitiesSamples[i];
+      }
+      const stF64 = states[stateIdx].f64;
+      const hasCustomD = Boolean(rawStereoFdnMatrices?.matrixD);
+      stereoFdn = {
+        dimension: dim,
+        applicator,
+        fastPathName: applicator.fastPathKind,
+        matB: Float64Array.from(layout.matrixB.values),
+        matC: Float64Array.from(layout.matrixC.values),
+        matD: Float64Array.from(layout.matrixD.values),
+        hasCustomD,
+        lineOffsets,
+        lineCaps,
+        lineDelays,
+        linePtrs,
+        delaysMs,
+        rView: stF64.subarray(16, 16 + dim),
+        aOutView: stF64.subarray(24, 24 + dim),
+        linePeak: new Float64Array(dim),
+        lineSumSq: new Float64Array(dim),
+        lineFaults: new Int32Array(dim),
+        monoDelayBytes: layout.monoDelayBytes,
+        stereoEquivalentDelayBytes: layout.stereoEquivalentDelayBytes,
+        savingsBytes: layout.savingsBytes,
+      };
     }
 
     // Check if filter has dynamic modulation (in-2 connected or CV on cutoff/freq/q/gain)
@@ -1005,6 +1154,10 @@ export function prepareCausalPlan(
       pStereoPhaseDeg: pIdx('stereoPhaseDeg'),
       pInterpMode: pIdx('interpMode'),
       pAngleDeg: pIdx('angleDeg'),
+      pFeedbackGain: pIdx('feedbackGain'),
+      pDryMix: pIdx('dryMix'),
+      pWetMix: pIdx('wetMix'),
+      pFreeze: pIdx('freeze'),
       cvDelayMs: cvIdx('delayMs'),
       cvFeedback: cvIdx('feedback'),
       cvDamping: cvIdx('damping'),
@@ -1047,7 +1200,11 @@ export function prepareCausalPlan(
       cvModRateHz: cvIdx('modRateHz'),
       cvModDepthMs: cvIdx('modDepthMs'),
       cvAngleDeg: cvIdx('angleDeg'),
+      cvFeedbackGain: cvIdx('feedbackGain'),
+      cvDryMix: cvIdx('dryMix'),
+      cvWetMix: cvIdx('wetMix'),
       matrix,
+      stereoFdn,
       mathAst,
       isFilterDynamic,
       stateIdx,

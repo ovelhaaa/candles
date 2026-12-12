@@ -40,6 +40,8 @@ export interface MatrixParamSpec {
   defaultValue: number[][];
   cvModulatable: false;
   structural?: boolean;
+  allowRectangular?: boolean;
+  allowEmpty?: boolean;
 }
 
 export interface ExpressionParamSpec {
@@ -875,6 +877,63 @@ export const PRIMITIVE_SPECS: Record<DspNodeType, PrimitiveSpec> = {
     bypassStatePolicy: 'none',
     bufferSecondsPerChannel: 0,
     internalStateFields: ['outL', 'outR'],
+    cppExportStatus: 'unsupported',
+  }),
+
+  stereoFdn: buildSpec({
+    type: 'stereoFdn',
+    label: 'True Stereo FDN (Causal)',
+    category: 'matrix',
+    baseInputs: [audioInPort('in', 0, 'IN')],
+    outputs: [audioOutPort('out', 0, 'OUT')],
+    params: {
+      dimension: { kind: 'scalar', defaultValue: 4, min: 2, max: 8, cvModulatable: false, structural: true },
+      matrixFamily: { kind: 'scalar', defaultValue: 4, min: 0, max: 9, cvModulatable: false, structural: true },
+      sparseMode: { kind: 'scalar', defaultValue: 0, min: 0, max: 3, cvModulatable: false, structural: true },
+      injectionFamily: { kind: 'scalar', defaultValue: 0, min: 0, max: 5, cvModulatable: false, structural: true },
+      extractionFamily: { kind: 'scalar', defaultValue: 1, min: 0, max: 6, cvModulatable: false, structural: true },
+      coupling: { kind: 'scalar', defaultValue: 0, min: 0, max: 4, cvModulatable: false, structural: true },
+      delayStrategy: { kind: 'scalar', defaultValue: 2, min: 0, max: 4, cvModulatable: false, structural: true },
+      minDelayMs: { kind: 'scalar', defaultValue: 11.3, min: 1.0, max: 200, unit: 'ms', cvModulatable: false, structural: true },
+      maxDelayMs: { kind: 'scalar', defaultValue: 37.9, min: 2.0, max: 400, unit: 'ms', cvModulatable: false, structural: true },
+      feedbackGain: { kind: 'scalar', defaultValue: 0.84, min: -1.05, max: 1.05, unit: 'linear', cvModulatable: true },
+      damping: { kind: 'scalar', defaultValue: 0.18, min: 0, max: 0.98, unit: 'coeff', cvModulatable: true },
+      dryMix: { kind: 'scalar', defaultValue: 0, min: 0, max: 2, unit: 'linear', cvModulatable: true },
+      wetMix: { kind: 'scalar', defaultValue: 1, min: 0, max: 2, unit: 'linear', cvModulatable: true },
+      freeze: { kind: 'scalar', defaultValue: 0, min: 0, max: 1, unit: 'flag', cvModulatable: false },
+      seed: { kind: 'scalar', defaultValue: 1337, min: 1, max: 99999, cvModulatable: false, structural: true },
+      matrixA: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
+      matrixB: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
+      matrixC: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
+      matrixD: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
+    },
+    hasDirectFeedthrough: (params) => {
+      const dm = params.dryMix;
+      const hasDry = Boolean(dm && dm.kind === 'scalar' && dm.value !== 0);
+      const md = params.matrixD;
+      const hasCustomD = Boolean(
+        md &&
+          md.kind === 'matrix' &&
+          md.value.length > 0 &&
+          md.value.some((row) => row.some((v) => Number.isFinite(v) && Math.abs(v) > 0)),
+      );
+      return hasDry || hasCustomD;
+    },
+    hasCausalDelay: true,
+    supportsModulation: true,
+    bypassPolicy: 'passthrough',
+    bypassStatePolicy: 'freeze',
+    bufferSecondsPerChannel: 0.25,
+    internalStateFields: [
+      'monoDelayPool[]',
+      'lineOffsets[8]',
+      'lineCaps[8]',
+      'lineDelays[8]',
+      'linePtrs[8]',
+      'lpState[8]',
+      'rVec[8]',
+      'aOut[8]',
+    ],
     cppExportStatus: 'unsupported',
   }),
 };

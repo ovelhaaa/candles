@@ -34,6 +34,7 @@ import {
   computeParetoFront,
   evaluateColorationMetrics,
   evaluateGuardedMixingTime,
+  ExtendedSystemClass,
   GuardedMixingTimeResult,
   ParetoCandidateMetrics,
   ParetoFrontResult,
@@ -88,13 +89,25 @@ export interface DiffusionCandidateEvaluation extends ParetoCandidateMetrics {
   infeasibleReason: string | null;
   compiledOk: boolean;
   compileError: string | null;
-  systemClass: 'LTI' | 'LTV' | 'NONLINEAR';
+  systemClass: ExtendedSystemClass;
   irDurationSec: number;
   totalDelayMsL: number;
   totalDelayMsR: number;
   mixingTime: GuardedMixingTimeResult;
+  mixingTimeR?: GuardedMixingTimeResult;
   coloration: ColorationMetrics;
+  colorationR?: ColorationMetrics;
+  colorationMid?: ColorationMetrics;
+  colorationSide?: ColorationMetrics;
   stereo: StereoQualificationReport;
+  stereo2x2Energy?: {
+    energyLL: number;
+    energyLR: number;
+    energyRL: number;
+    energyRR: number;
+    crosstalkLrDb: number | null;
+    crosstalkRlDb: number | null;
+  };
   memory: MemoryBreakdown;
   visualGraph: {
     nodes: VisualNodeLike[];
@@ -129,6 +142,8 @@ export interface EqualMemoryBudgetEntry {
   budgetUtilizationPct: number;
   mixingTimeMs: number | null;
   mixingTimeValid: boolean;
+  instantNed50ms: number | null;
+  instantNed100ms: number | null;
   earlyNed50ms: number | null;
   earlyNed100ms: number | null;
   meanLateNed: number | null;
@@ -136,7 +151,7 @@ export interface EqualMemoryBudgetEntry {
   crestFactorDb: number | null;
   lateIacc: number | null;
   opsPerSample: number;
-  systemClass: 'LTI' | 'LTV' | 'NONLINEAR';
+  systemClass: ExtendedSystemClass;
   spec: DiffusionDesignerSpec;
 }
 
@@ -518,12 +533,11 @@ export function evaluateDiffusionCandidate(
 
   const norm = normalizeDspGraph(built.nodes, built.edges, {});
   const sysInfo = classifyDspSystemStatic(norm.graph);
-  const systemClass: 'LTI' | 'LTV' | 'NONLINEAR' =
-    sysInfo.classification === 'LTV'
-      ? 'LTV'
-      : sysInfo.classification === 'NONLINEAR'
-        ? 'NONLINEAR'
-        : 'LTI';
+  // M3.2.0-E: Preserve full conservative classification (NEVER collapse UNKNOWN -> LTI!)
+  const systemClass: ExtendedSystemClass =
+    sysInfo.activeNonLinearNodes.length > 0 && sysInfo.activeTimeVaryingNodes.length > 0
+      ? 'LTV+NONLINEAR'
+      : sysInfo.classification;
 
   const compileRes = compileVisualGraph(built.nodes, built.edges, {}, {
     sampleRate: spec.sampleRate,
@@ -561,14 +575,14 @@ export function evaluateDiffusionCandidate(
       totalDelayMsL: 0,
       totalDelayMsR: 0,
       mixingTimeMs: null,
-      earlyNed100ms: 0,
-      meanLateNed: 0,
+      earlyNed100ms: null,
+      meanLateNed: null,
       delayMemoryBytes: 0,
       totalMemoryBytes: SCRATCH_BLOCK_128_BYTES,
       opsPerSample: 0,
-      colorationPeriodicity: 1,
-      crestFactorDb: 0,
-      stereoDecorrelation: 0,
+      colorationPeriodicity: null,
+      crestFactorDb: null,
+      stereoDecorrelation: null,
       mixingTime: evaluateGuardedMixingTime(emptyIr, spec.sampleRate),
       coloration: evaluateColorationMetrics(emptyIr, spec.sampleRate, systemClass),
       stereo: evaluateStereoQualification(emptyIr, emptyIr, emptyIr, emptyIr, spec.sampleRate, 'dualMono', 'mono'),
@@ -599,14 +613,14 @@ export function evaluateDiffusionCandidate(
       totalDelayMsL: 0,
       totalDelayMsR: 0,
       mixingTimeMs: null,
-      earlyNed100ms: 0,
-      meanLateNed: 0,
+      earlyNed100ms: null,
+      meanLateNed: null,
       delayMemoryBytes: 0,
       totalMemoryBytes: SCRATCH_BLOCK_128_BYTES,
       opsPerSample: 0,
-      colorationPeriodicity: 1,
-      crestFactorDb: 0,
-      stereoDecorrelation: 0,
+      colorationPeriodicity: null,
+      crestFactorDb: null,
+      stereoDecorrelation: null,
       mixingTime: evaluateGuardedMixingTime(emptyIr, spec.sampleRate),
       coloration: evaluateColorationMetrics(emptyIr, spec.sampleRate, systemClass),
       stereo: evaluateStereoQualification(emptyIr, emptyIr, emptyIr, emptyIr, spec.sampleRate, 'dualMono', 'mono'),
@@ -641,14 +655,20 @@ export function evaluateDiffusionCandidate(
     );
   }
 
-  // Mono-summed L+R/sqrt(2) for mixing time & coloration (or L channel)
-  const monoOut = new Float32Array(totalSamples);
+  // Energy-preserving Mid/Side decomposition: M = (L+R)/sqrt(2), S = (L-R)/sqrt(2)
+  const midOut = new Float32Array(totalSamples);
+  const sideOut = new Float32Array(totalSamples);
   for (let i = 0; i < totalSamples; i++) {
-    monoOut[i] = 0.5 * (outL[i] + outR[i]);
+    midOut[i] = (outL[i] + outR[i]) * Math.SQRT1_2;
+    sideOut[i] = (outL[i] - outR[i]) * Math.SQRT1_2;
   }
 
   const mixingTime = evaluateGuardedMixingTime(outL, spec.sampleRate);
+  const mixingTimeR = evaluateGuardedMixingTime(outR, spec.sampleRate);
   const coloration = evaluateColorationMetrics(outL, spec.sampleRate, systemClass);
+  const colorationR = evaluateColorationMetrics(outR, spec.sampleRate, systemClass);
+  const colorationMid = evaluateColorationMetrics(midOut, spec.sampleRate, systemClass);
+  const colorationSide = evaluateColorationMetrics(sideOut, spec.sampleRate, systemClass);
   const stereo = evaluateStereoQualification(
     inL,
     inR,
@@ -658,6 +678,49 @@ export function evaluateDiffusionCandidate(
     spec.family === 'stereoCascade' ? 'orthogonalRotation' : 'distinctDelays',
     'mono',
   );
+
+  // M3.2.0-E: 2x2 stereo energy characterization (LL, LR, RL, RR) using isolated L-only & R-only impulses
+  const renderSingleChannelImpulse = (channel: 'L' | 'R'): { outL: Float32Array; outR: Float32Array } => {
+    const len = Math.min(totalSamples, Math.round(spec.sampleRate * 0.35));
+    const iL = new Float32Array(len);
+    const iR = new Float32Array(len);
+    if (channel === 'L') iL[0] = 1.0;
+    else iR[0] = 1.0;
+    const oL = new Float32Array(len);
+    const oR = new Float32Array(len);
+    const ex = new CandlesCausalExecutor();
+    ex.prepare(compileRes.ir!, { interpolationMode: 'cubic', enableParamSmoothing: false });
+    for (let off = 0; off < len; off += blockSize) {
+      const cnt = Math.min(blockSize, len - off);
+      ex.processBlock(
+        iL.subarray(off, off + cnt),
+        iR.subarray(off, off + cnt),
+        oL.subarray(off, off + cnt),
+        oR.subarray(off, off + cnt),
+        cnt,
+      );
+    }
+    return { outL: oL, outR: oR };
+  };
+  const energyOf = (buf: Float32Array) => {
+    let e = 0;
+    for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i];
+    return e;
+  };
+  const respLOnly = renderSingleChannelImpulse('L');
+  const respROnly = renderSingleChannelImpulse('R');
+  const energyLL = energyOf(respLOnly.outL);
+  const energyLR = energyOf(respLOnly.outR);
+  const energyRL = energyOf(respROnly.outL);
+  const energyRR = energyOf(respROnly.outR);
+  const stereo2x2Energy = {
+    energyLL: Number(energyLL.toFixed(6)),
+    energyLR: Number(energyLR.toFixed(6)),
+    energyRL: Number(energyRL.toFixed(6)),
+    energyRR: Number(energyRR.toFixed(6)),
+    crosstalkLrDb: energyLL > 1e-18 ? Number((10 * Math.log10(Math.max(1e-18, energyLR) / energyLL)).toFixed(3)) : null,
+    crosstalkRlDb: energyRR > 1e-18 ? Number((10 * Math.log10(Math.max(1e-18, energyRL) / energyRR)).toFixed(3)) : null,
+  };
 
   // Estimate effective total delay ms across sub-nodes
   let totalDelayMsL = 0;
@@ -741,8 +804,8 @@ export function evaluateDiffusionCandidate(
     totalDelayMsL: Number(totalDelayMsL.toFixed(3)),
     totalDelayMsR: Number(totalDelayMsR.toFixed(3)),
     mixingTimeMs: mixingTime.valid ? mixingTime.mixingTimeMs : null,
-    earlyNed100ms: mixingTime.earlyNed100ms ?? 0,
-    meanLateNed: mixingTime.meanLateNed ?? 0,
+    earlyNed100ms: mixingTime.meanNed0to100ms,
+    meanLateNed: mixingTime.meanLateNed,
     delayMemoryBytes: memory.delayBufferBytes,
     totalMemoryBytes: memory.totalWithScratchBytes,
     opsPerSample,
@@ -750,8 +813,13 @@ export function evaluateDiffusionCandidate(
     crestFactorDb: coloration.crestFactorDb,
     stereoDecorrelation,
     mixingTime,
+    mixingTimeR,
     coloration,
+    colorationR,
+    colorationMid,
+    colorationSide,
     stereo,
+    stereo2x2Energy,
     memory,
     visualGraph: { nodes: built.nodes, edges: built.edges },
     insertableSubgraph: built.insertableSubgraph,
@@ -937,8 +1005,10 @@ export function runEqualMemoryComparison(
         budgetUtilizationPct: Number(((ev.memory.delayBufferBytes / budgetBytes) * 100).toFixed(2)),
         mixingTimeMs: ev.mixingTime.valid ? ev.mixingTime.mixingTimeMs : null,
         mixingTimeValid: ev.mixingTime.valid,
-        earlyNed50ms: ev.mixingTime.earlyNed50ms,
-        earlyNed100ms: ev.mixingTime.earlyNed100ms,
+        instantNed50ms: ev.mixingTime.instantNed50ms,
+        instantNed100ms: ev.mixingTime.instantNed100ms,
+        earlyNed50ms: ev.mixingTime.meanNed0to50ms,
+        earlyNed100ms: ev.mixingTime.meanNed0to100ms,
         meanLateNed: ev.mixingTime.meanLateNed,
         periodicityIndex: ev.coloration.periodicityIndex,
         crestFactorDb: ev.coloration.crestFactorDb,
@@ -1109,10 +1179,10 @@ export function exportSweepToCsv(result: ParameterSweepResult): string {
       c.mixingTime.valid ? 'true' : 'false',
       c.mixingTimeMs !== null ? c.mixingTimeMs.toFixed(3) : '',
       c.mixingTime.earlyNed50ms !== null ? c.mixingTime.earlyNed50ms.toFixed(5) : '',
-      c.earlyNed100ms.toFixed(5),
-      c.meanLateNed.toFixed(5),
-      c.colorationPeriodicity.toFixed(5),
-      c.crestFactorDb.toFixed(3),
+      c.earlyNed100ms !== null ? c.earlyNed100ms.toFixed(5) : '',
+      c.meanLateNed !== null ? c.meanLateNed.toFixed(5) : '',
+      c.colorationPeriodicity !== null ? c.colorationPeriodicity.toFixed(5) : '',
+      c.crestFactorDb !== null ? c.crestFactorDb.toFixed(3) : '',
       c.stereo.lateIacc.toFixed(5),
       c.memory.delayBufferBytes,
       c.memory.totalWithScratchBytes,

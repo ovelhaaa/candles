@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "milestone": "M3.1",
   "reportType": "consolidated_validation",
-  "generatedAt": "2026-12-10T21:02:54.086Z",
+  "generatedAt": "2026-12-10T23:02:51.322Z",
+  "runId": "local-1796943767892",
   "gitMetadataAvailable": false,
   "commitSha": null,
   "branch": null,
@@ -20,6 +21,7 @@
   },
   "failedGates": [],
   "notRunGates": [],
+  "blockedOrIndeterminateGates": [],
   "summary": {
     "diffusionLabPresetCount": 7,
     "memoryConstrainedDelayBytesFlexible": 51448,

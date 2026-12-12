@@ -297,6 +297,19 @@ function getStateSpecForNode(nodeType: DspNodeType): {
           { name: 'ptr', format: 'int32', length: 1, initialValue: 0 },
         ],
       };
+    case 'stereoFdn':
+      return {
+        stateKind: 'stereo_fdn_state',
+        scalarFieldCount: 64,
+        initialValuePolicy: 'zeroed_deterministic',
+        fields: [
+          { name: 'lpState', format: 'float64', length: 8, initialValue: 0 },
+          { name: 'lpNext', format: 'float64', length: 8, initialValue: 0 },
+          { name: 'rVec', format: 'float64', length: 8, initialValue: 0 },
+          { name: 'aOut', format: 'float64', length: 8, initialValue: 0 },
+          { name: 'lineMeta', format: 'int32', length: 32, initialValue: 0 },
+        ],
+      };
     case 'latency':
       return {
         stateKind: 'latency_probe_state',
@@ -328,6 +341,9 @@ function getStateSpecForNode(nodeType: DspNodeType): {
 function summarizeParamValue(val: DspParameterValue): number | string {
   if (val.kind === 'scalar') return Number.isFinite(val.value) ? val.value : 0;
   if (val.kind === 'expression') return val.value;
+  if (typeof val.rows === 'number' && typeof val.cols === 'number') {
+    return `${val.rows}x${val.cols}_matrix`;
+  }
   return `${val.size}x${val.size}_matrix`;
 }
 
@@ -352,6 +368,49 @@ function buildTypedIRParameterValue(
   }
 
   if (val.kind === 'matrix') {
+    if (node.type === 'stereoFdn') {
+      const rows = val.value.length;
+      const cols = rows > 0 && Array.isArray(val.value[0]) ? val.value[0].length : 0;
+      if (rows === 0 && cols === 0) {
+        return {
+          kind: 'matrix',
+          rows: 0,
+          columns: 0,
+          coefficients: [],
+          matrixKind: 'generic',
+        };
+      }
+      const coefficients: number[] = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = val.value[r]?.[c];
+          if (typeof cell !== 'number' || !Number.isFinite(cell)) {
+            diagnostics.push(
+              createCompilerDiagnostic(
+                'INVALID_PARAMETER_VALUE',
+                `Rectangular matrix "${node.id}.${paramName}" has non-finite coefficient at (${r},${c}).`,
+                { nodeIds: [node.id] },
+              ),
+            );
+            coefficients.push(0);
+          } else {
+            coefficients.push(cell);
+          }
+        }
+      }
+      const classifiedKind =
+        rows === cols && (rows === 4 || rows === 8)
+          ? classifyFlatMatrixExact(coefficients, rows).kind
+          : 'generic';
+      return {
+        kind: 'matrix',
+        rows,
+        columns: cols,
+        coefficients,
+        matrixKind: classifiedKind,
+      };
+    }
+
     const size = val.size;
     if (size !== 4 && size !== 8) {
       diagnostics.push(

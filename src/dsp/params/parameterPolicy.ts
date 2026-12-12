@@ -576,6 +576,33 @@ export const PARAMETER_POLICIES: Record<string, Record<string, ParameterPolicyRu
       outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
     },
   },
+  stereoFdn: {
+    feedbackGain: {
+      paramName: 'feedbackGain', unit: 'linear', defaultValue: 0.84, nominalMin: -0.999, nominalMax: 0.999,
+      safeMin: -1.05, safeMax: 1.05, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    damping: {
+      paramName: 'damping', unit: 'coeff', defaultValue: 0.18, nominalMin: 0, nominalMax: 0.95,
+      safeMin: 0, safeMax: 0.98, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    dryMix: {
+      paramName: 'dryMix', unit: 'linear', defaultValue: 0, nominalMin: 0, nominalMax: 1,
+      safeMin: 0, safeMax: 2, uiSmoothing: 'exponential', smoothingMs: 6,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    wetMix: {
+      paramName: 'wetMix', unit: 'linear', defaultValue: 1, nominalMin: 0, nominalMax: 1.5,
+      safeMin: 0, safeMax: 2, uiSmoothing: 'exponential', smoothingMs: 6,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    freeze: {
+      paramName: 'freeze', unit: 'flag', defaultValue: 0, nominalMin: 0, nominalMax: 1,
+      safeMin: 0, safeMax: 1, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+  },
 };
 
 export function evaluateParameterPostCV(

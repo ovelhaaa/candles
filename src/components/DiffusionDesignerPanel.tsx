@@ -26,13 +26,12 @@ import {
   exportSweepToCsv,
   exportSweepToJson,
   ParameterSweepResult,
-  runBoundedParameterSweep,
-  runEqualMemoryComparison,
 } from '../dsp/diffusion/diffusionDesigner';
 import { DelayDistributionStrategy } from '../dsp/diffusion/delayDistribution';
 import { CoefficientPattern } from '../dsp/diffusion/coefficientPatterns';
 import { createAnalysisSnapshot, runAcousticAnalysis } from '../dsp/analysis';
 import { MacroDef } from '../utils/macroUtils';
+import { LabExperimentWorkerClient } from '../workers/labExperimentClient';
 
 type DesignerTab = 'generator' | 'equalMemory' | 'sweep';
 
@@ -66,12 +65,15 @@ export function DiffusionDesignerPanel() {
   const [eqReport, setEqReport] = useState<EqualMemoryComparisonReport | null>(null);
   const [selectedBudgetKiB, setSelectedBudgetKiB] = useState<number>(32);
 
-  // Bounded sweep state
+  // Off-main-thread Web Worker client (M3.2.0-C)
+  const workerClientRef = useRef<LabExperimentWorkerClient | null>(null);
+  const [eqRunning, setEqRunning] = useState(false);
+  const [eqProgress, setEqProgress] = useState<{ done: number; total: number; label?: string }>({ done: 0, total: 0 });
   const [sweepRunning, setSweepRunning] = useState(false);
-  const [sweepProgress, setSweepProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
+  const [sweepProgress, setSweepProgress] = useState<{ done: number; total: number; label?: string }>({ done: 0, total: 0 });
   const [sweepResult, setSweepResult] = useState<ParameterSweepResult | null>(null);
   const [sweepMaxPoints, setSweepMaxPoints] = useState<number>(18);
-  const sweepAbortRef = useRef<AbortController | null>(null);
+  const [lastExecutedInWorker, setLastExecutedInWorker] = useState<boolean | null>(null);
 
   // Audition playback state
   const [isAuditioning, setIsAuditioning] = useState(false);
@@ -80,6 +82,14 @@ export function DiffusionDesignerPanel() {
 
   // Feedback banner
   const [notice, setNotice] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    workerClientRef.current = new LabExperimentWorkerClient();
+    return () => {
+      workerClientRef.current?.dispose();
+      workerClientRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen && !candidate) {
@@ -283,26 +293,53 @@ export function DiffusionDesignerPanel() {
     });
   };
 
-  const handleRunEqualMemory = () => {
-    const report = runEqualMemoryComparison([8, 16, 32, 64, 128], spec.sampleRate);
-    setEqReport(report);
-    setNotice({
-      kind: 'ok',
-      text: `Completed Equal-Memory benchmark across 8 / 16 / 32 / 64 / 128 KiB delay budgets at ${spec.sampleRate} Hz.`,
-    });
+  const handleRunEqualMemory = async () => {
+    const client = workerClientRef.current;
+    if (!client) return;
+    if (eqRunning) {
+      client.cancelActive();
+      setEqRunning(false);
+      setNotice({ kind: 'warn', text: 'Equal-Memory Worker run cancelled cleanly.' });
+      return;
+    }
+    setEqRunning(true);
+    setEqProgress({ done: 0, total: 5, label: 'Starting Worker...' });
+    try {
+      const { report, meta } = await client.runDiffusionEqualMemory(
+        [8, 16, 32, 64, 128],
+        spec.sampleRate,
+        (p) => setEqProgress({ done: p.completed, total: p.total, label: p.label }),
+      );
+      setEqReport(report);
+      setLastExecutedInWorker(meta.executedInWorker);
+      setNotice({
+        kind: 'ok',
+        text: `Completed Equal-Memory benchmark across 8 / 16 / 32 / 64 / 128 KiB at ${spec.sampleRate} Hz (${meta.executedInWorker ? 'Web Worker' : 'headless fallback'}).`,
+      });
+    } catch (err: any) {
+      if (err?.message === 'WORKER_REQUEST_CANCELLED') {
+        setNotice({ kind: 'warn', text: 'Equal-Memory benchmark cancelled.' });
+      } else {
+        setNotice({ kind: 'err', text: err?.message || 'Equal-Memory Worker failed.' });
+      }
+    } finally {
+      setEqRunning(false);
+    }
   };
 
   const handleRunSweep = async () => {
+    const client = workerClientRef.current;
+    if (!client) return;
     if (sweepRunning) {
-      sweepAbortRef.current?.abort();
+      client.cancelActive();
+      setSweepRunning(false);
+      setNotice({ kind: 'warn', text: 'Parameter sweep cancelled cleanly in Web Worker.' });
       return;
     }
-    const controller = new AbortController();
-    sweepAbortRef.current = controller;
     setSweepRunning(true);
-    setSweepProgress({ done: 0, total: sweepMaxPoints });
+    setSweepProgress({ done: 0, total: sweepMaxPoints, label: 'Launching Worker...' });
     try {
-      const res = await runBoundedParameterSweep(
+      const { result: res, meta } = await client.runDiffusionSweep(
         {
           family: spec.family,
           sampleRate: spec.sampleRate,
@@ -320,19 +357,24 @@ export function DiffusionDesignerPanel() {
           maxPoints: sweepMaxPoints,
           irDurationSec: 0.45,
         },
-        (done, total) => setSweepProgress({ done, total }),
-        controller.signal,
+        (p) => setSweepProgress({ done: p.completed, total: p.total, label: p.label }),
       );
       setSweepResult(res);
+      setLastExecutedInWorker(meta.executedInWorker);
       setNotice({
         kind: res.cancelled ? 'warn' : 'ok',
         text: res.cancelled
           ? `Sweep cancelled after ${res.completedCount}/${res.totalPlanned} candidates (${res.pareto.paretoFront.length} Pareto-optimal).`
-          : `Sweep finished: ${res.completedCount} candidates in ${res.elapsedMs} ms — ${res.pareto.paretoFront.length} non-dominated Pareto candidates.`,
+          : `Sweep finished in ${meta.executedInWorker ? 'Web Worker' : 'fallback'}: ${res.completedCount} candidates in ${res.elapsedMs} ms — ${res.pareto.paretoFront.length} non-dominated Pareto candidates.`,
       });
+    } catch (err: any) {
+      if (err?.message === 'WORKER_REQUEST_CANCELLED') {
+        setNotice({ kind: 'warn', text: 'Sweep cancelled immediately via Web Worker termination.' });
+      } else {
+        setNotice({ kind: 'err', text: err?.message || 'Sweep Worker failed.' });
+      }
     } finally {
       setSweepRunning(false);
-      sweepAbortRef.current = null;
     }
   };
 
@@ -671,23 +713,27 @@ export function DiffusionDesignerPanel() {
                     </div>
 
                     <div className="bg-slate-900 border border-slate-800 rounded-md p-2.5">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500">NED (50 / 100 / Late)</div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500">NED Mean (50 / 100 / Late)</div>
                       <div className="text-sm font-mono font-bold text-emerald-300 tabular-nums mt-0.5">
-                        {candidate.mixingTime.earlyNed50ms?.toFixed(2) ?? '—'} /{' '}
-                        {candidate.earlyNed100ms.toFixed(2)} / {candidate.meanLateNed.toFixed(2)}
+                        {candidate.mixingTime.meanNed0to50ms?.toFixed(2) ?? '—'} /{' '}
+                        {candidate.earlyNed100ms !== null ? candidate.earlyNed100ms.toFixed(2) : '—'} /{' '}
+                        {candidate.meanLateNed !== null ? candidate.meanLateNed.toFixed(2) : '—'}
                       </div>
                       <div className="text-[10px] font-mono text-slate-400">
-                        Peak NED: {candidate.mixingTime.peakNed.toFixed(3)}
+                        Inst 50/100: {candidate.mixingTime.instantNed50ms?.toFixed(2) ?? '—'} /{' '}
+                        {candidate.mixingTime.instantNed100ms?.toFixed(2) ?? '—'} · Peak {candidate.mixingTime.peakNed.toFixed(2)}
                       </div>
                     </div>
 
                     <div className="bg-slate-900 border border-slate-800 rounded-md p-2.5">
                       <div className="text-[10px] uppercase tracking-wider text-slate-500">Coloration & Crest</div>
                       <div className="text-sm font-mono font-bold text-amber-300 tabular-nums mt-0.5">
-                        AC {candidate.coloration.periodicityIndex.toFixed(3)} · {candidate.crestFactorDb.toFixed(1)} dB
+                        AC {candidate.coloration.periodicityIndex.toFixed(3)} ·{' '}
+                        {candidate.crestFactorDb !== null ? `${candidate.crestFactorDb.toFixed(1)} dB` : '—'}
                       </div>
                       <div className="text-[10px] font-mono text-slate-400">
-                        {candidate.systemClass} · Flat {candidate.coloration.spectralFlatnessDb.toFixed(2)} dB
+                        {candidate.systemClass} · FFT {candidate.coloration.dftSize}
+                        {candidate.coloration.isTruncated ? ' (trunc)' : ' (full)'}
                       </div>
                     </div>
 
@@ -763,12 +809,22 @@ export function DiffusionDesignerPanel() {
                   ))}
                 </div>
                 <button
+                  data-testid="diffusion-eqmem-run-btn"
                   onClick={handleRunEqualMemory}
-                  className="px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 rounded cursor-pointer"
+                  className={`px-3 py-1 border text-xs rounded cursor-pointer ${
+                    eqRunning
+                      ? 'bg-rose-600 hover:bg-rose-500 border-rose-500 text-white'
+                      : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                  }`}
                 >
-                  Re-run @ {spec.sampleRate} Hz
+                  {eqRunning ? `Cancel (${eqProgress.done}/${eqProgress.total})` : `Re-run @ ${spec.sampleRate} Hz`}
                 </button>
               </div>
+              {lastExecutedInWorker !== null && (
+                <div className="text-[10px] font-mono text-slate-500" data-testid="diffusion-worker-mode">
+                  Execution backend: {lastExecutedInWorker ? 'Dedicated Web Worker (off main thread)' : 'Headless fallback'}
+                </div>
+              )}
 
               <div className="text-[11px] text-slate-400 leading-relaxed">
                 Compares topologies strictly against <strong className="text-slate-200">delay-line RAM budget</strong>{' '}
@@ -967,13 +1023,13 @@ export function DiffusionDesignerPanel() {
                               {c.mixingTimeMs !== null ? c.mixingTimeMs.toFixed(1) : '—'}
                             </td>
                             <td className="px-2 py-1.5 text-right text-emerald-300">
-                              {c.earlyNed100ms.toFixed(3)}
+                              {c.earlyNed100ms !== null ? c.earlyNed100ms.toFixed(3) : '—'}
                             </td>
                             <td className="px-2 py-1.5 text-right text-cyan-300">
-                              {c.meanLateNed.toFixed(3)}
+                              {c.meanLateNed !== null ? c.meanLateNed.toFixed(3) : '—'}
                             </td>
                             <td className="px-2 py-1.5 text-right text-amber-300">
-                              {c.colorationPeriodicity.toFixed(3)}
+                              {c.colorationPeriodicity !== null ? c.colorationPeriodicity.toFixed(3) : '—'}
                             </td>
                             <td className="px-2 py-1.5 text-right">
                               <button

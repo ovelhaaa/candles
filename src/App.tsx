@@ -16,6 +16,7 @@ import { PresetsPanel } from './components/PresetsPanel';
 import { AnalysisPanel } from './components/AnalysisPanel';
 import { CompilerInspectorPanel } from './components/CompilerInspectorPanel';
 import { DiffusionDesignerPanel } from './components/DiffusionDesignerPanel';
+import { FdnDesignerPanel } from './components/FdnDesignerPanel';
 import { PerformanceMonitor } from './components/PerformanceMonitor';
 import { CausalMigrationModal } from './components/CausalMigrationModal';
 import { useEffect } from 'react';
@@ -69,6 +70,7 @@ export default function App() {
         <AnalysisPanel />
         <CompilerInspectorPanel />
         <DiffusionDesignerPanel />
+        <FdnDesignerPanel />
         <PerformanceMonitor />
         <CausalMigrationModal />
         <OnboardingOverlay />

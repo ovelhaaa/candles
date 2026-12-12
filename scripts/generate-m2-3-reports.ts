@@ -332,6 +332,8 @@ function main() {
     autoActivate: true,
   });
 
+  // Scenario 1 (planRevision 2): linear_crossfade with sufficient budget (>= 2.5x resident overlap)
+  const activeBytes = coreProto.buildPerformanceSnapshot().memoryBytes;
   coreProto.handleMessage({
     type: 'PREPARE_PLAN',
     schemaVersion: RUNTIME_PROTOCOL_VERSION,
@@ -340,7 +342,11 @@ function main() {
     planRevision: 2,
     engineType: 'causal_topological_v1',
     ir: fdn4Comp.ir!,
-    options: { transitionStrategy: 'linear_crossfade', preserveState: true },
+    options: {
+      transitionStrategy: 'linear_crossfade',
+      preserveState: true,
+      memoryBudgetBytes: Math.ceil(activeBytes * 2.5),
+    },
     autoActivate: true,
   });
   const cfOutL = new Float32Array(256);
@@ -350,8 +356,9 @@ function main() {
   for (let i = 1; i < cfOutL.length; i++) {
     maxCrossfadeStep = Math.max(maxCrossfadeStep, Math.abs(cfOutL[i] - cfOutL[i - 1]));
   }
+  const act2 = protoMsgs.find((m) => m.type === 'PLAN_ACTIVATED' && m.planRevision === 2);
 
-  const activeBytes = coreProto.buildPerformanceSnapshot().memoryBytes;
+  // Scenario 2 (planRevision 3): fade_out_swap_fade_in with sufficient budget for old+new resident overlap (>= 2.2x)
   coreProto.handleMessage({
     type: 'PREPARE_PLAN',
     schemaVersion: RUNTIME_PROTOCOL_VERSION,
@@ -360,14 +367,55 @@ function main() {
     planRevision: 3,
     engineType: 'causal_topological_v1',
     ir: fdn4Comp.ir!,
-    options: { transitionStrategy: 'linear_crossfade', memoryBudgetBytes: Math.floor(activeBytes * 1.4) },
+    options: {
+      transitionStrategy: 'fade_out_swap_fade_in',
+      memoryBudgetBytes: Math.ceil(activeBytes * 2.2),
+    },
     autoActivate: true,
   });
   coreProto.processQuantum(qIn, qIn, qOutL, qOutR, 128);
   coreProto.processQuantum(qIn, qIn, qOutL, qOutR, 128);
-
+  coreProto.processQuantum(qIn, qIn, qOutL, qOutR, 128);
   const act3 = protoMsgs.find((m) => m.type === 'PLAN_ACTIVATED' && m.planRevision === 3);
+  const bytesBeforeTight = coreProto.buildPerformanceSnapshot().memoryBytes;
+
+  // Scenario 3 (planRevision 4): tight 1.4x memory budget (insufficient for 2.0x resident old+new overlap)
+  // MUST reject cleanly with MEMORY_BUDGET_EXCEEDED while preserving active planRevision 3 and finite audio continuity!
+  coreProto.handleMessage({
+    type: 'PREPARE_PLAN',
+    schemaVersion: RUNTIME_PROTOCOL_VERSION,
+    requestId: 5,
+    graphRevision: 4,
+    planRevision: 4,
+    engineType: 'causal_topological_v1',
+    ir: fdn4Comp.ir!,
+    options: {
+      transitionStrategy: 'linear_crossfade',
+      memoryBudgetBytes: Math.floor(bytesBeforeTight * 1.4),
+    },
+    autoActivate: true,
+  });
+  const contOutL = new Float32Array(128);
+  const contOutR = new Float32Array(128);
+  coreProto.processQuantum(qIn, qIn, contOutL, contOutR, 128);
+  const tightAudioFinite = Array.from(contOutL).every(Number.isFinite) && Array.from(contOutR).every(Number.isFinite);
+  const rej4 = protoMsgs.find((m) => m.type === 'PLAN_REJECTED' && m.planRevision === 4);
+  const perfAfterTight = coreProto.buildPerformanceSnapshot();
+  const prevPlanPreserved =
+    perfAfterTight.activePlanRevision === 3 &&
+    coreProto.getRuntimeState() === 'ACTIVE' &&
+    perfAfterTight.memoryBytes === bytesBeforeTight;
+
   const staleMsg = protoMsgs.find((m) => m.type === 'PLAN_REJECTED' && m.code === 'STALE_PLAN_REVISION');
+  const scenario1Pass = Boolean(act2 && act2.type === 'PLAN_ACTIVATED' && act2.actualTransitionStrategy === 'linear_crossfade');
+  const scenario2Pass = Boolean(act3 && act3.type === 'PLAN_ACTIVATED' && act3.actualTransitionStrategy === 'fade_out_swap_fade_in');
+  const scenario3Pass = Boolean(
+    rej4 &&
+      rej4.type === 'PLAN_REJECTED' &&
+      rej4.code === 'MEMORY_BUDGET_EXCEEDED' &&
+      prevPlanPreserved &&
+      tightAudioFinite,
+  );
 
   writeJson('reports/m2_3_worklet_protocol_report.json', {
     schemaVersion: 1,
@@ -377,19 +425,41 @@ function main() {
     protocolVersion: RUNTIME_PROTOCOL_VERSION,
     messagesObserved: protoMsgs.map((m) => m.type),
     staleRevisionRejected: Boolean(staleMsg),
-    finalPerformanceSnapshot: coreProto.buildPerformanceSnapshot(),
+    finalPerformanceSnapshot: perfAfterTight,
     status: Boolean(staleMsg) && coreProto.getRuntimeState() === 'ACTIVE' ? 'PASS' : 'FAIL',
   });
 
   writeJson('reports/m2_3_transitions_report.json', {
-    schemaVersion: 1,
+    schemaVersion: 2,
     milestone: 'M2.3',
     reportType: 'realtime_plan_transitions',
     generatedAtIso,
     strategiesVerified: ['state_preserving_swap', 'linear_crossfade', 'fade_out_swap_fade_in'],
     crossfadeMaxSampleStep: Number(maxCrossfadeStep.toFixed(6)),
+    scenarios: {
+      linearCrossfadeSufficientBudget: {
+        budgetMultiplier: 2.5,
+        actualStrategy: act2 && act2.type === 'PLAN_ACTIVATED' ? act2.actualTransitionStrategy : null,
+        status: scenario1Pass ? 'PASS' : 'FAIL',
+      },
+      fadeOutSwapFadeInSufficientOverlapBudget: {
+        budgetMultiplier: 2.2,
+        actualStrategy: act3 && act3.type === 'PLAN_ACTIVATED' ? act3.actualTransitionStrategy : null,
+        status: scenario2Pass ? 'PASS' : 'FAIL',
+      },
+      tightBudgetRejectionPreservesActivePlan: {
+        budgetMultiplier: 1.4,
+        expectedCode: 'MEMORY_BUDGET_EXCEEDED',
+        observedCode: rej4 && rej4.type === 'PLAN_REJECTED' ? rej4.code : null,
+        activePlanRevisionPreserved: perfAfterTight.activePlanRevision,
+        memoryBytesBefore: bytesBeforeTight,
+        memoryBytesAfter: perfAfterTight.memoryBytes,
+        audioFiniteContinuity: tightAudioFinite,
+        status: scenario3Pass ? 'PASS' : 'FAIL',
+      },
+    },
     memoryConstrainedFallbackActualStrategy: act3 && act3.type === 'PLAN_ACTIVATED' ? act3.actualTransitionStrategy : null,
-    status: act3 && act3.type === 'PLAN_ACTIVATED' && act3.actualTransitionStrategy === 'fade_out_swap_fade_in' ? 'PASS' : 'FAIL',
+    status: scenario1Pass && scenario2Pass && scenario3Pass ? 'PASS' : 'FAIL',
   });
 
   // 4. Causal Baseline Summary Report
@@ -548,7 +618,7 @@ function main() {
   const gates: Record<string, 'PASS' | 'FAIL' | 'NOT_RUN'> = {
     foundationFixes: Object.values(foundationReport.fixes).every((f) => f.status === 'PASS') ? 'PASS' : 'FAIL',
     mathematicalAndCoreParity: parityReport.allIsolatedPass && parityReport.allWorkletCoreBitExact ? 'PASS' : 'FAIL',
-    workletProtocolAndTransitions: Boolean(staleMsg) && act3 && act3.type === 'PLAN_ACTIVATED' ? 'PASS' : 'FAIL',
+    workletProtocolAndTransitions: Boolean(staleMsg) && scenario1Pass && scenario2Pass && scenario3Pass ? 'PASS' : 'FAIL',
     causalFrozenBaseline: causalManifest && causalManifest.presets.length === 9 ? 'PASS' : 'FAIL',
     causalSnapshotsReproducibility: rerunOrig.maxMetricAbsDiff === 0 && rerunRecomp.maxMetricAbsDiff === 0 ? 'PASS' : 'FAIL',
     projectMigration: upgradeOk.ok && !cyclicAnalysis.canMigrate ? 'PASS' : 'FAIL',

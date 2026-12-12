@@ -1,23 +1,37 @@
 /**
- * Mixing-Time Validity Guard, Coloration Metrics & Multi-Objective Pareto Analysis — Candles M3.1 (M3.1.18–M3.1.20)
+ * Mixing-Time Validity Guard, Spectral Integrity Coloration & Multi-Objective Pareto Analysis
+ * — Candles M3.1 / M3.2 (M3.2.0-D, M3.2.0-E, M3.2.0-F)
  *
- * Implements:
- *   1. Strict Mixing-Time Validity Guard (M3.1.18):
- *      Never reports a bogus mixing time on silent, truncated, or sub-floor impulse responses!
- *      Requires: non-zero energy above floor (-60 dB relative to peak), NED crossing threshold
- *      (default 0.90), AND persistence over at least `persistenceWindows` consecutive windows.
- *   2. Coloration & Temporal Smoothness Metrics (M3.1.19):
- *      - LTI DFT magnitude ripple & spectral flatness (for LTI systems)
- *      - Band energy balance (Low <250 Hz, Mid 250–2000 Hz, High >2000 Hz)
- *      - Autocorrelation periodicity index (metallic flutter/comb-ringing indicator)
- *      - Crest factor (peak / RMS in active energy window)
- *      - Peak-to-mean spectral deviation
- *   3. Multi-Objective Non-Dominated Pareto Front (M3.1.20):
- *      Balances mixing time, early/late NED, memory footprint, CPU cost, coloration, and
- *      stereo decorrelation without collapsing distinct trade-offs into a single arbitrary score.
+ * Upgraded in M3.2 Part A:
+ *   1. M3.2.0-D (Spectral Integrity): Reuses the qualified M1.3/M1.3.1 FFT engine
+ *      (`computeRealMagnitudeSpectrumWithGain`, `nextPowerOfTwo`, up to 2^20 samples —
+ *      ZERO silent 32,768-sample truncation) and reports analyzed duration, truncation
+ *      flag, coverage ratio, and residual tail energy outside the analyzed window.
+ *   2. M3.2.0-E (System Classification Preservation): Supports full conservative classes
+ *      `'LTI' | 'LTV' | 'NONLINEAR' | 'LTV+NONLINEAR' | 'UNKNOWN'` and NEVER downgrades
+ *      `UNKNOWN` into `LTI`.
+ *   3. M3.2.0-F (Separated NED Metrics & Missing-Metric Pareto Policy):
+ *      - Separates instantaneous NED (`instantNed50ms`, `instantNed100ms`) from
+ *        window-averaged NED (`meanNed0to50ms`, `meanNed0to100ms`, `meanLateNed`),
+ *        plus `validWindowCoverage` and `analyzedEnergyRegion`.
+ *      - Preserves `null` for unavailable metrics (never silently converts `null` to `0`).
+ *      - Enforces an explicit Pareto missing-metric policy so candidates with invalid or
+ *        missing required metrics can NEVER dominate valid candidates.
  */
 
 import { analyzeEchoDensity } from '../analysis/density/echoDensity';
+import { computeRealMagnitudeSpectrumWithGain, nextPowerOfTwo } from '../analysis/spectral/fft';
+import { SystemClass } from '../analysis/types';
+
+export type ExtendedSystemClass = SystemClass | 'LTV+NONLINEAR';
+
+export interface AnalyzedEnergyRegion {
+  startMs: number | null;
+  endMs: number | null;
+  totalEnergy: number;
+  aboveFloorWindowCount: number;
+  totalWindowCount: number;
+}
 
 export interface GuardedMixingTimeResult {
   valid: boolean;
@@ -26,17 +40,39 @@ export interface GuardedMixingTimeResult {
   threshold: number;
   persistenceWindows: number;
   energyFloorDb: number;
+  /** Instantaneous NED at the window centered closest to 50 ms (null if below floor or unavailable) */
+  instantNed50ms: number | null;
+  /** Instantaneous NED at the window centered closest to 100 ms (null if below floor or unavailable) */
+  instantNed100ms: number | null;
+  /** Mean NED over valid above-floor windows in [0, 50 ms] */
+  meanNed0to50ms: number | null;
+  /** Mean NED over valid above-floor windows in [0, 100 ms] */
+  meanNed0to100ms: number | null;
+  /** Backwards-compatible alias for meanNed0to50ms */
   earlyNed50ms: number | null;
+  /** Backwards-compatible alias for meanNed0to100ms */
   earlyNed100ms: number | null;
+  /** Mean NED over valid above-floor windows >= 100 ms */
   meanLateNed: number | null;
+  /** Fraction [0, 1] of NED windows whose RMS energy exceeds the energy floor */
+  validWindowCoverage: number;
+  analyzedEnergyRegion: AnalyzedEnergyRegion;
   peakNed: number;
   nedCurve: number[];
   timesMs: number[];
 }
 
 export interface ColorationMetrics {
-  systemClass: 'LTI' | 'LTV' | 'NONLINEAR';
+  systemClass: ExtendedSystemClass;
   dftSize: number;
+  originalSamples: number;
+  analyzedSamples: number;
+  originalDurationSec: number;
+  analyzedDurationSec: number;
+  coverageRatio: number;
+  isTruncated: boolean;
+  residualTailEnergyRatio: number;
+  residualTailEnergyDb: number | null;
   magnitudeRippleDb: number | null;
   spectralFlatnessDb: number;
   periodicityIndex: number;
@@ -56,25 +92,33 @@ export interface ParetoCandidateMetrics {
   id: string;
   label: string;
   mixingTimeMs: number | null;
-  earlyNed100ms: number;
-  meanLateNed: number;
+  earlyNed100ms: number | null;
+  meanLateNed: number | null;
   delayMemoryBytes: number;
   totalMemoryBytes: number;
   opsPerSample: number;
-  colorationPeriodicity: number;
-  crestFactorDb: number;
-  stereoDecorrelation?: number; // 1 - |corr| in [0, 1]
+  colorationPeriodicity: number | null;
+  crestFactorDb: number | null;
+  stereoDecorrelation?: number | null; // 1 - |corr| in [0, 1]
+  t30ErrorSec?: number | null;
 }
+
+export type ParetoMissingMetricPolicy = 'exclude_invalid_from_dominance' | 'penalize_worst_non_dominating';
 
 export interface ParetoFrontResult<T extends ParetoCandidateMetrics> {
   paretoFront: T[];
   dominated: T[];
+  invalidMetricCandidates: T[];
+  missingMetricPolicy: ParetoMissingMetricPolicy;
   objectives: Array<{ key: string; direction: 'min' | 'max' }>;
 }
 
+const DEFAULT_MAX_FULL_FFT = 1_048_576; // Matches M1.3.1 spectralAnalysis.ts (2^20)
+
 /**
- * M3.1.18 — Guarded Mixing-Time Evaluator.
+ * M3.1.18 + M3.2.0-F — Guarded Mixing-Time & Separated NED Evaluator.
  * Validates signal energy floor, NED threshold crossing, and consecutive-window persistence.
+ * Never coerces missing windows into 0.
  */
 export function evaluateGuardedMixingTime(
   ir: Float32Array,
@@ -109,9 +153,21 @@ export function evaluateGuardedMixingTime(
       threshold,
       persistenceWindows,
       energyFloorDb,
+      instantNed50ms: null,
+      instantNed100ms: null,
+      meanNed0to50ms: null,
+      meanNed0to100ms: null,
       earlyNed50ms: null,
       earlyNed100ms: null,
       meanLateNed: null,
+      validWindowCoverage: 0,
+      analyzedEnergyRegion: {
+        startMs: null,
+        endMs: null,
+        totalEnergy: 0,
+        aboveFloorWindowCount: 0,
+        totalWindowCount: 0,
+      },
       peakNed: 0,
       nedCurve: [],
       timesMs: [],
@@ -125,7 +181,10 @@ export function evaluateGuardedMixingTime(
   const peakPower = peak * peak;
   const minWindowMeanPower = peakPower * Math.pow(10, energyFloorDb / 10);
 
-  // Check per-window RMS energy against floor
+  let aboveFloorCount = 0;
+  let firstAboveMs: number | null = null;
+  let lastAboveMs: number | null = null;
+
   const windowAboveFloor: boolean[] = times.map((tMs) => {
     const center = Math.round((tMs / 1000) * sampleRate);
     const lo = Math.max(0, center - winHalfSamples);
@@ -133,7 +192,13 @@ export function evaluateGuardedMixingTime(
     if (hi <= lo) return false;
     let sumSq = 0;
     for (let i = lo; i < hi; i++) sumSq += ir[i] * ir[i];
-    return sumSq / (hi - lo) >= minWindowMeanPower;
+    const ok = sumSq / (hi - lo) >= minWindowMeanPower;
+    if (ok) {
+      aboveFloorCount++;
+      if (firstAboveMs === null) firstAboveMs = Number(tMs.toFixed(3));
+      lastAboveMs = Number(tMs.toFixed(3));
+    }
+    return ok;
   });
 
   // Require threshold crossing with `persistenceWindows` consecutive windows above both threshold & energy floor
@@ -152,7 +217,7 @@ export function evaluateGuardedMixingTime(
     }
   }
 
-  const sampleEarlyNed = (targetMs: number): number | null => {
+  const sampleMeanNedUpTo = (targetMs: number): number | null => {
     let sum = 0;
     let count = 0;
     for (let i = 0; i < times.length; i++) {
@@ -162,6 +227,23 @@ export function evaluateGuardedMixingTime(
       }
     }
     return count > 0 ? Number((sum / count).toFixed(5)) : null;
+  };
+
+  const sampleInstantNedAt = (targetMs: number): number | null => {
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < times.length; i++) {
+      const dist = Math.abs(times[i] - targetMs);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    // Must be within one hop of target and above energy floor
+    if (bestIdx < 0 || bestDist > Math.max(hopMs * 1.5, 5.0) || !windowAboveFloor[bestIdx]) {
+      return null;
+    }
+    return Number(ned[bestIdx].toFixed(5));
   };
 
   let peakNed = 0;
@@ -176,12 +258,15 @@ export function evaluateGuardedMixingTime(
   }
 
   const meanLateNed = lateCount > 0 ? Number((lateSum / lateCount).toFixed(5)) : null;
-  const earlyNed50ms = sampleEarlyNed(50);
-  const earlyNed100ms = sampleEarlyNed(100);
+  const meanNed0to50ms = sampleMeanNedUpTo(50);
+  const meanNed0to100ms = sampleMeanNedUpTo(100);
+  const instantNed50ms = sampleInstantNedAt(50);
+  const instantNed100ms = sampleInstantNedAt(100);
+  const validWindowCoverage = times.length > 0 ? Number((aboveFloorCount / times.length).toFixed(5)) : 0;
 
   let invalidReason: string | null = null;
   if (mixingTimeMs === null) {
-    const anyAboveFloor = windowAboveFloor.some(Boolean);
+    const anyAboveFloor = aboveFloorCount > 0;
     invalidReason = !anyAboveFloor
       ? 'SIGNAL_BELOW_ENERGY_FLOOR'
       : peakNed < threshold
@@ -196,95 +281,92 @@ export function evaluateGuardedMixingTime(
     threshold,
     persistenceWindows,
     energyFloorDb,
-    earlyNed50ms,
-    earlyNed100ms,
+    instantNed50ms,
+    instantNed100ms,
+    meanNed0to50ms,
+    meanNed0to100ms,
+    earlyNed50ms: meanNed0to50ms,
+    earlyNed100ms: meanNed0to100ms,
     meanLateNed,
+    validWindowCoverage,
+    analyzedEnergyRegion: {
+      startMs: firstAboveMs,
+      endMs: lastAboveMs,
+      totalEnergy: Number(totalEnergy.toFixed(8)),
+      aboveFloorWindowCount: aboveFloorCount,
+      totalWindowCount: times.length,
+    },
     peakNed: Number(peakNed.toFixed(5)),
     nedCurve: ned,
     timesMs: times,
   };
 }
 
-/** Radix-2 in-place iterative FFT for real-valued IR coloration analysis. */
-function radix2Fft(re: Float64Array, im: Float64Array): void {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      const tr = re[i];
-      re[i] = re[j];
-      re[j] = tr;
-      const ti = im[i];
-      im[i] = im[j];
-      im[j] = ti;
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = (-2 * Math.PI) / len;
-    const wlenRe = Math.cos(ang);
-    const wlenIm = Math.sin(ang);
-    for (let i = 0; i < n; i += len) {
-      let wRe = 1;
-      let wIm = 0;
-      const half = len >> 1;
-      for (let j = 0; j < half; j++) {
-        const uRe = re[i + j];
-        const uIm = im[i + j];
-        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
-        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
-        re[i + j] = uRe + vRe;
-        im[i + j] = uIm + vIm;
-        re[i + j + half] = uRe - vRe;
-        im[i + j + half] = uIm - vIm;
-        const nextWRe = wRe * wlenRe - wIm * wlenIm;
-        wIm = wRe * wlenIm + wIm * wlenRe;
-        wRe = nextWRe;
-      }
-    }
-  }
-}
-
 /**
- * M3.1.19 — Evaluates coloration, spectral balance, crest factor, and periodicity/flutter index.
+ * M3.1.19 + M3.2.0-D + M3.2.0-E — Evaluates coloration, spectral balance, crest factor,
+ * and periodicity/flutter index using the qualified M1.3/M1.3.1 spectral FFT engine with
+ * full coverage accounting (NO silent 32,768-sample truncation!).
  */
 export function evaluateColorationMetrics(
   ir: Float32Array,
   sampleRate: number,
-  systemClass: 'LTI' | 'LTV' | 'NONLINEAR' = 'LTI',
+  systemClass: ExtendedSystemClass = 'UNKNOWN',
+  options: { maxFftSize?: number } = {},
 ): ColorationMetrics {
   const notes: string[] = [];
   if (systemClass !== 'LTI') {
     notes.push(
-      `System classified as ${systemClass}: DFT magnitude ripple reflects a single realization snapshot, not a time-invariant transfer function.`,
+      `System classified as ${systemClass}: DFT magnitude reflects a finite realization snapshot, not a certified time-invariant transfer function.`,
     );
   }
+
+  const originalSamples = ir.length;
+  const originalDurationSec = sampleRate > 0 ? originalSamples / sampleRate : 0;
+  const maxFftSize = Math.max(1024, Math.min(DEFAULT_MAX_FULL_FFT, nextPowerOfTwo(options.maxFftSize ?? DEFAULT_MAX_FULL_FFT)));
 
   // Active window crest factor (first 500 ms or full IR if shorter)
   const activeLen = Math.min(ir.length, Math.max(1, Math.round(sampleRate * 0.5)));
   let peak = 0;
-  let sumSq = 0;
+  let activeSumSq = 0;
   for (let i = 0; i < activeLen; i++) {
     const v = ir[i];
     const a = Math.abs(v);
     if (a > peak) peak = a;
-    sumSq += v * v;
+    activeSumSq += v * v;
   }
-  const rms = activeLen > 0 ? Math.sqrt(sumSq / activeLen) : 0;
+  const rms = activeLen > 0 ? Math.sqrt(activeSumSq / activeLen) : 0;
   const crestFactorLinear = rms > 1e-12 ? peak / rms : 0;
   const crestFactorDb = crestFactorLinear > 1e-12 ? 20 * Math.log10(crestFactorLinear) : 0;
 
-  // FFT magnitude spectrum (next power of 2 up to 32768)
-  let dftSize = 1024;
-  while (dftSize < Math.min(ir.length, 32768)) dftSize <<= 1;
-  const re = new Float64Array(dftSize);
-  const im = new Float64Array(dftSize);
-  const copyLen = Math.min(ir.length, dftSize);
-  for (let i = 0; i < copyLen; i++) re[i] = ir[i];
-  radix2Fft(re, im);
+  // Full-IR FFT via M1.3/M1.3.1 qualified FFT engine (up to maxFftSize = 2^20 by default)
+  const analyzedSamples = Math.min(originalSamples, maxFftSize);
+  const analyzedDurationSec = sampleRate > 0 ? analyzedSamples / sampleRate : 0;
+  const isTruncated = analyzedSamples < originalSamples;
+  const coverageRatio = originalSamples > 0 ? analyzedSamples / originalSamples : 0;
 
-  const half = dftSize >> 1;
+  // Compute exact residual tail energy if truncated
+  let totalEnergy = 0;
+  let residualTailEnergy = 0;
+  for (let i = 0; i < originalSamples; i++) {
+    const e = ir[i] * ir[i];
+    totalEnergy += e;
+    if (i >= analyzedSamples) residualTailEnergy += e;
+  }
+  const residualTailEnergyRatio = totalEnergy > 1e-18 ? residualTailEnergy / totalEnergy : 0;
+  const residualTailEnergyDb =
+    residualTailEnergyRatio > 1e-15 ? Number((10 * Math.log10(residualTailEnergyRatio)).toFixed(3)) : null;
+
+  if (isTruncated) {
+    notes.push(
+      `Global FFT truncated at ${analyzedSamples}/${originalSamples} samples (${analyzedDurationSec.toFixed(3)}s/${originalDurationSec.toFixed(3)}s); residual tail energy ratio = ${(residualTailEnergyRatio * 100).toFixed(4)}%.`,
+    );
+  }
+
+  const dftSize = Math.min(maxFftSize, Math.max(1024, nextPowerOfTwo(Math.max(1, analyzedSamples))));
+  const slice = analyzedSamples === originalSamples ? ir : ir.subarray(0, analyzedSamples);
+  const { magnitude } = computeRealMagnitudeSpectrumWithGain(slice, dftSize, false);
+  const numBins = magnitude.length;
+
   let minMagSq = Infinity;
   let maxMagSq = 0;
   let arithSum = 0;
@@ -298,9 +380,9 @@ export function evaluateColorationMetrics(
   let midN = 0;
   let highN = 0;
 
-  for (let k = 1; k < half; k++) {
+  for (let k = 1; k < numBins - 1; k++) {
     const freq = (k * sampleRate) / dftSize;
-    const magSq = re[k] * re[k] + im[k] * im[k];
+    const magSq = magnitude[k] * magnitude[k];
     const safeMagSq = Math.max(1e-24, magSq);
     if (freq >= 40 && freq <= Math.min(18000, sampleRate * 0.45)) {
       if (safeMagSq < minMagSq) minMagSq = safeMagSq;
@@ -336,8 +418,7 @@ export function evaluateColorationMetrics(
   const midDb = toBandDb(midE, midN);
   const highDb = toBandDb(highE, highN);
 
-  // Normalized envelope/waveform autocorrelation periodicity in 1 ms .. 80 ms lag range
-  // Detects metallic comb ringing & flutter echoes!
+  // Normalized autocorrelation periodicity in 1 ms .. 80 ms lag range
   const acLen = Math.min(ir.length, Math.round(sampleRate * 0.25));
   const minLag = Math.max(1, Math.round(sampleRate * 0.001));
   const maxLag = Math.min(Math.floor(acLen * 0.5), Math.round(sampleRate * 0.08));
@@ -347,7 +428,6 @@ export function evaluateColorationMetrics(
   let maxNormAc = 0;
   let peakLagSamples: number | null = null;
   if (zeroLagEnergy > 1e-14 && maxLag > minLag) {
-    // Subsample lag stride = 1 up to 480 samples (10 ms), then stride 2 for fast deterministic scan
     for (let lag = minLag; lag <= maxLag; lag += lag > 480 ? 2 : 1) {
       let acc = 0;
       const limit = acLen - lag;
@@ -365,6 +445,14 @@ export function evaluateColorationMetrics(
   return {
     systemClass,
     dftSize,
+    originalSamples,
+    analyzedSamples,
+    originalDurationSec: Number(originalDurationSec.toFixed(5)),
+    analyzedDurationSec: Number(analyzedDurationSec.toFixed(5)),
+    coverageRatio: Number(coverageRatio.toFixed(6)),
+    isTruncated,
+    residualTailEnergyRatio: Number(residualTailEnergyRatio.toFixed(8)),
+    residualTailEnergyDb,
     magnitudeRippleDb,
     spectralFlatnessDb,
     periodicityIndex: Number(maxNormAc.toFixed(5)),
@@ -383,15 +471,28 @@ export function evaluateColorationMetrics(
 }
 
 /**
- * M3.1.20 — Computes exact non-dominated Pareto front across explicit multi-objective criteria:
- *   - Minimize: mixingTimeMs (valid < invalid), delayMemoryBytes, opsPerSample, colorationPeriodicity
- *   - Maximize: earlyNed100ms, meanLateNed, (optional) stereoDecorrelation
+ * M3.1.20 + M3.2.0-F — Computes exact non-dominated Pareto front with explicit missing-metric policy.
+ *
+ * Policy (`exclude_invalid_from_dominance` by default):
+ *   - Candidates missing required metrics (`earlyNed100ms`, `meanLateNed`, `colorationPeriodicity`,
+ *     or `t30ErrorSec` when `includeT30Error` is enabled) are placed in `invalidMetricCandidates`
+ *     and NEVER allowed to dominate or displace valid candidates on the Pareto front!
+ *   - Valid candidates with `mixingTimeMs === null` (unmixed) receive worst penalty (`+Infinity`)
+ *     on the mixing-time axis so they can never dominate an otherwise equal mixed candidate.
  */
 export function computeParetoFront<T extends ParetoCandidateMetrics>(
   candidates: T[],
-  options: { includeStereoDecorrelation?: boolean } = {},
+  options: {
+    includeStereoDecorrelation?: boolean;
+    includeT30Error?: boolean;
+    missingMetricPolicy?: ParetoMissingMetricPolicy;
+  } = {},
 ): ParetoFrontResult<T> {
   const includeStereo = Boolean(options.includeStereoDecorrelation);
+  const includeT30Error = Boolean(options.includeT30Error);
+  const missingMetricPolicy: ParetoMissingMetricPolicy =
+    options.missingMetricPolicy ?? 'exclude_invalid_from_dominance';
+
   const objectives: Array<{ key: string; direction: 'min' | 'max' }> = [
     { key: 'mixingTimeMs', direction: 'min' },
     { key: 'earlyNed100ms', direction: 'max' },
@@ -403,20 +504,47 @@ export function computeParetoFront<T extends ParetoCandidateMetrics>(
   if (includeStereo) {
     objectives.push({ key: 'stereoDecorrelation', direction: 'max' });
   }
+  if (includeT30Error) {
+    objectives.push({ key: 't30ErrorSec', direction: 'min' });
+  }
+
+  const isFiniteNum = (v: number | null | undefined): v is number =>
+    typeof v === 'number' && Number.isFinite(v);
+
+  const hasValidRequiredMetrics = (c: T): boolean => {
+    if (!isFiniteNum(c.earlyNed100ms) || !isFiniteNum(c.meanLateNed)) return false;
+    if (!isFiniteNum(c.colorationPeriodicity)) return false;
+    if (!isFiniteNum(c.delayMemoryBytes) || !isFiniteNum(c.opsPerSample)) return false;
+    if (includeStereo && !isFiniteNum(c.stereoDecorrelation)) return false;
+    if (includeT30Error && !isFiniteNum(c.t30ErrorSec)) return false;
+    return true;
+  };
+
+  const validCandidates: T[] = [];
+  const invalidMetricCandidates: T[] = [];
+  for (const c of candidates) {
+    if (hasValidRequiredMetrics(c)) {
+      validCandidates.push(c);
+    } else {
+      invalidMetricCandidates.push(c);
+    }
+  }
+
+  const pool =
+    missingMetricPolicy === 'exclude_invalid_from_dominance' ? validCandidates : candidates;
 
   const getVec = (c: T): number[] => {
-    // Convert all objectives to "lower is better" for clean dominance check
-    const mixVal = c.mixingTimeMs !== null && Number.isFinite(c.mixingTimeMs) ? c.mixingTimeMs : 1e9;
-    const vec = [
-      mixVal,
-      -c.earlyNed100ms,
-      -c.meanLateNed,
-      c.delayMemoryBytes,
-      c.opsPerSample,
-      c.colorationPeriodicity,
-    ];
+    // Lower is strictly better on every coordinate
+    const mixVal = isFiniteNum(c.mixingTimeMs) ? c.mixingTimeMs : 1e9;
+    const earlyNed = isFiniteNum(c.earlyNed100ms) ? -c.earlyNed100ms : 1e9;
+    const lateNed = isFiniteNum(c.meanLateNed) ? -c.meanLateNed : 1e9;
+    const per = isFiniteNum(c.colorationPeriodicity) ? c.colorationPeriodicity : 1e9;
+    const vec = [mixVal, earlyNed, lateNed, c.delayMemoryBytes, c.opsPerSample, per];
     if (includeStereo) {
-      vec.push(-(c.stereoDecorrelation ?? 0));
+      vec.push(isFiniteNum(c.stereoDecorrelation) ? -c.stereoDecorrelation : 1e9);
+    }
+    if (includeT30Error) {
+      vec.push(isFiniteNum(c.t30ErrorSec) ? c.t30ErrorSec : 1e9);
     }
     return vec;
   };
@@ -430,22 +558,36 @@ export function computeParetoFront<T extends ParetoCandidateMetrics>(
     return strictlyBetter;
   };
 
-  const vecs = candidates.map(getVec);
+  const vecs = pool.map(getVec);
   const paretoFront: T[] = [];
   const dominated: T[] = [];
 
-  for (let i = 0; i < candidates.length; i++) {
+  for (let i = 0; i < pool.length; i++) {
     let isDominated = false;
-    for (let j = 0; j < candidates.length; j++) {
+    for (let j = 0; j < pool.length; j++) {
       if (i === j) continue;
+      // Under penalize_worst_non_dominating, invalid candidates cannot dominate valid ones
+      if (
+        missingMetricPolicy === 'penalize_worst_non_dominating' &&
+        !hasValidRequiredMetrics(pool[j]) &&
+        hasValidRequiredMetrics(pool[i])
+      ) {
+        continue;
+      }
       if (dominates(vecs[j], vecs[i])) {
         isDominated = true;
         break;
       }
     }
-    if (isDominated) dominated.push(candidates[i]);
-    else paretoFront.push(candidates[i]);
+    if (isDominated) dominated.push(pool[i]);
+    else paretoFront.push(pool[i]);
   }
 
-  return { paretoFront, dominated, objectives };
+  return {
+    paretoFront,
+    dominated,
+    invalidMetricCandidates,
+    missingMetricPolicy,
+    objectives,
+  };
 }

@@ -232,7 +232,8 @@ export interface StateSlot {
     | 'audio_file_cursor'
     | 'diffuser_bank_state'
     | 'nested_allpass_state'
-    | 'mod_allpass_state';
+    | 'mod_allpass_state'
+    | 'stereo_fdn_state';
   scalarFieldCount: number;
   logicalBytes: number;
   /** Explicit deterministic typed state field layout for M2.2 executor & future C++ codegen */

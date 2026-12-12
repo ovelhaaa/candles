@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "historical_regression_report",
+  "generatedAt": "2026-12-11T20:19:39.435Z",
+  "runId": "local-1797020333872",
+  "gitMetadataAvailable": false,
+  "commitSha": null,
+  "branch": null,
+  "status": "PASS",
+  "classicPresetCount": 9,
+  "diffusionLabPresetCount": 7,
+  "stereoFdnLabPresetCount": 7,
+  "legacyFrozenBaseline": {
+    "ok": true,
+    "bitExactCount": 9,
+    "totalCount": 9
+  },
+  "causalFrozenBaseline": {
+    "ok": true,
+    "bitExactCount": 9,
+    "totalCount": 9
+  },
+  "totalFrozenBitExactReferences": 18
+}

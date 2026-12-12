@@ -14,6 +14,7 @@ import {
   Gauge,
   ArrowUpRight,
   SlidersHorizontal,
+  Grid3x3,
 } from 'lucide-react';
 import { useStore } from '../store';
 import { audioEngine } from '../audio/AudioEngine';
@@ -33,6 +34,8 @@ export function TopBar() {
     setCompilerOpen,
     isDiffusionDesignerOpen,
     setDiffusionDesignerOpen,
+    isFdnDesignerOpen,
+    setFdnDesignerOpen,
     algebraicCycleNodeIds,
     undo,
     redo,
@@ -111,7 +114,7 @@ export function TopBar() {
           : 'bg-slate-800/80 border-slate-700 text-slate-300';
 
   return (
-    <div className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 shadow-sm z-30 relative gap-2 overflow-hidden">
+    <header data-testid="topbar-header" className="h-14 sm:h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 sm:px-4 shadow-sm z-30 relative gap-2 overflow-hidden">
       <div className="flex items-center space-x-2 shrink-0">
         <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-inner shrink-0">
           <span className="font-bold text-white text-lg leading-none">C</span>
@@ -276,6 +279,20 @@ export function TopBar() {
         </button>
 
         <button
+          data-testid="topbar-fdn-button"
+          onClick={() => setFdnDesignerOpen(!isFdnDesignerOpen)}
+          className={`flex items-center space-x-1 border px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            isFdnDesignerOpen
+              ? 'bg-cyan-950/70 border-cyan-500/70 text-cyan-200'
+              : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+          }`}
+          title="True Stereo FDN & Matrix Designer (M3.2 Causal)"
+        >
+          <Grid3x3 size={14} className="text-cyan-400" />
+          <span className="hidden lg:inline">FDN Lab</span>
+        </button>
+
+        <button
           onClick={() => setAnalysisOpen(true)}
           className="flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
           title="Acoustic Analysis"
@@ -302,7 +319,7 @@ export function TopBar() {
           <span className="hidden xl:inline">Export</span>
         </button>
       </div>
-    </div>
+    </header>
   );
 }
 

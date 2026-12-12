@@ -3,6 +3,7 @@ import { X, Check, Save, Upload, Trash2, List, Code2, FolderKanban, Download, Fi
 import { useStore } from '../store';
 import { PRESETS } from '../config/presets';
 import { DIFFUSION_LAB_PRESETS, DiffusionLabPreset } from '../config/diffusionPresets';
+import { STEREO_FDN_LAB_PRESETS, StereoFdnLabPreset } from '../config/stereoFdnPresets';
 import { generateCpp } from '../utils/cppGenerator';
 import { audioEngine } from '../audio/AudioEngine';
 import {
@@ -39,7 +40,7 @@ export function PresetsPanel() {
   const [newPresetName, setNewPresetName] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'projects' | 'code'>('presets');
+  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'stereoFdnLab' | 'projects' | 'code'>('presets');
   const [projectStatus, setProjectStatus] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -85,7 +86,7 @@ export function PresetsPanel() {
     setPresetsOpen(false);
   };
 
-  const loadDiffusionLabPreset = (preset: DiffusionLabPreset) => {
+  const loadDiffusionLabPreset = (preset: DiffusionLabPreset | StereoFdnLabPreset) => {
     audioEngine.requestStateResetOnNextSync();
     if (runtimeEngine !== 'causal_topological_v1') {
       setRuntimeEngine('causal_topological_v1');
@@ -240,36 +241,76 @@ export function PresetsPanel() {
           <button
             onClick={() => setViewMode('presets')}
             data-testid="presets-tab-classic"
-            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             Classic
           </button>
           <button
             onClick={() => setViewMode('diffusionLab')}
             data-testid="presets-tab-diffusion-lab"
-            className={`flex-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'diffusionLab' ? 'bg-indigo-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'diffusionLab' ? 'bg-indigo-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
-            Diffusion Lab
+            Diffusion
+          </button>
+          <button
+            onClick={() => setViewMode('stereoFdnLab')}
+            data-testid="presets-tab-stereo-fdn"
+            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'stereoFdnLab' ? 'bg-cyan-600 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            Stereo FDN
           </button>
           <button
             onClick={() => setViewMode('projects')}
             data-testid="presets-tab-projects"
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
-            <FolderKanban size={12} />
+            <FolderKanban size={11} />
             <span>Projects</span>
           </button>
           <button
             onClick={() => setViewMode('code')}
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[11px] font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
-            <Code2 size={12} />
+            <Code2 size={11} />
             <span>C++</span>
           </button>
         </div>
 
         <div className="px-4 pb-4 flex-1 overflow-y-auto min-h-0 space-y-6 flex flex-col">
-          {viewMode === 'diffusionLab' ? (
+          {viewMode === 'stereoFdnLab' ? (
+            <div className="space-y-3">
+              <div className="text-xs text-slate-400 leading-relaxed bg-cyan-950/30 border border-cyan-800/40 rounded-lg p-2.5">
+                <strong className="text-cyan-200">Stereo FDN Lab (M3.2 Experimental)</strong> — 7 causal-only True
+                Stereo FDN presets using single-channel mono delay lines, rectangular B/C matrices, and lossless
+                feedback families. Loading automatically activates{' '}
+                <span className="font-mono text-emerald-300">causal_topological_v1</span>.
+              </div>
+              <div className="space-y-2">
+                {STEREO_FDN_LAB_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    data-testid={`stereo-fdn-preset-${preset.id}`}
+                    onClick={() => loadDiffusionLabPreset(preset)}
+                    className="w-full text-left bg-slate-800/60 hover:bg-slate-800 border border-cyan-900/50 hover:border-cyan-500/60 p-3 rounded-xl transition-all group flex items-start space-x-3 cursor-pointer"
+                  >
+                    <div className="mt-0.5 bg-cyan-500/15 p-1.5 rounded-lg text-cyan-300 group-hover:bg-cyan-600 group-hover:text-slate-950 transition-all">
+                      <Upload size={15} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-100 text-sm truncate">{preset.name}</span>
+                        <span className="text-[10px] font-mono text-cyan-300 shrink-0">
+                          N={preset.dimension} · {preset.systemClassExpected}
+                          {preset.memoryTargetKiB ? ` · ≤${preset.memoryTargetKiB}K` : ''}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5 leading-snug">{preset.description}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : viewMode === 'diffusionLab' ? (
             <div className="space-y-3">
               <div className="text-xs text-slate-400 leading-relaxed bg-indigo-950/30 border border-indigo-800/40 rounded-lg p-2.5">
                 <strong className="text-indigo-200">Diffusion Lab (M3.1 Experimental)</strong> — 7 causal-only

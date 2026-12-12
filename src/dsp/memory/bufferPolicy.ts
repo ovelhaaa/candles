@@ -12,6 +12,7 @@
 
 import { DspEdge, DspGraph, DspNode, DspNodeType, DspParameterValue } from '../contract/types';
 import { computeDiffuserBankLayout, computeNestedAllpassLayout } from '../diffusion/nodeLayout';
+import { resolveStereoFdnLayout } from '../fdn/topology/stereoFdnLayout';
 
 export type MemoryProfile = 'flexible' | 'compact';
 
@@ -242,6 +243,38 @@ export function computeNodeBufferRequirements(
       modulationMarginMs = Math.max(2, targetMs - requestedDelayMs);
       reason = `Flexible modAllpass: base(${baseMs.toFixed(1)}ms) + depth(${depthMs.toFixed(2)}ms) + headroom(${modulationMarginMs.toFixed(1)}ms)`;
     }
+  } else if (node.type === 'stereoFdn') {
+    const layout = resolveStereoFdnLayout(
+      {
+        dimension: getScalar(node.parameters, 'dimension', 4),
+        delayStrategy: getScalar(node.parameters, 'delayStrategy', 2),
+        minDelayMs: getScalar(node.parameters, 'minDelayMs', 11.3),
+        maxDelayMs: getScalar(node.parameters, 'maxDelayMs', 37.9),
+        seed: getScalar(node.parameters, 'seed', 1337),
+      },
+      sr,
+      profile,
+    );
+    const channels = 1; // TRUE MONO INTERNAL DELAY LINES (NEVER duplicated L/R!)
+    const capacitySamples = layout.totalDelayBufferSamples;
+    const allocatedBytes = layout.monoDelayBytes; // exact 4 * sum(c_i)
+    const totalDelayMs = layout.delaysMs.reduce((acc, v) => acc + v, 0);
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      channels,
+      requestedDelayMs: Number(totalDelayMs.toFixed(2)),
+      modulationMarginMs: 0,
+      requiredSamples: layout.delaysSamples.reduce((acc, v) => acc + v, 0),
+      interpolationGuardSamples: layout.capacitiesSamples.reduce(
+        (acc, c, idx) => acc + Math.max(0, c - layout.delaysSamples[idx]),
+        0,
+      ),
+      capacitySamples,
+      allocatedBytes,
+      profile,
+      reason: `${profile} stereoFdn (N=${layout.dimension}): ${layout.dimension} mono Float32 delay lines (${capacitySamples} samples total, ${allocatedBytes} B; saves ${layout.savingsBytes} B vs stereo-duplicated lines)`,
+    };
   } else {
     return null;
   }

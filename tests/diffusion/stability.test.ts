@@ -159,3 +159,91 @@ test('M3.1.24 — All 7 Diffusion Lab presets compile causally and stay finite/b
     assert.ok(tailPeak < 0.05, `${preset.name}: 30s tail must decay safely, got ${tailPeak}`);
   }
 });
+
+test('M3.2.0-H — Expanded 7-preset Diffusion Lab multi-excitation stability (noise->silence, impulses, sine, asymmetric L/R, param sweeps, near-limit)', () => {
+  const sampleRate = 48000;
+  const block = 128;
+  const totalSec = 3.0;
+  const totalBlocks = Math.ceil((sampleRate * totalSec) / block);
+  const inL = new Float32Array(block);
+  const inR = new Float32Array(block);
+  const outL = new Float32Array(block);
+  const outR = new Float32Array(block);
+
+  // Deterministic PRNG for reproducible white noise bursts
+  let seed = 0x5eed1234;
+  const nextRand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed / 0xffffffff) * 2 - 1;
+  };
+
+  const excitations = ['noiseToSilence', 'repeatedImpulses', 'sinusoid', 'asymmetricLR'] as const;
+
+  for (const preset of DIFFUSION_LAB_PRESETS) {
+    const c = compileVisualGraph(preset.nodes, preset.edges, {}, {
+      sampleRate,
+      memoryProfile: 'flexible',
+      temporalSemantics: 'causal_topological_v1',
+      presetName: preset.name,
+    });
+    assert.equal(c.ok, true, `${preset.name}: compile ok`);
+
+    for (const exc of excitations) {
+      const exec = new CandlesCausalExecutor();
+      const prep = exec.prepare(c.ir!, { interpolationMode: 'cubic', telemetryMode: 'offline' });
+      assert.equal(prep.ok, true, `${preset.name}/${exc}: prepare ok`);
+
+      let maxPeak = 0;
+      let nonFinite = 0;
+      let sampleIdx = 0;
+
+      for (let b = 0; b < totalBlocks; b++) {
+        const tSec = (b * block) / sampleRate;
+        for (let i = 0; i < block; i++, sampleIdx++) {
+          if (exc === 'noiseToSilence') {
+            if (tSec < 0.75) {
+              inL[i] = nextRand() * 0.25;
+              inR[i] = nextRand() * 0.25;
+            } else {
+              inL[i] = 0;
+              inR[i] = 0;
+            }
+          } else if (exc === 'repeatedImpulses') {
+            inL[i] = sampleIdx % 2400 === 0 && tSec < 1.5 ? 0.8 : 0;
+            inR[i] = sampleIdx % 2400 === 1200 && tSec < 1.5 ? -0.8 : 0;
+          } else if (exc === 'sinusoid') {
+            const ph = (2 * Math.PI * 440 * sampleIdx) / sampleRate;
+            inL[i] = tSec < 1.0 ? 0.35 * Math.sin(ph) : 0;
+            inR[i] = tSec < 1.0 ? 0.35 * Math.cos(ph) : 0;
+          } else {
+            // asymmetricLR: strong L burst, quiet inverted R burst
+            inL[i] = tSec < 0.5 ? nextRand() * 0.45 : 0;
+            inR[i] = tSec >= 0.25 && tSec < 0.75 ? -0.08 * Math.sin((2 * Math.PI * 880 * sampleIdx) / sampleRate) : 0;
+          }
+        }
+
+        // Valid live parameter sweep & near-limit gain probe on diffuserBank / allpass / modAllpass
+        if (b === 30 || b === 60) {
+          for (const node of preset.nodes) {
+            if (node.type === 'diffuserBank' || node.type === 'modAllpass' || node.type === 'allpass') {
+              const targetGain = b === 30 ? 0.78 : 0.62;
+              exec.updateParameter(node.id, 'gain', targetGain, { allowSynchronousResize: false });
+            }
+          }
+        }
+
+        exec.processBlock(inL, inR, outL, outR, block);
+        for (let i = 0; i < block; i++) {
+          if (!Number.isFinite(outL[i]) || !Number.isFinite(outR[i])) nonFinite++;
+          const a = Math.max(Math.abs(outL[i]), Math.abs(outR[i]));
+          if (a > maxPeak) maxPeak = a;
+        }
+      }
+
+      const diag = exec.getDiagnostics();
+      assert.equal(nonFinite, 0, `${preset.name}/${exc}: zero NaN/Inf`);
+      assert.equal(diag.faultCount, 0, `${preset.name}/${exc}: zero runtime faults`);
+      assert.ok(maxPeak > 1e-4 && maxPeak < 16.0, `${preset.name}/${exc}: bounded peak (${maxPeak})`);
+    }
+  }
+});

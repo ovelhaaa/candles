@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "milestone": "M2.3",
   "reportType": "consolidated_validation",
-  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "generatedAtIso": "2026-12-10T23:00:50.366Z",
   "gitMetadataAvailable": false,
   "overallStatus": "PASS",
   "gates": {
@@ -18,5 +18,7 @@
     "realBrowserQualification": "PASS",
     "realBrowserBenchmarks": "PASS"
   },
+  "failedGates": [],
+  "notRunGates": [],
   "notes": "All headless, acoustic, stability, frozen baseline, and real browser AudioWorklet qualification gates PASSED."
 }

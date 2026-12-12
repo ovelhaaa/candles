@@ -309,15 +309,22 @@ export function validateGraphIR(
       const cols = v.columns;
       const coeffs = v.coefficients;
       const mKind = v.matrixKind;
-      if (
-        (rows !== 4 && rows !== 8) ||
-        typeof cols !== 'number' ||
-        cols !== rows ||
-        !Array.isArray(coeffs) ||
-        coeffs.length !== rows * rows ||
-        typeof mKind !== 'string' ||
-        !VALID_MATRIX_KINDS.has(mKind)
-      ) {
+      const isStereoFdnMatrix = p.nodeType === 'stereoFdn';
+      const validDimensions = isStereoFdnMatrix
+        ? typeof rows === 'number' &&
+          typeof cols === 'number' &&
+          Number.isInteger(rows) &&
+          Number.isInteger(cols) &&
+          ((rows === 0 && cols === 0) || (rows >= 1 && rows <= 16 && cols >= 1 && cols <= 16)) &&
+          Array.isArray(coeffs) &&
+          coeffs.length === rows * cols
+        : (rows === 4 || rows === 8) &&
+          typeof cols === 'number' &&
+          cols === rows &&
+          Array.isArray(coeffs) &&
+          coeffs.length === rows * rows;
+
+      if (!validDimensions || !Array.isArray(coeffs) || typeof mKind !== 'string' || !VALID_MATRIX_KINDS.has(mKind)) {
         diagnostics.push(
           createCompilerDiagnostic(
             'INVALID_PARAMETER_VALUE',

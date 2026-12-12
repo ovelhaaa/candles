@@ -690,6 +690,7 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
       case 'multitap':
       case 'fdn4':
       case 'fdn8':
+      case 'stereoFdn':
       case 'knob':
       case 'oscilloscope':
       case 'spectrum':

@@ -50,6 +50,7 @@ export function AddNodeSheet() {
     nestedAllpass: "Strictly causal Gardner-form 2/3-level nested all-pass maximizing echo density per sample of delay memory.",
     modAllpass: "Time-varying modulated all-pass (LTV) with stereo phase offset and cubic/linear interpolation to reduce metallic ringing.",
     stereoRotate: "Lossless 2x2 orthogonal stereo rotation matrix for cross-channel diffusion and stereo image decorrelation.",
+    stereoFdn: "True Stereo FDN (N=2,4,8) using real single-channel mono delay lines, rectangular B/C matrices, and lossless/sparse feedback matrices.",
   };
 
   const handleNodeClick = (type: string) => {
@@ -208,6 +209,7 @@ export function AddNodeSheet() {
               { title: 'Modulation', icon: <Blocks size={14} />, nodes: ['chorus', 'tremolo', 'phaser', 'pitchShift'] },
               { title: 'Reverb Blocks', icon: <Blocks size={14} />, nodes: ['allpass', 'comb', 'fdn4', 'fdn8'] },
               { title: 'Diffusion (Causal M3.1)', icon: <Blocks size={14} />, nodes: ['diffuserBank', 'nestedAllpass', 'modAllpass', 'stereoRotate'] },
+              { title: 'True Stereo FDN (Causal M3.2)', icon: <Blocks size={14} />, nodes: ['stereoFdn'] },
               { title: 'Dynamics', icon: <Blocks size={14} />, nodes: ['clamp'] },
               { title: 'Analysis', icon: <Blocks size={14} />, nodes: ['oscilloscope', 'spectrum', 'latency'] },
               { title: 'Macros & Math', icon: <Blocks size={14} />, nodes: ['knob', 'math'] }

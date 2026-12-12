@@ -773,6 +773,42 @@ export const PRIMITIVE_TEMPORAL_CONTRACTS: Record<DspNodeType, PrimitiveTemporal
     ],
     mathematicalJustification: 'Memoryless lossless 2x2 orthogonal rotation: yL = cos(theta)*xL - sin(theta)*xR, yR = sin(theta)*xL + cos(theta)*xR. Always coupled_stereo direct feedthrough.',
   },
+  stereoFdn: {
+    nodeType: 'stereoFdn',
+    category: 'delay_stateful',
+    loweringSupported: true,
+    signalInputPorts: ['in'],
+    signalOutputPorts: ['out'],
+    cvControllableParams: ['feedbackGain', 'damping', 'dryMix', 'wetMix'],
+    primaryFeedthroughClass: 'conditional',
+    bypassBehavior: 'passthrough_in_to_out',
+    channelCoupling: 'coupled_stereo',
+    isStateful: true,
+    supportsStateSplit: true,
+    usesCircularBuffer: true,
+    parameters: [
+      pSpec('dimension', 'structural', false, true, true, 'FDN order N in {2,4,8} determines mono delay count and matrix sizes'),
+      pSpec('matrixFamily', 'structural', false, false, true, 'Feedback matrix family selects fast path and coefficients'),
+      pSpec('sparseMode', 'structural', false, false, true, 'Sparse orthogonal sub-structure'),
+      pSpec('injectionFamily', 'structural', false, false, true, 'Rectangular B (N x 2) injection family'),
+      pSpec('extractionFamily', 'structural', false, false, true, 'Rectangular C (2 x N) extraction family'),
+      pSpec('coupling', 'structural', false, false, true, 'Coupling policy between B and C'),
+      pSpec('delayStrategy', 'structural', false, true, true, 'Mono delay length distribution strategy'),
+      pSpec('minDelayMs', 'structural', false, true, false, 'Minimum mono delay length affects buffer allocation'),
+      pSpec('maxDelayMs', 'structural', false, true, false, 'Maximum mono delay length affects buffer allocation'),
+      pSpec('feedbackGain', 'runtime_mutable', false, false, false, 'Uniform loop feedback scalar gain g_i'),
+      pSpec('damping', 'runtime_mutable', false, false, false, 'Uniform 1-pole loop damping coefficient d_i'),
+      pSpec('dryMix', 'conditional', true, false, false, 'dryMix === 0 (and zero D) yields strictly delayed output (zero feedthrough); dryMix !== 0 introduces direct D*x[n] feedthrough'),
+      pSpec('wetMix', 'runtime_mutable', false, false, false, 'Wet extraction output gain'),
+      pSpec('freeze', 'runtime_mutable', false, false, false, 'Lossless freeze toggle (g=1, d=0, input injection muted)'),
+      pSpec('seed', 'structural', false, true, false, 'Deterministic seed for delay distribution and matrices'),
+      pSpec('matrixA', 'structural', false, false, true, 'Custom feedback matrix A (N x N), preserved verbatim'),
+      pSpec('matrixB', 'structural', false, false, true, 'Custom injection matrix B (N x 2), preserved verbatim'),
+      pSpec('matrixC', 'structural', false, false, true, 'Custom extraction matrix C (2 x N), preserved verbatim'),
+      pSpec('matrixD', 'structural', true, false, true, 'Custom direct matrix D (2 x 2), preserved verbatim'),
+    ],
+    mathematicalJustification: 'Causal True Stereo FDN with N mono internal delay lines (N in {2,4,8}, m_i >= 8 >= 1), rectangular injection B (N x 2), extraction C (2 x N), feedback A (N x N), and optional direct matrix D (2 x 2). When dryMix === 0 and D === 0 (and no dryMix CV), supports strictly causal READ_STATE / WRITE_STATE split with zero direct feedthrough.',
+  },
 };
 
 export function getPrimitiveContract(nodeType: string): PrimitiveTemporalContract | null {
@@ -1304,6 +1340,84 @@ export function resolveNodeTemporalBehavior(
       computeParams = ['angleDeg'];
       break;
     }
+    case 'stereoFdn': {
+      const dryMixVal = getScalar(node.parameters, 'dryMix', 0);
+      const hasDryCv = cvSet.has('dryMix');
+      const md = node.parameters.matrixD;
+      const hasNonZeroCustomD = Boolean(
+        md &&
+          md.kind === 'matrix' &&
+          md.value.length > 0 &&
+          md.value.some((row) => row.some((v) => Number.isFinite(v) && Math.abs(v) > 0)),
+      );
+      const hasPrimaryFt = conservative || hasDryCv || dryMixVal !== 0 || hasNonZeroCustomD;
+      supportsStateSplit = true;
+      minIntrinsicDelaySamples = hasPrimaryFt ? 0 : 8;
+      if (!hasPrimaryFt) {
+        causalityAssumptions.push(
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'dryMix',
+            kind: 'zero_gain',
+            expectedValue: 0,
+            note: 'Schedule assumes stereoFdn.dryMix === 0 and D === 0 (strictly delayed READ_STATE); setting dryMix !== 0 introduces direct feedthrough and requires recompilation.',
+          },
+          {
+            nodeId: node.id,
+            nodeType: node.type,
+            paramName: 'bypassed',
+            kind: 'active_not_bypassed',
+            expectedValue: false,
+            note: 'Active stereoFdn with dryMix === 0 breaks external algebraic loops via internal mono delays m_i >= 8.',
+          },
+        );
+      }
+      feedthroughPairs.push({
+        inputPortId: 'in',
+        outputPortId: 'out',
+        isControlParam: false,
+        hasDirectFeedthrough: hasPrimaryFt,
+        channelCoupling: 'coupled_stereo',
+        reason: hasPrimaryFt
+          ? `stereoFdn has direct feedthrough D*x[n] (dryMix=${dryMixVal}, customD=${hasNonZeroCustomD}, dryCV=${hasDryCv}, conservative=${conservative}).`
+          : 'stereoFdn with dryMix === 0 and zero D reads strictly from past mono delay buffers (m_i >= 8) with zero direct feedthrough.',
+        isConditional: true,
+      });
+      addCvPairs(['feedbackGain', 'damping', 'wetMix'], true, 'stereoFdn read-stage gain/damping/wetMix CV enters output extraction instantaneously.');
+      addCvPairs(['dryMix'], true, 'stereoFdn dryMix CV enters direct feedthrough instantaneously.');
+      readStateInputPorts = [
+        ...(cvSet.has('feedbackGain') ? ['param-feedbackGain'] : []),
+        ...(cvSet.has('damping') ? ['param-damping'] : []),
+        ...(cvSet.has('wetMix') ? ['param-wetMix'] : []),
+      ];
+      readStateParams = ['feedbackGain', 'damping', 'wetMix', 'freeze'];
+      if (hasPrimaryFt) {
+        computeInputPorts = ['in', ...(hasDryCv ? ['param-dryMix'] : [])];
+        computeParams = ['dryMix', 'matrixD'];
+      } else {
+        computeInputPorts = [];
+        computeParams = [];
+      }
+      writeStateInputPorts = ['in'];
+      writeStateParams = [
+        'dimension',
+        'matrixFamily',
+        'sparseMode',
+        'injectionFamily',
+        'extractionFamily',
+        'coupling',
+        'delayStrategy',
+        'minDelayMs',
+        'maxDelayMs',
+        'freeze',
+        'seed',
+        'matrixA',
+        'matrixB',
+        'matrixC',
+      ];
+      break;
+    }
     case 'multitap': {
       const taps: [string, string, number, number][] = [
         ['t1', 'g1', 10, 0.5],
@@ -1760,7 +1874,8 @@ export function classifyParameterUpdateImpact(
   if (spec.canAffectDirectFeedthrough && !context.conservativeCausality) {
     if (
       ((nodeType === 'allpass' || nodeType === 'diffuserBank' || nodeType === 'modAllpass') && paramName === 'gain') ||
-      (nodeType === 'nestedAllpass' && paramName === 'outerGain')
+      (nodeType === 'nestedAllpass' && paramName === 'outerGain') ||
+      (nodeType === 'stereoFdn' && paramName === 'dryMix')
     ) {
       const assumedZero = context.nodeAssumptions?.some((a) => a.paramName === paramName && a.kind === 'zero_gain');
       if (assumedZero && nextNum !== 0) {

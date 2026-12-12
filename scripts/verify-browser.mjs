@@ -913,6 +913,152 @@ async function main() {
       diffusionLabPresetCount === 7 &&
       allDiffusionLabAudioOk;
 
+    // 4i. M3.2 True Stereo FDN Designer, Matrix Inspector, Energy Flow, Worker Sweep, TopBar Zero-Overlap & Stereo FDN Presets
+    const topBarOverlapCount = await page.evaluate(() => {
+      const header = document.querySelector('header');
+      if (!header) return -1;
+      const items = Array.from(header.querySelectorAll('button, select')).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      let overlaps = 0;
+      for (let i = 0; i < items.length; i++) {
+        const a = items[i].getBoundingClientRect();
+        for (let j = i + 1; j < items.length; j++) {
+          const b = items[j].getBoundingClientRect();
+          if (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1) {
+            overlaps++;
+          }
+        }
+      }
+      return overlaps;
+    });
+
+    await page.locator('[data-testid="topbar-fdn-button"]').click();
+    await page.waitForSelector('[data-testid="fdn-designer-panel"]', { timeout: 8000 });
+    await page.waitForTimeout(300);
+
+    const nodesBeforeFdnGen = await page.evaluate(() => window.__candlesRuntime.useStore.getState().nodes.length);
+    await page.locator('[data-testid="fdn-generate-btn"]').click();
+    await page.waitForTimeout(300);
+    const nodesAfterFdnGen = await page.evaluate(() => window.__candlesRuntime.useStore.getState().nodes.length);
+    const fdnDesignerNonMutating = nodesBeforeFdnGen === nodesAfterFdnGen;
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-2-fdn-designer.png') });
+
+    // Matrix Inspector tab: edit cell A[0,0] explicitly (must NOT silently normalize), then Project Orthogonal
+    await page.locator('[data-testid="fdn-tab-matrix"]').click();
+    await page.waitForSelector('[data-testid="fdn-diag-ortho-err"]', { timeout: 5000 });
+    await page.locator('[data-testid="fdn-matrix-edit-toggle"]').click();
+    await page.waitForSelector('[data-testid="matrix-a-cell-0-0"]', { timeout: 5000 });
+    await page.locator('[data-testid="matrix-a-cell-0-0"]').fill('1.35');
+    await page.locator('[data-testid="matrix-a-cell-0-0"]').dispatchEvent('change');
+    await page.waitForTimeout(250);
+    const orthoErrAfterEditText = (await page.locator('[data-testid="fdn-diag-ortho-err"]').textContent())?.trim() || '';
+    const orthoErrAfterEdit = Number.parseFloat(orthoErrAfterEditText);
+    const customMatrixPreservedVerbatim = Number.isFinite(orthoErrAfterEdit) && orthoErrAfterEdit > 0.1;
+
+    await page.locator('[data-testid="fdn-project-a-btn"]').click();
+    await page.waitForTimeout(250);
+    const orthoErrAfterProjText = (await page.locator('[data-testid="fdn-diag-ortho-err"]').textContent())?.trim() || '';
+    const orthoErrAfterProj = Number.parseFloat(orthoErrAfterProjText);
+    const explicitProjectRestoredOrthogonality = Number.isFinite(orthoErrAfterProj) && orthoErrAfterProj < 1e-4;
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-2-matrix-inspector.png') });
+
+    // Restore family defaults
+    await page.locator('[data-testid="fdn-restore-matrices-btn"]').click();
+    await page.waitForTimeout(200);
+
+    // Energy Flow tab: verify mono delay-line energy table renders
+    await page.locator('[data-testid="fdn-tab-energy"]').click();
+    await page.waitForSelector('[data-testid="fdn-energy-flow-table"]', { timeout: 5000 });
+    const energyFlowRowCount = await page.locator('[data-testid="fdn-energy-flow-table"] tbody tr').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-2-energy-flow.png') });
+
+    // Experiments tab: Equal-Memory + Web Worker badge + Bounded Sweep
+    await page.locator('[data-testid="fdn-tab-experiments"]').click();
+    await page.waitForSelector('[data-testid="fdn-run-eq-btn"]', { timeout: 5000 });
+    await page.locator('[data-testid="fdn-run-eq-btn"]').click();
+    await page.waitForSelector('[data-testid="fdn-eq-table"]', { timeout: 45000 });
+    const fdnEqTableRows = await page.locator('[data-testid="fdn-eq-table"] tbody tr').count();
+    await page.waitForSelector('[data-testid="fdn-worker-badge"]', { timeout: 5000 });
+    const fdnWorkerBadgeText = (await page.locator('[data-testid="fdn-worker-badge"]').textContent())?.trim() || '';
+
+    await page.locator('[data-testid="fdn-run-sweep-btn"]').click();
+    await page.waitForSelector('[data-testid="fdn-sweep-table"]', { timeout: 45000 });
+    const fdnSweepTableRows = await page.locator('[data-testid="fdn-sweep-table"] tbody tr').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-2-experiments.png') });
+
+    // Close FDN Designer, open Presets -> Stereo FDN tab -> verify 7 presets & load Compact Stereo Tank + Stereo FDN-8 Hall
+    await page.locator('[data-testid="fdn-designer-close"]').click();
+    await page.waitForTimeout(150);
+
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-stereo-fdn"]', { timeout: 5000 });
+    await page.locator('[data-testid="presets-tab-stereo-fdn"]').click();
+    await page.waitForTimeout(200);
+    const stereoFdnPresetCount = await page.locator('[data-testid^="stereo-fdn-preset-"]').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-2-stereo-fdn-presets.png') });
+
+    const stereoFdnPresetChecks = {};
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.resumeContext();
+    });
+    for (const presetId of ['m32-compact-stereo-tank', 'm32-dense-eight']) {
+      if (!(await page.locator(`[data-testid="stereo-fdn-preset-${presetId}"]`).isVisible().catch(() => false))) {
+        await page.locator('button[title="Presets"]').click();
+        await page.waitForSelector('[data-testid="presets-tab-stereo-fdn"]', { timeout: 5000 });
+        await page.locator('[data-testid="presets-tab-stereo-fdn"]').click();
+        await page.waitForTimeout(150);
+      }
+      await page.locator(`[data-testid="stereo-fdn-preset-${presetId}"]`).click();
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const check = await page.evaluate(async () => {
+        const { audioEngine, useStore } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(350);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          presetName: useStore.getState().currentPresetName,
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          observedPeak: Number(observedPeak.toFixed(6)),
+          faultCount: diag?.performance?.faultCount ?? status.performance?.faultCount ?? 0,
+          memoryBytes: diag?.performance?.memoryBytes ?? status.performance?.memoryBytes ?? 0,
+        };
+      });
+      stereoFdnPresetChecks[presetId] = check;
+    }
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+    });
+
+    const allStereoFdnAudioOk = Object.values(stereoFdnPresetChecks).every(
+      (c) => c.activeEngine === 'causal_topological_v1' && c.runtimeState === 'ACTIVE' && c.observedPeak > 0 && c.faultCount === 0,
+    );
+    const m32BrowserOk =
+      topBarOverlapCount === 0 &&
+      fdnDesignerNonMutating &&
+      customMatrixPreservedVerbatim &&
+      explicitProjectRestoredOrthogonality &&
+      energyFlowRowCount === 4 &&
+      fdnWorkerBadgeText.includes('WORKER') &&
+      fdnEqTableRows >= 5 &&
+      fdnSweepTableRows >= 4 &&
+      stereoFdnPresetCount === 7 &&
+      allStereoFdnAudioOk;
+
     await ctx.close();
 
     const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -967,7 +1113,8 @@ async function main() {
       preM23LoadedStrictlyAsLegacy &&
       explicitMigrationModalOk &&
       compilerInspectorOk &&
-      m31BrowserOk;
+      m31BrowserOk &&
+      m32BrowserOk;
 
     const report = {
       schemaVersion: 1,
@@ -1121,17 +1268,55 @@ async function main() {
       ],
     };
 
+    const m32BrowserReport = {
+      schemaVersion: 1,
+      milestone: 'M3.2',
+      reportType: 'browser_qualification',
+      generatedAtIso: startedAt,
+      elapsedMs: Date.now() - t0,
+      ok: m32BrowserOk && ok,
+      overallStatus: m32BrowserOk && ok ? 'PASS' : 'FAIL',
+      routesVerified: ['/', '/candles/'],
+      topBarZeroOverlap1440px: topBarOverlapCount === 0,
+      topBarOverlapCount,
+      fdnDesigner: {
+        nonMutatingOnGenerate: fdnDesignerNonMutating,
+        customMatrixPreservedVerbatim,
+        orthoErrAfterEdit,
+        explicitProjectRestoredOrthogonality,
+        orthoErrAfterProj,
+        energyFlowRowCount,
+        workerBadgeText: fdnWorkerBadgeText,
+        equalMemoryRowCount: fdnEqTableRows,
+        sweepRowCount: fdnSweepTableRows,
+      },
+      stereoFdnLabPresets: {
+        listedPresetCount: stereoFdnPresetCount,
+        liveCausalWorkletChecks: stereoFdnPresetChecks,
+        allStereoFdnAudioOk,
+      },
+      historicalM23AndM31BrowserGateOk: ok && m31BrowserOk,
+      screenshots: [
+        'reports/screenshots/m3-2-fdn-designer.png',
+        'reports/screenshots/m3-2-matrix-inspector.png',
+        'reports/screenshots/m3-2-energy-flow.png',
+        'reports/screenshots/m3-2-experiments.png',
+        'reports/screenshots/m3-2-stereo-fdn-presets.png',
+      ],
+    };
+
     fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_1_browser_qualification.json'), JSON.stringify(m31BrowserReport, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m31BrowserReport }, null, 2));
+    fs.writeFileSync(path.resolve(cwd, 'reports/m3_2_browser_qualification.json'), JSON.stringify(m32BrowserReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m32BrowserReport }, null, 2));
 
-    if (!ok || !m31BrowserOk) {
-      console.error('M2.3 / M3.1 browser qualification FAILED.');
+    if (!ok || !m31BrowserOk || !m32BrowserOk) {
+      console.error('M2.3 / M3.1 / M3.2 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M2.3 + M3.1 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 + M3.1 + M3.2 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

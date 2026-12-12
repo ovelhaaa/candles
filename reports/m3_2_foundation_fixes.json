@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.2",
+  "reportType": "foundation_fixes",
+  "generatedAt": "2026-12-11T20:18:54.026Z",
+  "runId": "local-1797020333872",
+  "gitMetadataAvailable": false,
+  "commitSha": null,
+  "branch": null,
+  "overallStatus": "PASS",
+  "fixes": [
+    {
+      "id": "M3.2.0-A",
+      "title": "Fix CI consolidate-reports ESM Module Failure (Run 48654527990)",
+      "status": "PASS",
+      "evidence": "consolidate-ci-reports.mjs=true, ci.yml references ESM script=true",
+      "files": [
+        "scripts/consolidate-ci-reports.mjs",
+        ".github/workflows/ci.yml"
+      ]
+    },
+    {
+      "id": "M3.2.0-B",
+      "title": "Honest M2.3 Transition Report Separation (2.2x Overlap vs 1.4x Rejection)",
+      "status": "PASS",
+      "evidence": "schemaVersion=2, status=PASS, tightBudget=PASS",
+      "files": [
+        "scripts/generate-m2-3-reports.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-C",
+      "title": "Dynamic Verification of M3.1 Foundation Fixes (Zero Hardcoded PASS)",
+      "status": "PASS",
+      "evidence": "schemaVersion=2, status=PASS",
+      "files": [
+        "scripts/generate-m3-1-reports.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-D",
+      "title": "Full-IR Spectral Coloration Analysis (Eliminate Silent 16384 Truncation)",
+      "status": "PASS",
+      "evidence": "48k IR coverageRatio=1, isTruncated=false, dftSize=65536",
+      "files": [
+        "src/dsp/diffusion/paretoAndColoration.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-E",
+      "title": "Preserve UNKNOWN System Class Honestly Without LTI Coercion",
+      "status": "PASS",
+      "evidence": "systemClass=UNKNOWN, magnitudeRippleDb=null",
+      "files": [
+        "src/dsp/diffusion/paretoAndColoration.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-F",
+      "title": "Nullable NED Metrics & Strict Pareto Exclusion of Invalid Candidates",
+      "status": "PASS",
+      "evidence": "silentEarlyNed=null, paretoFrontIds=[\"valid\"]",
+      "files": [
+        "src/dsp/diffusion/paretoAndColoration.ts",
+        "src/dsp/diffusion/diffusionDesigner.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-G",
+      "title": "Bounded Numerical T30 Calibration Utility",
+      "status": "PASS",
+      "evidence": "converged=true, achieved=1.48012s, relErr=1.325%, iters=8",
+      "files": [
+        "src/dsp/analysis/calibration.ts"
+      ]
+    },
+    {
+      "id": "M3.2.0-H",
+      "title": "Dedicated LabExperimentWorker With Cancellation & Stale-Result Guard",
+      "status": "PASS",
+      "evidence": "workerFiles=true, wiredInDiffusionAndFdnPanels=true",
+      "files": [
+        "src/workers/labExperimentWorker.ts",
+        "src/workers/labExperimentClient.ts",
+        "src/components/DiffusionDesignerPanel.tsx",
+        "src/components/FdnDesignerPanel.tsx"
+      ]
+    },
+    {
+      "id": "M3.2.0-I",
+      "title": "Standardized Benchmark Terminology (processingLoad & realTimeSpeedFactor)",
+      "status": "PASS",
+      "evidence": "m31HasStd=true, m32HasStd=true",
+      "files": [
+        "scripts/benchmark-diffusion.ts",
+        "scripts/benchmark-fdn.ts"
+      ]
+    }
+  ]
+}

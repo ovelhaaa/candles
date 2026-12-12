@@ -1,14 +1,36 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "milestone": "M2.3",
   "reportType": "realtime_plan_transitions",
-  "generatedAtIso": "2026-12-10T17:54:30.125Z",
+  "generatedAtIso": "2026-12-10T23:00:50.366Z",
   "strategiesVerified": [
     "state_preserving_swap",
     "linear_crossfade",
     "fade_out_swap_fade_in"
   ],
   "crossfadeMaxSampleStep": 0,
+  "scenarios": {
+    "linearCrossfadeSufficientBudget": {
+      "budgetMultiplier": 2.5,
+      "actualStrategy": "linear_crossfade",
+      "status": "PASS"
+    },
+    "fadeOutSwapFadeInSufficientOverlapBudget": {
+      "budgetMultiplier": 2.2,
+      "actualStrategy": "fade_out_swap_fade_in",
+      "status": "PASS"
+    },
+    "tightBudgetRejectionPreservesActivePlan": {
+      "budgetMultiplier": 1.4,
+      "expectedCode": "MEMORY_BUDGET_EXCEEDED",
+      "observedCode": "MEMORY_BUDGET_EXCEEDED",
+      "activePlanRevisionPreserved": 3,
+      "memoryBytesBefore": 136566,
+      "memoryBytesAfter": 136566,
+      "audioFiniteContinuity": true,
+      "status": "PASS"
+    }
+  },
   "memoryConstrainedFallbackActualStrategy": "fade_out_swap_fade_in",
   "status": "PASS"
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "milestone": "M2.3",
   "reportType": "browser_benchmarks",
-  "generatedAtIso": "2026-12-10T21:01:37.910Z",
+  "generatedAtIso": "2026-12-11T20:15:49.495Z",
   "status": "PASS",
   "environment": {
     "driver": "playwright_chromium_headless",
@@ -21,8 +21,8 @@
       "avgQuantumDurationMs": null,
       "maxQuantumDurationMs": null,
       "quantumBudgetFraction": null,
-      "quantaProcessed": 2467,
-      "compileTimeMs": 10.4,
+      "quantaProcessed": 1954,
+      "compileTimeMs": 12.4,
       "prepareTimeMs": null,
       "memoryBytes": 212660,
       "faultCount": 0
@@ -37,8 +37,8 @@
       "avgQuantumDurationMs": null,
       "maxQuantumDurationMs": null,
       "quantumBudgetFraction": null,
-      "quantaProcessed": 2829,
-      "compileTimeMs": 11.6,
+      "quantaProcessed": 2278,
+      "compileTimeMs": 21.3,
       "prepareTimeMs": null,
       "memoryBytes": 125606,
       "faultCount": 0
@@ -53,8 +53,8 @@
       "avgQuantumDurationMs": null,
       "maxQuantumDurationMs": null,
       "quantumBudgetFraction": null,
-      "quantaProcessed": 3198,
-      "compileTimeMs": 9.2,
+      "quantaProcessed": 2601,
+      "compileTimeMs": 12,
       "prepareTimeMs": null,
       "memoryBytes": 157199,
       "faultCount": 0
@@ -69,8 +69,8 @@
       "avgQuantumDurationMs": null,
       "maxQuantumDurationMs": null,
       "quantumBudgetFraction": null,
-      "quantaProcessed": 3563,
-      "compileTimeMs": 22.3,
+      "quantaProcessed": 2925,
+      "compileTimeMs": 29,
       "prepareTimeMs": null,
       "memoryBytes": 512590,
       "faultCount": 0

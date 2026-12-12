@@ -45,6 +45,7 @@ export * from './comparison/snapshots';
 export * from './comparison/abCompare';
 export * from './comparison/semanticsCompare';
 export * from './export/exporters';
+export * from './calibration';
 
 const TEMPORAL_SEMANTICS = 'legacy_jacobi_1sample';
 

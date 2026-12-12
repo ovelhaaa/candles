@@ -49,6 +49,7 @@ const nodeTypes = {
   nestedAllpass: DSPNode,
   modAllpass: DSPNode,
   stereoRotate: DSPNode,
+  stereoFdn: DSPNode,
 };
 
 export function Graph() {

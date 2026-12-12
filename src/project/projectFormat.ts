@@ -348,6 +348,46 @@ function validateNodeList(
       if (mVal !== undefined && !checkMatrix(mVal, 'params.matrix')) continue;
     }
 
+    // Validate optional rectangular matrices for stereoFdn (A, B, C, D) without forcing square or mutating coefficients
+    if (nodeType === 'stereoFdn' && isPlainObject(data.params)) {
+      const rectKeys = ['matrixA', 'matrixB', 'matrixC', 'matrixD'] as const;
+      let rectInvalid = false;
+      for (const rk of rectKeys) {
+        if (!(rk in data.params)) continue;
+        const entry = (data.params as Record<string, unknown>)[rk];
+        const mVal = isPlainObject(entry) && 'value' in entry ? entry.value : entry;
+        if (mVal === undefined || (Array.isArray(mVal) && mVal.length === 0)) continue;
+        if (!Array.isArray(mVal) || mVal.length > MAX_MATRIX_DIM) {
+          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid params.${rk} dimensions (max ${MAX_MATRIX_DIM}).`);
+          rectInvalid = true;
+          break;
+        }
+        const cols = Array.isArray(mVal[0]) ? mVal[0].length : 0;
+        if (cols < 1 || cols > MAX_MATRIX_DIM) {
+          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid params.${rk} column count (${cols}).`);
+          rectInvalid = true;
+          break;
+        }
+        for (const row of mVal) {
+          if (!Array.isArray(row) || row.length !== cols) {
+            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} rows must have equal length ${cols}.`);
+            rectInvalid = true;
+            break;
+          }
+          for (const v of row) {
+            if (typeof v !== 'number' || !Number.isFinite(v)) {
+              errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} contains non-finite numbers.`);
+              rectInvalid = true;
+              break;
+            }
+          }
+          if (rectInvalid) break;
+        }
+        if (rectInvalid) break;
+      }
+      if (rectInvalid) continue;
+    }
+
     // Validate math node expressions through safe AST compiler (NEVER eval!)
     if (nodeType === 'math') {
       let expr = 'a + b';

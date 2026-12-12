@@ -636,7 +636,47 @@ function normalizeNodeParameters(
         normalized[paramName] = { kind: 'scalar', value: Number.NaN };
       }
     } else if (paramSpec.kind === 'matrix') {
-      if (!hasExplicit) {
+      if (paramSpec.allowRectangular) {
+        if (!hasExplicit) {
+          const defMat = deepClone(paramSpec.defaultValue);
+          const r = defMat.length;
+          const c = r > 0 && Array.isArray(defMat[0]) ? defMat[0].length : 0;
+          normalized[paramName] = {
+            kind: 'matrix',
+            size: r,
+            rows: r,
+            cols: c,
+            value: defMat,
+          };
+        } else if (Array.isArray(rawVal)) {
+          const parsedMatrix = rawVal.map((row) =>
+            Array.isArray(row)
+              ? row.map((cell) => {
+                  if (typeof cell === 'number') return cell;
+                  if (typeof cell === 'string' && cell.trim() !== '') return Number(cell);
+                  return Number.NaN;
+                })
+              : ([] as number[]),
+          );
+          const r = parsedMatrix.length;
+          const c = r > 0 ? parsedMatrix[0].length : 0;
+          normalized[paramName] = {
+            kind: 'matrix',
+            size: r,
+            rows: r,
+            cols: c,
+            value: parsedMatrix,
+          };
+        } else {
+          normalized[paramName] = {
+            kind: 'matrix',
+            size: 0,
+            rows: 0,
+            cols: 0,
+            value: [],
+          };
+        }
+      } else if (!hasExplicit) {
         normalized[paramName] = {
           kind: 'matrix',
           size: paramSpec.size,

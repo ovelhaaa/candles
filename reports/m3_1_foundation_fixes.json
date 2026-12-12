@@ -1,16 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "milestone": "M3.1",
   "reportType": "foundation_fixes",
-  "generatedAt": "2026-12-10T21:02:51.180Z",
+  "generatedAt": "2026-12-10T23:02:48.052Z",
+  "runId": "local-1796943767892",
   "gitMetadataAvailable": false,
   "commitSha": null,
   "branch": null,
+  "overallStatus": "PASS",
   "fixes": [
     {
       "id": "M3.1.0-A",
       "title": "Honest M2.3 Validation Reporting & Gate Failure Attribution",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "m2_3_transitions_report.status=PASS",
       "files": [
         "scripts/generate-m2-3-reports.ts",
         "tests/integration/m31FoundationFixes.test.ts"
@@ -19,7 +22,8 @@
     {
       "id": "M3.1.0-B",
       "title": "Honest Dual-Engine Resident Memory Accounting (Old + New Plan Overlap)",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "Rejected 1.4x budget (119296 B vs 85212 B active) with MEMORY_BUDGET_EXCEEDED",
       "files": [
         "src/audio/dualEngineProcessorCore.ts",
         "tests/integration/workletProtocolAndSwap.test.ts"
@@ -28,7 +32,8 @@
     {
       "id": "M3.1.0-C",
       "title": "Strict 5-State fade_out_swap_fade_in Transition Machine",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "fade_out_swap_fade_in activated cleanly on planRevision 3",
       "files": [
         "src/audio/dualEngineProcessorCore.ts",
         "tests/integration/m31FoundationFixes.test.ts"
@@ -37,7 +42,8 @@
     {
       "id": "M3.1.0-D",
       "title": "Strict planRevision / graphRevision / engineType Parameter Confirmation",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "PARAMETERS_APPLIED confirmed exact planRevision=3 & engineType",
       "files": [
         "src/audio/protocol.ts",
         "src/audio/dualEngineProcessorCore.ts",
@@ -47,7 +53,8 @@
     {
       "id": "M3.1.0-E",
       "title": "Arbitrary AudioWorklet Block-Size Support via Internal Sub-Block Chunking",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "Sub-block chunking finite for 37, 256, 300 samples with 0 faults",
       "files": [
         "src/audio/dualEngineProcessorCore.ts",
         "tests/integration/m31FoundationFixes.test.ts"
@@ -56,7 +63,8 @@
     {
       "id": "M3.1.0-F",
       "title": "Honest Nullable prepareTimeMs & Causal Baseline UNVERIFIED_HASH_MISMATCH",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "PLAN_READY.prepareTimeMs=11.755",
       "files": [
         "src/audio/dualEngineProcessorCore.ts",
         "scripts/baseline-causal.ts"
@@ -65,7 +73,8 @@
     {
       "id": "M3.1.0-G",
       "title": "Favicon Asset Serving on / and /candles/ Without 404",
-      "status": "IMPLEMENTED_AND_VERIFIED",
+      "status": "PASS",
+      "evidence": "public/favicon.svg=true, index.html linked=true",
       "files": [
         "public/favicon.svg",
         "index.html"
