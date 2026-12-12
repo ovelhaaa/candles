@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "preliminary_fixes_audit",
+  "generatedAtIso": "2026-12-12T19:39:49.036Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "status": "PASS",
+  "items": [
+    {
+      "id": "M3.3.0-A",
+      "title": "customDelaysMs & sizeScale preservation",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-B",
+      "title": "Strict invalid delay/matrix rejection (no silent fallback)",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-C",
+      "title": "Full-length 2x2 stereo analysis without silent truncation",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-D",
+      "title": "Schroeder decay explicit status taxonomy",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-E",
+      "title": "Strict CI report consolidation freshness guard",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-F",
+      "title": "Safe Freeze eligibility policy (rejects expansive A)",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-G",
+      "title": "O(1) incremental stereoFdn Energy Flow with periodic exact resync",
+      "status": "PASS"
+    },
+    {
+      "id": "M3.3.0-H",
+      "title": "Off-main-thread Worker calibration with hard termination cancellation",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "resource_planning_mcu",
+  "generatedAtIso": "2026-12-12T19:27:34.899Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "honestyDisclaimer": "All MCU figures below are strictly analytical operation counts (MACs/sample, state/coefficient bytes) — NEVER measured on physical silicon and NEVER extrapolated from JavaScript/V8 timings.",
+  "configurations": [
+    {
+      "mode": "LEGACY_SCALAR_DAMPING",
+      "topology": "firstOrderShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 4,
+      "filterStateBytes": 32,
+      "filterCoeffFloat64Count": 0,
+      "filterCoeffBytes": 0,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 64,
+      "opsPerSampleAbsorption": {
+        "mul": 12,
+        "addSub": 4,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 16
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=64 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s; state+coeffs=64 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s; compact N=4 1st-order shelf uses only 64 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "BROADBAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 0,
+      "filterStateBytes": 0,
+      "filterCoeffFloat64Count": 4,
+      "filterCoeffBytes": 32,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 64,
+      "opsPerSampleAbsorption": {
+        "mul": 4,
+        "addSub": 0,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 4
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 4,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 4 absorption MACs/sample @ 48 kHz = 0.192 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=64 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 4,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 4 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 4,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 4 absorption MACs/sample @ 48 kHz = 0.192 MMAC/s; state+coeffs=64 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 4,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 4 absorption MACs/sample @ 48 kHz = 0.192 MMAC/s; compact N=4 1st-order shelf uses only 64 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "DUAL_BAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 4,
+      "filterStateBytes": 32,
+      "filterCoeffFloat64Count": 12,
+      "filterCoeffBytes": 96,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 160,
+      "opsPerSampleAbsorption": {
+        "mul": 12,
+        "addSub": 8,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 20
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=160 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s; state+coeffs=160 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 12,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 12 absorption MACs/sample @ 48 kHz = 0.576 MMAC/s; compact N=4 1st-order shelf uses only 160 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "DUAL_BAND_RT60",
+      "topology": "biquadShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 8,
+      "filterStateBytes": 64,
+      "filterCoeffFloat64Count": 20,
+      "filterCoeffBytes": 160,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 256,
+      "opsPerSampleAbsorption": {
+        "mul": 20,
+        "addSub": 16,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 36
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 20,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 20 absorption MACs/sample @ 48 kHz = 0.960 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=256 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 20,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 20 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 20,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 20 absorption MACs/sample @ 48 kHz = 0.960 MMAC/s; state+coeffs=256 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 20,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 20 absorption MACs/sample @ 48 kHz = 0.960 MMAC/s; compact N=4 1st-order shelf uses only 256 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "DUAL_BAND_RT60",
+      "topology": "onePole",
+      "dimension": 4,
+      "filterStateFloat64Count": 4,
+      "filterStateBytes": 32,
+      "filterCoeffFloat64Count": 8,
+      "filterCoeffBytes": 64,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 128,
+      "opsPerSampleAbsorption": {
+        "mul": 8,
+        "addSub": 4,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 12
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=128 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s; state+coeffs=128 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s; compact N=4 1st-order shelf uses only 128 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "THREE_BAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 8,
+      "filterStateBytes": 64,
+      "filterCoeffFloat64Count": 24,
+      "filterCoeffBytes": 192,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 288,
+      "opsPerSampleAbsorption": {
+        "mul": 24,
+        "addSub": 16,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 40
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=288 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; state+coeffs=288 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; compact N=4 1st-order shelf uses only 288 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "THREE_BAND_RT60",
+      "topology": "biquadShelf",
+      "dimension": 4,
+      "filterStateFloat64Count": 16,
+      "filterStateBytes": 128,
+      "filterCoeffFloat64Count": 40,
+      "filterCoeffBytes": 320,
+      "scratchFloat64Count": 4,
+      "scratchBytes": 32,
+      "totalAbsorptionOverheadBytes": 480,
+      "opsPerSampleAbsorption": {
+        "mul": 40,
+        "addSub": 32,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 72
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 40,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 40 absorption MACs/sample @ 48 kHz = 1.920 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=480 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 40,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 40 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 40,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 40 absorption MACs/sample @ 48 kHz = 1.920 MMAC/s; state+coeffs=480 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 40,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 40 absorption MACs/sample @ 48 kHz = 1.920 MMAC/s; compact N=4 1st-order shelf uses only 480 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "LEGACY_SCALAR_DAMPING",
+      "topology": "firstOrderShelf",
+      "dimension": 8,
+      "filterStateFloat64Count": 8,
+      "filterStateBytes": 64,
+      "filterCoeffFloat64Count": 0,
+      "filterCoeffBytes": 0,
+      "scratchFloat64Count": 8,
+      "scratchBytes": 64,
+      "totalAbsorptionOverheadBytes": 128,
+      "opsPerSampleAbsorption": {
+        "mul": 24,
+        "addSub": 8,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 32
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=128 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; state+coeffs=128 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; compact N=4 1st-order shelf uses only 128 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "BROADBAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 8,
+      "filterStateFloat64Count": 0,
+      "filterStateBytes": 0,
+      "filterCoeffFloat64Count": 8,
+      "filterCoeffBytes": 64,
+      "scratchFloat64Count": 8,
+      "scratchBytes": 64,
+      "totalAbsorptionOverheadBytes": 128,
+      "opsPerSampleAbsorption": {
+        "mul": 8,
+        "addSub": 0,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 8
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=128 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s; state+coeffs=128 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 8,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 8 absorption MACs/sample @ 48 kHz = 0.384 MMAC/s; compact N=4 1st-order shelf uses only 128 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "DUAL_BAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 8,
+      "filterStateFloat64Count": 8,
+      "filterStateBytes": 64,
+      "filterCoeffFloat64Count": 24,
+      "filterCoeffBytes": 192,
+      "scratchFloat64Count": 8,
+      "scratchBytes": 64,
+      "totalAbsorptionOverheadBytes": 320,
+      "opsPerSampleAbsorption": {
+        "mul": 24,
+        "addSub": 16,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 40
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=320 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; state+coeffs=320 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 24,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 24 absorption MACs/sample @ 48 kHz = 1.152 MMAC/s; compact N=4 1st-order shelf uses only 320 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "THREE_BAND_RT60",
+      "topology": "firstOrderShelf",
+      "dimension": 8,
+      "filterStateFloat64Count": 16,
+      "filterStateBytes": 128,
+      "filterCoeffFloat64Count": 48,
+      "filterCoeffBytes": 384,
+      "scratchFloat64Count": 8,
+      "scratchBytes": 64,
+      "totalAbsorptionOverheadBytes": 576,
+      "opsPerSampleAbsorption": {
+        "mul": 48,
+        "addSub": 32,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 80
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 48,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 48 absorption MACs/sample @ 48 kHz = 2.304 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=576 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 48,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 48 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 48,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 48 absorption MACs/sample @ 48 kHz = 2.304 MMAC/s; state+coeffs=576 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 48,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 48 absorption MACs/sample @ 48 kHz = 2.304 MMAC/s; compact N=4 1st-order shelf uses only 576 B filter overhead."
+        }
+      ]
+    },
+    {
+      "mode": "THREE_BAND_RT60",
+      "topology": "biquadShelf",
+      "dimension": 8,
+      "filterStateFloat64Count": 32,
+      "filterStateBytes": 256,
+      "filterCoeffFloat64Count": 80,
+      "filterCoeffBytes": 640,
+      "scratchFloat64Count": 8,
+      "scratchBytes": 64,
+      "totalAbsorptionOverheadBytes": 960,
+      "opsPerSampleAbsorption": {
+        "mul": 80,
+        "addSub": 64,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 144
+      },
+      "theoreticalMcuNotes": [
+        {
+          "target": "STM32H743",
+          "clockMHz": 480,
+          "fpuKind": "Cortex-M7 DP-FPU (Float64 & Float32 hardware FMA)",
+          "estimatedMacsPerSample": 80,
+          "analyticalNote": "Theoretical analytical op count only (NOT measured on silicon or extrapolated from JS): 80 absorption MACs/sample @ 48 kHz = 3.840 MMAC/s (negligible vs 480 MHz DP-FPU; state+coeffs=960 B in DTCM)."
+        },
+        {
+          "target": "ESP32-S3",
+          "clockMHz": 240,
+          "fpuKind": "Xtensa LX7 SP-FPU + PIE SIMD (Float32 native, Float64 software)",
+          "estimatedMacsPerSample": 80,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 80 absorption MACs/sample @ 48 kHz; recommend Float32 DF2T or fixed-point Q1.31 on LX7 (avoid software Float64 for RT60>15s without careful pole precision)."
+        },
+        {
+          "target": "ESP32-P4",
+          "clockMHz": 400,
+          "fpuKind": "Dual RISC-V HP cores with SP-FPU & PIE SIMD",
+          "estimatedMacsPerSample": 80,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 80 absorption MACs/sample @ 48 kHz = 3.840 MMAC/s; state+coeffs=960 B fits in L1 cache."
+        },
+        {
+          "target": "RP2350",
+          "clockMHz": 150,
+          "fpuKind": "Dual Cortex-M33 SP-FPU (Float32 hardware)",
+          "estimatedMacsPerSample": 80,
+          "analyticalNote": "Theoretical analytical op count only (NOT extrapolated from JS): 80 absorption MACs/sample @ 48 kHz = 3.840 MMAC/s; compact N=4 1st-order shelf uses only 960 B filter overhead."
+        }
+      ]
+    }
+  ]
+}

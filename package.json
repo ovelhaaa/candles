@@ -87,6 +87,17 @@
     "experiment:fdn-injection": "tsx scripts/experiment-fdn-injection-extraction.ts",
     "experiment:fdn-equal-memory": "tsx scripts/experiment-fdn-equal-memory.ts",
     "benchmark:fdn": "tsx scripts/benchmark-fdn.ts",
+    "test:absorption": "tsx --test tests/absorption/*.test.ts",
+    "test:absorption:delay": "tsx --test tests/absorption/delayIntegrity.test.ts",
+    "test:absorption:mathematical": "tsx --test tests/absorption/mathematical.test.ts",
+    "test:absorption:executor": "tsx --test tests/absorption/executor.test.ts",
+    "test:absorption:calibration": "tsx --test tests/absorption/calibration.test.ts",
+    "test:absorption:stability": "tsx --test tests/absorption/stability.test.ts",
+    "test:absorption:persistence": "tsx --test tests/absorption/persistenceAndRegression.test.ts",
+    "experiment:rt60": "tsx scripts/experiment-rt60.ts",
+    "experiment:absorption": "tsx scripts/experiment-absorption.ts",
+    "experiment:equal-decay": "tsx scripts/experiment-equal-decay.ts",
+    "benchmark:absorption": "tsx scripts/benchmark-absorption.ts",
     "report:m1-1": "tsx scripts/generate-m1-1-report.ts",
     "report:m1-2": "tsx scripts/generate-m1-2-report.ts",
     "report:m1-3": "tsx scripts/generate-m1-3-reports.ts",
@@ -95,7 +106,8 @@
     "report:m2-2": "tsx scripts/generate-m2-2-reports.ts",
     "report:m2-3": "tsx scripts/generate-m2-3-reports.ts",
     "report:m3-1": "tsx scripts/generate-m3-1-reports.ts",
-    "report:m3-2": "tsx scripts/generate-m3-2-reports.ts"
+    "report:m3-2": "tsx scripts/generate-m3-2-reports.ts",
+    "report:m3-3": "tsx scripts/generate-m3-3-reports.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

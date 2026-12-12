@@ -1059,6 +1059,115 @@ async function main() {
       stereoFdnPresetCount === 7 &&
       allStereoFdnAudioOk;
 
+    // ------------------------------------------------------------------
+    // 4j. M3.3 Frequency-Dependent Absorption Lab Presets & Calibration Designer
+    // ------------------------------------------------------------------
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-absorption-lab"]', { timeout: 5000 });
+    await page.locator('[data-testid="presets-tab-absorption-lab"]').click();
+    await page.waitForTimeout(220);
+    const absorptionLabPresetCount = await page.locator('[data-testid^="absorption-preset-"]').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-3-presets-lab.png') });
+
+    const absorptionPresetChecks = {};
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.resumeContext();
+    });
+    for (const presetId of ['m33-compact-signature-candidate', 'm33-dark-ambient']) {
+      if (!(await page.locator(`[data-testid="absorption-preset-${presetId}"]`).isVisible().catch(() => false))) {
+        await page.locator('button[title="Presets"]').click();
+        await page.waitForSelector('[data-testid="presets-tab-absorption-lab"]', { timeout: 5000 });
+        await page.locator('[data-testid="presets-tab-absorption-lab"]').click();
+        await page.waitForTimeout(150);
+      }
+      await page.locator(`[data-testid="absorption-preset-${presetId}"]`).click();
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const check = await page.evaluate(async () => {
+        const { audioEngine, useStore } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(350);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          presetName: useStore.getState().currentPresetName,
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          observedPeak: Number(observedPeak.toFixed(6)),
+          faultCount: diag?.performance?.faultCount ?? status.performance?.faultCount ?? 0,
+          memoryBytes: diag?.performance?.memoryBytes ?? status.performance?.memoryBytes ?? 0,
+        };
+      });
+      absorptionPresetChecks[presetId] = check;
+    }
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+    });
+
+    const allAbsorptionLabAudioOk = Object.values(absorptionPresetChecks).every(
+      (c) => c.activeEngine === 'causal_topological_v1' && c.runtimeState === 'ACTIVE' && c.observedPeak > 0 && c.faultCount === 0,
+    );
+
+    // Open FDN Designer -> Absorption & Calibration tab
+    await page.locator('[data-testid="topbar-fdn-button"]').click();
+    await page.waitForSelector('[data-testid="fdn-designer-panel"]', { timeout: 8000 });
+    await page.locator('[data-testid="fdn-tab-absorption"]').click();
+    await page.waitForSelector('[data-testid="absorption-calibration-tab"]', { timeout: 5000 });
+    await page.waitForTimeout(250);
+
+    const rt60PlotVisible = await page.locator('[data-testid="absorption-rt60-plot"]').isVisible();
+    const perLinePlotVisible = await page.locator('[data-testid="absorption-perline-plot"]').isVisible();
+    const stabilityCardVisible = await page.locator('[data-testid="absorption-stability-card"]').isVisible();
+
+    // Switch to Advanced mode and verify topology selector renders
+    await page.locator('[data-testid="absorption-view-advanced"]').click();
+    await page.waitForTimeout(180);
+    const advancedModeSelectorVisible = await page.locator('[data-testid="absorption-mode-select"]').isVisible();
+    const advancedTopologySelectorVisible = await page.locator('[data-testid="absorption-topology-select"]').isVisible();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-3-absorption-tab.png') });
+
+    // Switch to THREE_BAND_RT60 and trigger real off-main-thread Worker calibration!
+    await page.locator('[data-testid="absorption-mode-select"]').selectOption('THREE_BAND_RT60');
+    await page.waitForTimeout(150);
+    const canvasNodesBeforeCal = await page.evaluate(() => window.__candlesRuntime.useStore.getState().nodes.length);
+    await page.locator('[data-testid="absorption-calibrate-btn"]').click();
+    await page.waitForSelector('[data-testid="absorption-calibration-results"]', { timeout: 45000 });
+    await page.waitForTimeout(250);
+    const canvasNodesAfterCal = await page.evaluate(() => window.__candlesRuntime.useStore.getState().nodes.length);
+    const calibrationNonMutatingUntilApply = canvasNodesBeforeCal === canvasNodesAfterCal;
+    const calibrationResultsText = (await page.locator('[data-testid="absorption-calibration-results"]').textContent()) || '';
+    const calibrationApplyBtnVisible = await page.locator('[data-testid="absorption-apply-calibrated-btn"]').isVisible();
+
+    // Scroll calibration card into view for crystal-clear screenshot inspection
+    await page.locator('[data-testid="absorption-calibration-card"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-3-calibration-results.png') });
+
+    await page.locator('[data-testid="fdn-designer-close"]').click();
+    await page.waitForTimeout(150);
+
+    const m33BrowserOk =
+      absorptionLabPresetCount === 8 &&
+      allAbsorptionLabAudioOk &&
+      rt60PlotVisible &&
+      perLinePlotVisible &&
+      stabilityCardVisible &&
+      advancedModeSelectorVisible &&
+      advancedTopologySelectorVisible &&
+      calibrationNonMutatingUntilApply &&
+      calibrationResultsText.length > 20 &&
+      calibrationApplyBtnVisible;
+
     await ctx.close();
 
     const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -1114,7 +1223,8 @@ async function main() {
       explicitMigrationModalOk &&
       compilerInspectorOk &&
       m31BrowserOk &&
-      m32BrowserOk;
+      m32BrowserOk &&
+      m33BrowserOk;
 
     const report = {
       schemaVersion: 1,
@@ -1305,18 +1415,51 @@ async function main() {
       ],
     };
 
+    const m33BrowserReport = {
+      schemaVersion: 1,
+      milestone: 'M3.3',
+      reportType: 'browser_qualification',
+      generatedAtIso: startedAt,
+      elapsedMs: Date.now() - t0,
+      ok: m33BrowserOk && ok,
+      overallStatus: m33BrowserOk && ok ? 'PASS' : 'FAIL',
+      routesVerified: ['/', '/candles/'],
+      absorptionLabPresets: {
+        listedPresetCount: absorptionLabPresetCount,
+        liveCausalWorkletChecks: absorptionPresetChecks,
+        allAbsorptionLabAudioOk,
+      },
+      absorptionCalibrationDesigner: {
+        rt60PlotVisible,
+        perLinePlotVisible,
+        stabilityCardVisible,
+        advancedModeSelectorVisible,
+        advancedTopologySelectorVisible,
+        calibrationNonMutatingUntilApply,
+        calibrationApplyBtnVisible,
+        workerCalibrationRendered: calibrationResultsText.length > 20,
+      },
+      historicalM23M31M32BrowserGateOk: ok && m31BrowserOk && m32BrowserOk,
+      screenshots: [
+        'reports/screenshots/m3-3-presets-lab.png',
+        'reports/screenshots/m3-3-absorption-tab.png',
+        'reports/screenshots/m3-3-calibration-results.png',
+      ],
+    };
+
     fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_1_browser_qualification.json'), JSON.stringify(m31BrowserReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_2_browser_qualification.json'), JSON.stringify(m32BrowserReport, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m32BrowserReport }, null, 2));
+    fs.writeFileSync(path.resolve(cwd, 'reports/m3_3_browser_qualification.json'), JSON.stringify(m33BrowserReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m33BrowserOk, m33BrowserReport }, null, 2));
 
-    if (!ok || !m31BrowserOk || !m32BrowserOk) {
-      console.error('M2.3 / M3.1 / M3.2 browser qualification FAILED.');
+    if (!ok || !m31BrowserOk || !m32BrowserOk || !m33BrowserOk) {
+      console.error('M2.3 / M3.1 / M3.2 / M3.3 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M2.3 + M3.1 + M3.2 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 + M3.1 + M3.2 + M3.3 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

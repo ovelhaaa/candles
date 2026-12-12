@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "regression_and_baselines",
+  "generatedAtIso": "2026-12-12T19:40:48.752Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "status": "PASS",
+  "priorPresetCounts": {
+    "classic": 9,
+    "diffusionLab": 7,
+    "stereoFdnLab": 7,
+    "totalPriorPresetsUntouched": 23
+  },
+  "m32StereoFdnDefaultsToLegacyScalarDamping": true,
+  "legacyGoldenBaseline": {
+    "ok": true,
+    "bitExactCount": 9,
+    "totalCount": 9
+  },
+  "causalFrozenBaseline": {
+    "ok": true,
+    "bitExactCount": 9,
+    "totalCount": 9
+  },
+  "totalHistoricalBaselinesBitExact": 18
+}

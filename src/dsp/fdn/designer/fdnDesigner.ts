@@ -17,7 +17,11 @@
  *   - Bounded cancellable parameter sweeps + Pareto front + JSON/CSV export
  */
 
-import { analyzeSchroederDecay } from '../../analysis/decay/schroeder';
+import {
+  analyzeMultichannelStereoDecay,
+  analyzeSchroederDecay,
+  DecayRegressionStatus,
+} from '../../analysis/decay/schroeder';
 import { classifyDspSystem } from '../../analysis/diagnostics/systemClassifier';
 import { compileVisualGraph, ResourcePlan } from '../../compiler';
 import { VisualEdgeLike, VisualNodeLike } from '../../contract/types';
@@ -59,6 +63,10 @@ import {
   SquareMatrixDiagnostics,
 } from '../matrix/types';
 import {
+  ABSORPTION_MODE_INDEX,
+  ABSORPTION_TOPOLOGY_INDEX,
+  AbsorptionModeName,
+  AbsorptionTopologyName,
   FDN_COUPLING_INDEX,
   FDN_SPARSE_MODE_INDEX,
   resolveStereoFdnLayout,
@@ -89,12 +97,21 @@ export interface FdnDesignerSpec {
   delayStrategy: DelayDistributionStrategy;
   minDelayMs: number;
   maxDelayMs: number;
+  sizeScale?: number;
   feedbackGain: number;
   damping: number;
   dryMix?: number;
   wetMix?: number;
   freeze?: boolean;
   seed: number;
+  /** M3.3 per-line internal loop absorption parameters */
+  absorptionMode?: AbsorptionModeName;
+  absorptionTopology?: AbsorptionTopologyName;
+  rt60Sec?: number;
+  hfDecayRatio?: number;
+  lfDecayRatio?: number;
+  lfCrossoverHz?: number;
+  hfCrossoverHz?: number;
   /** Optional custom delays in ms (overrides strategy if length === dimension) */
   customDelaysMs?: number[];
   /** Optional explicit matrices preserved verbatim (NEVER normalized silently) */
@@ -130,9 +147,19 @@ export interface FdnCandidateEvaluation extends ParetoCandidateMetrics {
     edtSec: number | null;
     r2T30: number | null;
     validT30: boolean;
+    /** Multichannel decay audit (M3.3.0-C): L, R, stereo energy-sum, Mid, Side */
+    t30LeftSec?: number | null;
+    t30RightSec?: number | null;
+    t30StereoEnergySec?: number | null;
+    t30MidSec?: number | null;
+    t30SideSec?: number | null;
+    statusStereoEnergy?: DecayRegressionStatus;
+    doubleSlopeRatio?: number | null;
   };
   mixing: GuardedMixingTimeResult | null;
+  mixingRight?: GuardedMixingTimeResult | null;
   coloration: ColorationMetrics | null;
+  colorationRight?: ColorationMetrics | null;
   energyFlowLines: StereoFdnLineTelemetry[];
   stereoFdnMemory: StereoFdnMemoryTelemetry | null;
   faultCount: number;
@@ -303,13 +330,25 @@ export function generateFdnCandidateVisualGraph(
     delayStrategy: { value: indexOrDefault(DIFFUSER_STRATEGY_INDEX, spec.delayStrategy as any, 2) },
     minDelayMs: { value: spec.minDelayMs },
     maxDelayMs: { value: spec.maxDelayMs },
+    sizeScale: { value: spec.sizeScale ?? 1.0 },
     feedbackGain: { value: spec.feedbackGain },
     damping: { value: spec.damping },
     dryMix: { value: spec.dryMix ?? 0 },
     wetMix: { value: spec.wetMix ?? 1 },
     freeze: { value: spec.freeze ? 1 : 0 },
     seed: { value: spec.seed },
+    absorptionMode: { value: indexOrDefault(ABSORPTION_MODE_INDEX, spec.absorptionMode, 0) },
+    absorptionTopology: { value: indexOrDefault(ABSORPTION_TOPOLOGY_INDEX, spec.absorptionTopology, 0) },
+    rt60Sec: { value: spec.rt60Sec ?? 2.0 },
+    hfDecayRatio: { value: spec.hfDecayRatio ?? 0.5 },
+    lfDecayRatio: { value: spec.lfDecayRatio ?? 1.0 },
+    lfCrossoverHz: { value: spec.lfCrossoverHz ?? 250 },
+    hfCrossoverHz: { value: spec.hfCrossoverHz ?? 3500 },
   };
+
+  if (spec.customDelaysMs && spec.customDelaysMs.length > 0) {
+    fdnParams.customDelaysMs = { value: [...spec.customDelaysMs] };
+  }
 
   if (spec.customMatrixA) {
     fdnParams.matrixA = {
@@ -449,12 +488,20 @@ export function evaluateFdnCandidate(
       delayStrategy: spec.delayStrategy,
       minDelayMs: spec.minDelayMs,
       maxDelayMs: spec.maxDelayMs,
+      sizeScale: spec.sizeScale,
       feedbackGain: spec.feedbackGain,
       damping: spec.damping,
       dryMix: spec.dryMix ?? 0,
       wetMix: spec.wetMix ?? 1,
       freeze: spec.freeze ? 1 : 0,
       seed: spec.seed,
+      absorptionMode: spec.absorptionMode,
+      absorptionTopology: spec.absorptionTopology,
+      rt60Sec: spec.rt60Sec,
+      hfDecayRatio: spec.hfDecayRatio,
+      lfDecayRatio: spec.lfDecayRatio,
+      lfCrossoverHz: spec.lfCrossoverHz,
+      hfCrossoverHz: spec.hfCrossoverHz,
       customDelaysMs: spec.customDelaysMs,
       matrixA: spec.customMatrixA ?? undefined,
       matrixB: spec.customMatrixB ?? undefined,
@@ -652,6 +699,7 @@ export function evaluateFdnCandidate(
 
   const stereoLab = analyzeTrueStereo2x2(ir2x2, {
     independentStereoCorrelation,
+    simultaneousCenter: { outL: centerOutL, outR: centerOutR },
   });
 
   if (stereoLab.frequency2x2.isGloballyRank1Collapsed) {
@@ -663,16 +711,23 @@ export function evaluateFdnCandidate(
     );
   }
 
-  // Peak & acoustic metrics on center-mono response L
+  // Peak & multichannel acoustic metrics on real simultaneous center-mono response (L, R, Energy-Sum, Mid, Side)
   let irPeak = 0;
   for (let i = 0; i < nLen; i++) {
     const a = Math.max(Math.abs(centerOutL[i]), Math.abs(centerOutR[i]));
     if (a > irPeak) irPeak = a;
   }
 
-  const decayRes = analyzeSchroederDecay(centerOutL, sampleRate);
-  const mixing = evaluateGuardedMixingTime(centerOutL, sampleRate);
-  const coloration = evaluateColorationMetrics(centerOutL, sampleRate, systemClass);
+  const mcDecay = analyzeMultichannelStereoDecay(centerOutL, centerOutR, sampleRate);
+  const decayRes = mcDecay.stereoEnergy;
+  const mixingL = evaluateGuardedMixingTime(centerOutL, sampleRate);
+  const mixingR = evaluateGuardedMixingTime(centerOutR, sampleRate);
+  const colorationL = evaluateColorationMetrics(centerOutL, sampleRate, systemClass);
+  const colorationR = evaluateColorationMetrics(centerOutR, sampleRate, systemClass);
+
+  // Never average across an invalid channel: report L if R invalid, R if L invalid, or conservative worse/mean only if both valid
+  const mixing = mixingL.mixingTimeMs !== null ? mixingL : mixingR;
+  const coloration = colorationL;
 
   const stereoDecorrelation =
     stereoLab.zeroLagCorrelationFull !== null
@@ -697,11 +752,23 @@ export function evaluateFdnCandidate(
     totalMemoryBytes: totalTypedArrayBytes,
     totalTypedArrayBytes,
     opsPerSample,
-    mixingTimeMs: mixing.mixingTimeMs,
-    earlyNed100ms: mixing.meanNed0to100ms,
-    meanLateNed: mixing.meanLateNed,
-    colorationPeriodicity: coloration.periodicityIndex,
-    crestFactorDb: coloration.crestFactorDb,
+    mixingTimeMs:
+      mixingL.mixingTimeMs !== null && mixingR.mixingTimeMs !== null
+        ? Number(((mixingL.mixingTimeMs + mixingR.mixingTimeMs) * 0.5).toFixed(2))
+        : mixing.mixingTimeMs,
+    earlyNed100ms:
+      mixingL.meanNed0to100ms !== null && mixingR.meanNed0to100ms !== null
+        ? Number(((mixingL.meanNed0to100ms + mixingR.meanNed0to100ms) * 0.5).toFixed(4))
+        : mixing.meanNed0to100ms,
+    meanLateNed:
+      mixingL.meanLateNed !== null && mixingR.meanLateNed !== null
+        ? Number(((mixingL.meanLateNed + mixingR.meanLateNed) * 0.5).toFixed(4))
+        : mixing.meanLateNed,
+    colorationPeriodicity:
+      colorationL.periodicityIndex !== null && colorationR.periodicityIndex !== null
+        ? Number(Math.max(colorationL.periodicityIndex, colorationR.periodicityIndex).toFixed(5))
+        : colorationL.periodicityIndex ?? colorationR.periodicityIndex,
+    crestFactorDb: colorationL.crestFactorDb,
     stereoDecorrelation,
     fastPath: stereoFdnMemory?.fastPath ?? 'dense',
     matrixADiagnostics,
@@ -714,9 +781,18 @@ export function evaluateFdnCandidate(
       edtSec: decayRes.edt.valid ? decayRes.edt.valueSec : null,
       r2T30: decayRes.t30.valid ? decayRes.t30.rSquared : null,
       validT30: decayRes.t30.valid,
+      t30LeftSec: mcDecay.left.t30.valid ? mcDecay.left.t30.valueSec : null,
+      t30RightSec: mcDecay.right.t30.valid ? mcDecay.right.t30.valueSec : null,
+      t30StereoEnergySec: mcDecay.stereoEnergy.t30.valid ? mcDecay.stereoEnergy.t30.valueSec : null,
+      t30MidSec: mcDecay.mid.t30.valid ? mcDecay.mid.t30.valueSec : null,
+      t30SideSec: mcDecay.side.t30.valid ? mcDecay.side.t30.valueSec : null,
+      statusStereoEnergy: mcDecay.statusStereoEnergy,
+      doubleSlopeRatio: mcDecay.doubleSlopeRatio,
     },
     mixing,
+    mixingRight: mixingR,
     coloration,
+    colorationRight: colorationR,
     energyFlowLines,
     stereoFdnMemory,
     faultCount: diag.faultCount,

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "calibration_benchmark",
+  "generatedAtIso": "2026-12-12T19:39:50.816Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "entries": [
+    {
+      "label": "Broadband N=4 (T60=2.0s)",
+      "mode": "broadband",
+      "status": "CALIBRATED",
+      "iterationCount": 0,
+      "elapsedMs": 760,
+      "beforeRmsLogError": 0.0009,
+      "afterRmsLogError": 0.0009,
+      "beforeMaxRelErrorPct": 0.18,
+      "afterMaxRelErrorPct": 0.18,
+      "beforeBroadbandRt60Sec": 2.0001,
+      "afterBroadbandRt60Sec": 2.0001
+    },
+    {
+      "label": "Dual-Band N=4 (T60=2.0s, HF=0.45)",
+      "mode": "dualBand",
+      "status": "CALIBRATED",
+      "iterationCount": 0,
+      "elapsedMs": 454.6,
+      "beforeRmsLogError": 0.03419,
+      "afterRmsLogError": 0.03419,
+      "beforeMaxRelErrorPct": 5.56,
+      "afterMaxRelErrorPct": 5.56,
+      "beforeBroadbandRt60Sec": 1.4582,
+      "afterBroadbandRt60Sec": 1.4582
+    },
+    {
+      "label": "Three-Band N=4 (T60=2.0s, LF=1.25, HF=0.45)",
+      "mode": "threeBand",
+      "status": "CALIBRATED",
+      "iterationCount": 0,
+      "elapsedMs": 529.8,
+      "beforeRmsLogError": 0.03461,
+      "afterRmsLogError": 0.03461,
+      "beforeMaxRelErrorPct": 5.51,
+      "afterMaxRelErrorPct": 5.51,
+      "beforeBroadbandRt60Sec": 1.5962,
+      "afterBroadbandRt60Sec": 1.5962
+    }
+  ]
+}

@@ -341,6 +341,9 @@ function getStateSpecForNode(nodeType: DspNodeType): {
 function summarizeParamValue(val: DspParameterValue): number | string {
   if (val.kind === 'scalar') return Number.isFinite(val.value) ? val.value : 0;
   if (val.kind === 'expression') return val.value;
+  if (val.kind === 'number_array') {
+    return val.value.length === 0 ? 'empty_array' : `array[${val.value.length}]`;
+  }
   if (typeof val.rows === 'number' && typeof val.cols === 'number') {
     return `${val.rows}x${val.cols}_matrix`;
   }
@@ -367,11 +370,70 @@ function buildTypedIRParameterValue(
     return { kind: 'scalar', value: val.value };
   }
 
+  if (val.kind === 'number_array') {
+    const arr = Array.isArray(val.value) ? val.value : [];
+    const values: number[] = [];
+    if (node.type === 'stereoFdn' && paramName === 'customDelaysMs' && arr.length > 0) {
+      const dimParam = node.parameters.dimension;
+      const rawDim = dimParam && dimParam.kind === 'scalar' && Number.isFinite(dimParam.value) ? Math.round(dimParam.value) : 4;
+      const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
+      if (arr.length !== expectedN) {
+        diagnostics.push(
+          createCompilerDiagnostic(
+            'INVALID_PARAMETER_VALUE',
+            `stereoFdn "${node.id}.customDelaysMs" length (${arr.length}) does not match dimension N=${expectedN}.`,
+            { nodeIds: [node.id] },
+          ),
+        );
+      }
+    }
+    for (let idx = 0; idx < arr.length; idx++) {
+      const v = arr[idx];
+      if (typeof v !== 'number' || !Number.isFinite(v) || (paramName === 'customDelaysMs' && (v < 0.2 || v > 2000))) {
+        diagnostics.push(
+          createCompilerDiagnostic(
+            'INVALID_PARAMETER_VALUE',
+            `Array parameter "${node.id}.${paramName}[${idx}]" has invalid value (${String(v)}).`,
+            { nodeIds: [node.id] },
+          ),
+        );
+        values.push(0);
+      } else {
+        values.push(v);
+      }
+    }
+    return { kind: 'number_array', values };
+  }
+
   if (val.kind === 'matrix') {
     if (node.type === 'stereoFdn') {
+      const dimParam = node.parameters.dimension;
+      const rawDim = dimParam && dimParam.kind === 'scalar' && Number.isFinite(dimParam.value) ? Math.round(dimParam.value) : 4;
+      const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
+      const matFam = node.parameters.matrixFamily?.kind === 'scalar' ? Math.round(node.parameters.matrixFamily.value) : 4;
+      const injFam = node.parameters.injectionFamily?.kind === 'scalar' ? Math.round(node.parameters.injectionFamily.value) : 0;
+      const extFam = node.parameters.extractionFamily?.kind === 'scalar' ? Math.round(node.parameters.extractionFamily.value) : 1;
+
+      const expectedDims: Record<string, [number, number, boolean]> = {
+        matrixA: [expectedN, expectedN, matFam === 9],
+        matrixB: [expectedN, 2, injFam === 5],
+        matrixC: [2, expectedN, extFam === 6],
+        matrixD: [2, 2, false],
+      };
+      const expected = expectedDims[paramName];
+
       const rows = val.value.length;
       const cols = rows > 0 && Array.isArray(val.value[0]) ? val.value[0].length : 0;
       if (rows === 0 && cols === 0) {
+        if (expected && expected[2]) {
+          diagnostics.push(
+            createCompilerDiagnostic(
+              'INVALID_PARAMETER_VALUE',
+              `stereoFdn "${node.id}.${paramName}" requires explicit ${expected[0]}x${expected[1]} matrix when custom family is selected.`,
+              { nodeIds: [node.id] },
+            ),
+          );
+        }
         return {
           kind: 'matrix',
           rows: 0,
@@ -380,8 +442,26 @@ function buildTypedIRParameterValue(
           matrixKind: 'generic',
         };
       }
+      if (expected && (rows !== expected[0] || cols !== expected[1])) {
+        diagnostics.push(
+          createCompilerDiagnostic(
+            'INVALID_PARAMETER_VALUE',
+            `stereoFdn "${node.id}.${paramName}" dimensions (${rows}x${cols}) do not match expected ${expected[0]}x${expected[1]} for N=${expectedN}.`,
+            { nodeIds: [node.id] },
+          ),
+        );
+      }
       const coefficients: number[] = [];
       for (let r = 0; r < rows; r++) {
+        if (!Array.isArray(val.value[r]) || val.value[r].length !== cols) {
+          diagnostics.push(
+            createCompilerDiagnostic(
+              'INVALID_PARAMETER_VALUE',
+              `Rectangular matrix "${node.id}.${paramName}" has inconsistent row length at row ${r}.`,
+              { nodeIds: [node.id] },
+            ),
+          );
+        }
         for (let c = 0; c < cols; c++) {
           const cell = val.value[r]?.[c];
           if (typeof cell !== 'number' || !Number.isFinite(cell)) {
@@ -738,7 +818,18 @@ export function lowerDspGraphToIR(
 
     // 4c. Circular buffer slot (reuses M1.2 bufferPolicy)
     let bufferSlot: BufferSlot | null = null;
-    const bufReq = computeNodeBufferRequirements(node, sampleRate, validEdges, memoryProfile);
+    let bufReq = null;
+    try {
+      bufReq = computeNodeBufferRequirements(node, sampleRate, validEdges, memoryProfile);
+    } catch (err) {
+      diagnostics.push(
+        createCompilerDiagnostic(
+          'INVALID_PARAMETER_VALUE',
+          err instanceof Error ? err.message : String(err),
+          { nodeIds: [node.id] },
+        ),
+      );
+    }
     if (bufReq) {
       bufferSlot = {
         id: `buf:${node.id}`,

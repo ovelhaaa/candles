@@ -1,0 +1,1083 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "equal_decay_experiments",
+  "generatedAtIso": "2026-12-12T19:27:24.709Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "targetRt60Sec": 2,
+  "budgetsKiB": [
+    16,
+    32,
+    64,
+    128,
+    256
+  ],
+  "totalExperiments": 20,
+  "entries": [
+    {
+      "budgetKiB": 16,
+      "budgetBytes": 16384,
+      "dimension": 4,
+      "absorptionMode": "LEGACY_SCALAR_DAMPING",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 12328,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 14070,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.8609510877031312,
+      "measuredEdtSec": 1.2618266164809517,
+      "rt60ErrorPct": -6.95,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.1217,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1185,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.1635,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2.024,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.7687,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.3148,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.8402,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 307.5,
+      "stereoLateIacc": 0.22764
+    },
+    {
+      "budgetKiB": 16,
+      "budgetBytes": 16384,
+      "dimension": 4,
+      "absorptionMode": "BROADBAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 12328,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 14070,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 2.000203953921533,
+      "measuredEdtSec": 1.9962898337409811,
+      "rt60ErrorPct": 0.01,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.0004,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9995,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9991,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.9998,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 2.0007,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 2,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 522.5,
+      "stereoLateIacc": 0.14932
+    },
+    {
+      "budgetKiB": 16,
+      "budgetBytes": 16384,
+      "dimension": 4,
+      "absorptionMode": "DUAL_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 12328,
+      "absorptionOverheadBytes": 160,
+      "totalTypedArrayBytes": 14070,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.4698416626313053,
+      "measuredEdtSec": 1.089731150188942,
+      "rt60ErrorPct": -26.51,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9953,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9817,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9315,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.794,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5108,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1733,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9771,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 365,
+      "stereoLateIacc": 0.16817
+    },
+    {
+      "budgetKiB": 16,
+      "budgetBytes": 16384,
+      "dimension": 4,
+      "absorptionMode": "THREE_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 12328,
+      "absorptionOverheadBytes": 288,
+      "totalTypedArrayBytes": 14070,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.577555420936767,
+      "measuredEdtSec": 1.1025534547912663,
+      "rt60ErrorPct": -21.12,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.2916,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1583,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0006,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8137,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5156,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1742,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9772,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 362.5,
+      "stereoLateIacc": 0.16848
+    },
+    {
+      "budgetKiB": 32,
+      "budgetBytes": 32768,
+      "dimension": 4,
+      "absorptionMode": "LEGACY_SCALAR_DAMPING",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 24680,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 26422,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.866488830246906,
+      "measuredEdtSec": 1.2991109499864788,
+      "rt60ErrorPct": -6.68,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.1271,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.205,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.1482,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2.0896,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.9303,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.596,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.1102,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.19792
+    },
+    {
+      "budgetKiB": 32,
+      "budgetBytes": 32768,
+      "dimension": 4,
+      "absorptionMode": "BROADBAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 24680,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 26422,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.9996374030239799,
+      "measuredEdtSec": 1.9897725923554652,
+      "rt60ErrorPct": -0.02,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.0028,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.0018,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0004,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 2.0019,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.9994,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.9996,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.14694
+    },
+    {
+      "budgetKiB": 32,
+      "budgetBytes": 32768,
+      "dimension": 4,
+      "absorptionMode": "DUAL_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 24680,
+      "absorptionOverheadBytes": 160,
+      "totalTypedArrayBytes": 26422,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.4498240139542595,
+      "measuredEdtSec": 1.0689515605737048,
+      "rt60ErrorPct": -27.51,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9982,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9815,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9336,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.7935,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5076,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1723,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9753,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 570,
+      "stereoLateIacc": 0.16445
+    },
+    {
+      "budgetKiB": 32,
+      "budgetBytes": 32768,
+      "dimension": 4,
+      "absorptionMode": "THREE_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 24680,
+      "absorptionOverheadBytes": 288,
+      "totalTypedArrayBytes": 26422,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.5548067079280754,
+      "measuredEdtSec": 1.0808998297066614,
+      "rt60ErrorPct": -22.26,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.2889,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1565,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0021,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8133,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5124,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1731,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9754,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 567.5,
+      "stereoLateIacc": 0.16439
+    },
+    {
+      "budgetKiB": 64,
+      "budgetBytes": 65536,
+      "dimension": 4,
+      "absorptionMode": "LEGACY_SCALAR_DAMPING",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 49120,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 50862,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.8685050914781096,
+      "measuredEdtSec": 1.391596564048624,
+      "rt60ErrorPct": -6.57,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.2074,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.175,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.1496,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2.1048,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 2.0429,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.8041,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.4056,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.25115
+    },
+    {
+      "budgetKiB": 64,
+      "budgetBytes": 65536,
+      "dimension": 4,
+      "absorptionMode": "BROADBAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 49120,
+      "absorptionOverheadBytes": 64,
+      "totalTypedArrayBytes": 50862,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.9986537739794754,
+      "measuredEdtSec": 1.9641270079959836,
+      "rt60ErrorPct": -0.07,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.004,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.0017,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9973,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9942,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 2.0028,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.9996,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.9972,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.18117
+    },
+    {
+      "budgetKiB": 64,
+      "budgetBytes": 65536,
+      "dimension": 4,
+      "absorptionMode": "DUAL_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 49120,
+      "absorptionOverheadBytes": 160,
+      "totalTypedArrayBytes": 50862,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.4233924673882503,
+      "measuredEdtSec": 1.0517975811176439,
+      "rt60ErrorPct": -28.83,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9994,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9824,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9293,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.786,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5099,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1706,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9725,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.21637
+    },
+    {
+      "budgetKiB": 64,
+      "budgetBytes": 65536,
+      "dimension": 4,
+      "absorptionMode": "THREE_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 49120,
+      "absorptionOverheadBytes": 288,
+      "totalTypedArrayBytes": 50862,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.5199594081501024,
+      "measuredEdtSec": 1.0612190710061384,
+      "rt60ErrorPct": -24,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.291,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1616,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9977,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8055,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5145,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1714,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9726,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.21588
+    },
+    {
+      "budgetKiB": 128,
+      "budgetBytes": 131072,
+      "dimension": 8,
+      "absorptionMode": "LEGACY_SCALAR_DAMPING",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 97040,
+      "absorptionOverheadBytes": 128,
+      "totalTypedArrayBytes": 99326,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.7359365283593924,
+      "measuredEdtSec": 1.3787316268878869,
+      "rt60ErrorPct": -13.2,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.0006,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.0042,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9954,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9588,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.8687,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.6681,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.2968,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 462.5,
+      "stereoLateIacc": 0.2283
+    },
+    {
+      "budgetKiB": 128,
+      "budgetBytes": 131072,
+      "dimension": 8,
+      "absorptionMode": "BROADBAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 97040,
+      "absorptionOverheadBytes": 128,
+      "totalTypedArrayBytes": 99326,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.9996850079643151,
+      "measuredEdtSec": 2.0153423092241596,
+      "rt60ErrorPct": -0.02,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.0019,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9998,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0144,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9901,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.9933,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.9989,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 2.0036,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 607.5,
+      "stereoLateIacc": 0.19288
+    },
+    {
+      "budgetKiB": 128,
+      "budgetBytes": 131072,
+      "dimension": 8,
+      "absorptionMode": "DUAL_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 97040,
+      "absorptionOverheadBytes": 320,
+      "totalTypedArrayBytes": 99326,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.4423910423469004,
+      "measuredEdtSec": 1.1092125175641698,
+      "rt60ErrorPct": -27.88,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9971,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9814,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9459,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.7848,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5069,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1729,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9758,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 455,
+      "stereoLateIacc": 0.21084
+    },
+    {
+      "budgetKiB": 128,
+      "budgetBytes": 131072,
+      "dimension": 8,
+      "absorptionMode": "THREE_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 97040,
+      "absorptionOverheadBytes": 576,
+      "totalTypedArrayBytes": 99326,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.544035746033414,
+      "measuredEdtSec": 1.1192237063782018,
+      "rt60ErrorPct": -22.8,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.2865,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.165,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0148,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8043,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5115,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1738,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9759,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 457.5,
+      "stereoLateIacc": 0.21061
+    },
+    {
+      "budgetKiB": 256,
+      "budgetBytes": 262144,
+      "dimension": 8,
+      "absorptionMode": "LEGACY_SCALAR_DAMPING",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 188256,
+      "absorptionOverheadBytes": 128,
+      "totalTypedArrayBytes": 190542,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.7058254702128104,
+      "measuredEdtSec": 1.543230578522508,
+      "rt60ErrorPct": -14.71,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9389,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9201,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9523,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9334,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.8831,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.7614,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.5042,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.06803
+    },
+    {
+      "budgetKiB": 256,
+      "budgetBytes": 262144,
+      "dimension": 8,
+      "absorptionMode": "BROADBAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 188256,
+      "absorptionOverheadBytes": 128,
+      "totalTypedArrayBytes": 190542,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.9956889968125155,
+      "measuredEdtSec": 2.0515205543744064,
+      "rt60ErrorPct": -0.22,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9477,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9788,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9923,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.9949,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.9919,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.9992,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.9965,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.09306
+    },
+    {
+      "budgetKiB": 256,
+      "budgetBytes": 262144,
+      "dimension": 8,
+      "absorptionMode": "DUAL_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 188256,
+      "absorptionOverheadBytes": 320,
+      "totalTypedArrayBytes": 190542,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.4001253512962972,
+      "measuredEdtSec": 1.2504959319765563,
+      "rt60ErrorPct": -29.99,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.9432,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.9599,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9201,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.7828,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.4887,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1708,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9816,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": null,
+      "stereoLateIacc": 0.033
+    },
+    {
+      "budgetKiB": 256,
+      "budgetBytes": 262144,
+      "dimension": 8,
+      "absorptionMode": "THREE_BAND_RT60",
+      "withinDelayBudget": true,
+      "delayBufferBytes": 188256,
+      "absorptionOverheadBytes": 576,
+      "totalTypedArrayBytes": 190542,
+      "targetRt60Sec": 2,
+      "measuredT30Sec": 1.5001622369728669,
+      "measuredEdtSec": 1.2601542812119066,
+      "rt60ErrorPct": -24.99,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.2192,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1269,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.9873,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8024,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.4933,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.1717,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.9817,
+          "valid": true
+        }
+      ],
+      "mixingTimeMs": 602.5,
+      "stereoLateIacc": 0.0335
+    }
+  ]
+}

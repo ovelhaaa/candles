@@ -84,10 +84,25 @@ jobs:
       - name: M3.2 Headless FDN Performance & Memory Benchmarks
         run: npm run benchmark:fdn
 
-      - name: Generate M2.3, M3.1 & M3.2 Headless Qualification Reports
-        run: npm run report:m2-3 && npm run report:m3-1 && npm run report:m3-2
+      - name: M3.3 Frequency-Dependent Absorption & RT60 Calibration Test Suite (6 sub-suites)
+        run: npm run test:absorption
 
-      - name: Upload M2.3, M3.1 & M3.2 Verification Reports Artifact
+      - name: M3.3 Broadband RT60 Calibration & Invariance Experiments
+        run: npm run experiment:rt60
+
+      - name: M3.3 Dual-Band, Three-Band, Filter Topology & Synthetic Octave Filterbank Experiments
+        run: npm run experiment:absorption
+
+      - name: M3.3 Controlled Equal-Decay, Equal-Memory & Compact Signature Candidate Experiments
+        run: npm run experiment:equal-decay
+
+      - name: M3.3 Absorption Runtime Benchmarks & Analytical MCU Resource Planning
+        run: npm run benchmark:absorption
+
+      - name: Generate M2.3, M3.1, M3.2 & M3.3 Headless Qualification Reports
+        run: npm run report:m2-3 && npm run report:m3-1 && npm run report:m3-2 && npm run report:m3-3
+
+      - name: Upload M2.3, M3.1, M3.2 & M3.3 Verification Reports Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -96,6 +111,7 @@ jobs:
             reports/m2_3_*.json
             reports/m3_1_*.json
             reports/m3_2_*.json
+            reports/m3_3_*.json
             reports/baselines/m2_3_causal/manifest.json
           if-no-files-found: ignore
 
@@ -121,7 +137,7 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Run Headless Chromium Dual-Engine & M3.2 FDN Production Qualification (/ and /candles/)
+      - name: Run Headless Chromium Dual-Engine & M3.3 Absorption Production Qualification (/ and /candles/)
         run: npm run test:browser:causal
 
       - name: Upload Browser Qualification Reports & Screenshots
@@ -135,6 +151,7 @@ jobs:
             reports/m2_3_browser_benchmarks.json
             reports/m3_1_browser_qualification.json
             reports/m3_2_browser_qualification.json
+            reports/m3_3_browser_qualification.json
             reports/screenshots/*.png
           if-no-files-found: ignore
 
@@ -165,7 +182,7 @@ jobs:
           path: reports-browser
         continue-on-error: true
 
-      - name: Consolidate Final Qualification Reports (M2.3, M3.1, M3.2 — Pure ESM)
+      - name: Consolidate Final Qualification Reports (M2.3, M3.1, M3.2, M3.3 — Pure ESM)
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
           BROWSER_RESULT: ${{ needs.browser-verify.result }}
@@ -182,4 +199,5 @@ jobs:
             reports-final/m2_3_validation_report.json
             reports-final/m3_1_validation_report.json
             reports-final/m3_2_validation_report.json
+            reports-final/m3_3_release_qualification_summary.json
           if-no-files-found: ignore

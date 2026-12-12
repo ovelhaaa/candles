@@ -1,12 +1,11 @@
 /**
- * Candles CI — Pure ESM Report Consolidation Script (M3.2.0-A)
+ * Candles CI — Pure ESM Report Consolidation & Provenance Gate Script (M3.2.0-A & M3.3.0-H)
  *
- * Fixes the CommonJS `require("node:fs")` failure inside `"type": "module"` projects
- * observed in CI job `consolidate-reports` (run 48654527990).
- *
- * Consolidates M2.3, M3.1, and M3.2 verification + real browser qualification artifacts
- * with strictly honest gating:
- *   - NEVER reuses stale browser artifacts if `browser-verify` failed, was skipped, or cancelled.
+ * Consolidates M2.3, M3.1, M3.2, and M3.3 verification + real browser qualification artifacts
+ * with strictly honest provenance & gating:
+ *   - NEVER reuses stale browser or checkout artifacts if `browser-verify` failed, was skipped,
+ *     cancelled, or has mismatched commitSha/runId provenance.
+ *   - Explicitly records `failedGates` and `notRunGates` arrays and recomputes `overallStatus`.
  *   - Exits non-zero if any active milestone consolidated status !== "PASS".
  */
 
@@ -28,21 +27,134 @@ function findArtifact(baseDir, filename) {
   );
 }
 
-function resolveBrowserGate(browserRes, artifact, passPredicate) {
-  if (browserRes === 'skipped') return 'NOT_RUN';
-  if (browserRes === 'cancelled') return 'BLOCKED';
-  if (browserRes !== 'success' || !artifact) return 'FAIL';
-  return passPredicate(artifact) ? 'PASS' : 'FAIL';
+function checkProvenance(artifact, expectedSha, expectedRunId) {
+  if (!artifact) return { ok: false, reason: 'ARTIFACT_MISSING' };
+  const artSha = artifact.commitSha || artifact.provenance?.commitSha || null;
+  const artRun = artifact.runId || artifact.provenance?.runId || null;
+  if (
+    expectedSha &&
+    artSha &&
+    artSha !== 'unavailable_no_git_dir' &&
+    artSha !== 'unavailable_no_git_in_sandbox' &&
+    artSha !== expectedSha
+  ) {
+    return { ok: false, reason: `STALE_COMMIT_SHA (expected ${expectedSha}, got ${artSha})` };
+  }
+  if (expectedRunId && artRun && String(artRun) !== String(expectedRunId)) {
+    return { ok: false, reason: `STALE_RUN_ID (expected ${expectedRunId}, got ${artRun})` };
+  }
+  return { ok: true, reason: null };
 }
 
-function computeOverall(gates) {
-  const vals = Object.values(gates);
-  if (vals.length === 0) return 'INDETERMINATE';
-  if (vals.includes('FAIL')) return 'FAIL';
-  if (vals.includes('BLOCKED')) return 'BLOCKED';
-  if (vals.includes('INDETERMINATE')) return 'INDETERMINATE';
-  if (vals.includes('NOT_RUN')) return 'NOT_RUN';
-  return 'PASS';
+function resolveBrowserGate(browserRes, artifact, passPredicate, expectedSha, expectedRunId) {
+  if (browserRes === 'skipped') return { status: 'NOT_RUN', reason: 'browser-verify job skipped' };
+  if (browserRes === 'cancelled') return { status: 'BLOCKED', reason: 'browser-verify job cancelled' };
+  if (browserRes !== 'success' || !artifact) {
+    return { status: 'FAIL', reason: !artifact ? 'browser artifact missing' : `browser-verify result=${browserRes}` };
+  }
+  const prov = checkProvenance(artifact, expectedSha, expectedRunId);
+  if (!prov.ok) {
+    return { status: 'FAIL', reason: `provenance mismatch: ${prov.reason}` };
+  }
+  return passPredicate(artifact)
+    ? { status: 'PASS', reason: null }
+    : { status: 'FAIL', reason: 'browser artifact reported non-PASS status' };
+}
+
+function summarizeGates(gates) {
+  const entries = Object.entries(gates);
+  const failedGates = [];
+  const notRunGates = [];
+  for (const [k, v] of entries) {
+    if (v === 'FAIL' || v === 'BLOCKED') failedGates.push(k);
+    else if (v === 'NOT_RUN' || v === 'INDETERMINATE') notRunGates.push(k);
+  }
+  let overallStatus = 'PASS';
+  if (entries.length === 0) overallStatus = 'INDETERMINATE';
+  else if (entries.some(([, v]) => v === 'FAIL')) overallStatus = 'FAIL';
+  else if (entries.some(([, v]) => v === 'BLOCKED')) overallStatus = 'BLOCKED';
+  else if (entries.some(([, v]) => v === 'INDETERMINATE')) overallStatus = 'INDETERMINATE';
+  else if (entries.some(([, v]) => v === 'NOT_RUN')) overallStatus = 'NOT_RUN';
+
+  return { overallStatus, failedGates, notRunGates };
+}
+
+function consolidateMilestone({
+  milestone,
+  schemaVersion,
+  mergedDir,
+  browserDir,
+  baseFile,
+  browserFile,
+  extraBrowserFile,
+  verifyGate,
+  verifyRes,
+  browserRes,
+  commitSha,
+  runId,
+}) {
+  const base = findArtifact(mergedDir, baseFile) || {
+    schemaVersion,
+    milestone,
+    reportType: 'consolidated_validation',
+    gates: {},
+  };
+  const baseProv = checkProvenance(base, commitSha, runId);
+  const browserArt = findArtifact(browserDir, browserFile);
+  const extraArt = extraBrowserFile ? findArtifact(browserDir, extraBrowserFile) : null;
+
+  const browserCheck = resolveBrowserGate(
+    browserRes,
+    browserArt,
+    (a) => a.ok === true || a.overallStatus === 'PASS',
+    commitSha,
+    runId,
+  );
+
+  const gates = {
+    ...(base.gates || {}),
+    verifyJob: baseProv.ok ? verifyGate : 'FAIL',
+    realBrowserQualification: browserCheck.status,
+  };
+
+  let extraCheck = null;
+  if (extraBrowserFile) {
+    extraCheck = resolveBrowserGate(
+      browserRes,
+      extraArt,
+      (a) => a.status === 'PASS' || a.overallStatus === 'PASS',
+      commitSha,
+      runId,
+    );
+    gates.realBrowserBenchmarks = extraCheck.status;
+  }
+
+  const { overallStatus, failedGates, notRunGates } = summarizeGates(gates);
+
+  return {
+    ...base,
+    overallStatus,
+    gates,
+    failedGates,
+    notRunGates,
+    ciConsolidation: {
+      consolidatedAt: new Date().toISOString(),
+      commitSha,
+      runId,
+      verifyJobResult: verifyRes,
+      browserVerifyJobResult: browserRes,
+      baseProvenanceOk: baseProv.ok,
+      baseProvenanceIssue: baseProv.reason,
+      browserQualificationAttached: Boolean(browserArt),
+      browserGateReason: browserCheck.reason,
+      ...(extraBrowserFile
+        ? {
+            browserBenchmarksAttached: Boolean(extraArt),
+            browserBenchmarksReason: extraCheck?.reason ?? null,
+          }
+        : {}),
+    },
+  };
 }
 
 function main() {
@@ -64,106 +176,62 @@ function main() {
           ? 'BLOCKED'
           : 'FAIL';
 
-  // --- M2.3 Consolidation ---
-  const m23Base = findArtifact(mergedDir, 'm2_3_validation_report.json') || {
-    schemaVersion: 1,
+  const m23Consolidated = consolidateMilestone({
     milestone: 'M2.3',
-    reportType: 'consolidated_validation',
-    gates: {},
-  };
-  const m23Parity = findArtifact(browserDir, 'm2_3_browser_parity.json');
-  const m23Bench = findArtifact(browserDir, 'm2_3_browser_benchmarks.json');
-
-  const m23Gates = {
-    ...(m23Base.gates || {}),
-    verifyJob: verifyGate,
-    realBrowserQualification: resolveBrowserGate(
-      browserRes,
-      m23Parity,
-      (a) => a.ok === true || a.overallStatus === 'PASS',
-    ),
-    realBrowserBenchmarks: resolveBrowserGate(
-      browserRes,
-      m23Bench,
-      (a) => a.status === 'PASS',
-    ),
-  };
-  const m23Consolidated = {
-    ...m23Base,
-    overallStatus: computeOverall(m23Gates),
-    gates: m23Gates,
-    ciConsolidation: {
-      consolidatedAt: new Date().toISOString(),
-      commitSha,
-      runId,
-      verifyJobResult: verifyRes,
-      browserVerifyJobResult: browserRes,
-      browserParityAttached: Boolean(m23Parity),
-      browserBenchmarksAttached: Boolean(m23Bench),
-    },
-  };
-
-  // --- M3.1 Consolidation ---
-  const m31Base = findArtifact(mergedDir, 'm3_1_validation_report.json') || {
-    schemaVersion: 2,
-    milestone: 'M3.1',
-    reportType: 'consolidated_validation',
-    gates: {},
-  };
-  const m31Browser = findArtifact(browserDir, 'm3_1_browser_qualification.json');
-  const m31Gates = {
-    ...(m31Base.gates || {}),
-    verifyJob: verifyGate,
-    realBrowserQualification: resolveBrowserGate(
-      browserRes,
-      m31Browser,
-      (a) => a.ok === true || a.overallStatus === 'PASS',
-    ),
-  };
-  const m31Consolidated = {
-    ...m31Base,
-    overallStatus: computeOverall(m31Gates),
-    gates: m31Gates,
-    ciConsolidation: {
-      consolidatedAt: new Date().toISOString(),
-      commitSha,
-      runId,
-      verifyJobResult: verifyRes,
-      browserVerifyJobResult: browserRes,
-      browserQualificationAttached: Boolean(m31Browser),
-    },
-  };
-
-  // --- M3.2 Consolidation ---
-  const m32Base = findArtifact(mergedDir, 'm3_2_validation_report.json') || {
     schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm2_3_validation_report.json',
+    browserFile: 'm2_3_browser_parity.json',
+    extraBrowserFile: 'm2_3_browser_benchmarks.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
+  const m31Consolidated = consolidateMilestone({
+    milestone: 'M3.1',
+    schemaVersion: 2,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_1_validation_report.json',
+    browserFile: 'm3_1_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
+  const m32Consolidated = consolidateMilestone({
     milestone: 'M3.2',
-    reportType: 'consolidated_validation',
-    gates: {},
-  };
-  const m32Browser = findArtifact(browserDir, 'm3_2_browser_qualification.json');
-  const m32Gates = {
-    ...(m32Base.gates || {}),
-    verifyJob: verifyGate,
-    realBrowserQualification: resolveBrowserGate(
-      browserRes,
-      m32Browser,
-      (a) => a.ok === true || a.overallStatus === 'PASS',
-    ),
-  };
-  const m32Consolidated = {
-    ...m32Base,
-    overallStatus: computeOverall(m32Gates),
-    gates: m32Gates,
-    ciConsolidation: {
-      consolidatedAt: new Date().toISOString(),
-      commitSha,
-      runId,
-      verifyJobResult: verifyRes,
-      browserVerifyJobResult: browserRes,
-      browserQualificationAttached: Boolean(m32Browser),
-    },
-  };
+    schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_2_validation_report.json',
+    browserFile: 'm3_2_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
+  const m33Consolidated = consolidateMilestone({
+    milestone: 'M3.3',
+    schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_3_release_qualification_summary.json',
+    browserFile: 'm3_3_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(
@@ -181,6 +249,11 @@ function main() {
     JSON.stringify(m32Consolidated, null, 2) + '\n',
     'utf8',
   );
+  fs.writeFileSync(
+    path.resolve(outDir, 'm3_3_release_qualification_summary.json'),
+    JSON.stringify(m33Consolidated, null, 2) + '\n',
+    'utf8',
+  );
 
   const summary = {
     consolidatedAt: new Date().toISOString(),
@@ -189,9 +262,10 @@ function main() {
     verifyJobResult: verifyRes,
     browserVerifyJobResult: browserRes,
     milestones: {
-      M2_3: m23Consolidated.overallStatus,
-      M3_1: m31Consolidated.overallStatus,
-      M3_2: m32Consolidated.overallStatus,
+      M2_3: { status: m23Consolidated.overallStatus, failedGates: m23Consolidated.failedGates, notRunGates: m23Consolidated.notRunGates },
+      M3_1: { status: m31Consolidated.overallStatus, failedGates: m31Consolidated.failedGates, notRunGates: m31Consolidated.notRunGates },
+      M3_2: { status: m32Consolidated.overallStatus, failedGates: m32Consolidated.failedGates, notRunGates: m32Consolidated.notRunGates },
+      M3_3: { status: m33Consolidated.overallStatus, failedGates: m33Consolidated.failedGates, notRunGates: m33Consolidated.notRunGates },
     },
   };
   console.log(JSON.stringify(summary, null, 2));
@@ -199,7 +273,8 @@ function main() {
   if (
     m23Consolidated.overallStatus !== 'PASS' ||
     m31Consolidated.overallStatus !== 'PASS' ||
-    m32Consolidated.overallStatus !== 'PASS'
+    m32Consolidated.overallStatus !== 'PASS' ||
+    m33Consolidated.overallStatus !== 'PASS'
   ) {
     process.exitCode = 1;
   }

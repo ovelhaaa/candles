@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "compact_signature_candidates",
+  "generatedAtIso": "2026-12-12T19:27:30.698Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "signatureCandidateSummary": {
+    "presetId": "m33-compact-signature-candidate",
+    "presetName": "Compact Signature Candidate",
+    "dimension": 4,
+    "matrixFamily": "hadamard",
+    "absorptionMode": "THREE_BAND_RT60",
+    "absorptionTopology": "firstOrderShelf",
+    "targetRt60Sec": 2.8,
+    "targetHfRatio": 0.48,
+    "targetLfRatio": 1.05,
+    "memoryTier": "UNDER_32_KIB",
+    "delayBufferBytes": 21728,
+    "delayBufferKiB": 21.22,
+    "fdnMonoDelayBytes": 13736,
+    "totalTypedArrayBytes": 24398,
+    "measuredT30Sec": 2.0299188463076376,
+    "measuredEdtSec": 1.6050441157171174,
+    "mixingTimeMs": 27.5,
+    "stereoLateIacc": 0.05045,
+    "stereoSingularRatio": 0.28321,
+    "stereoIsRank1Collapsed": false,
+    "octaveBands": [
+      {
+        "hz": 125,
+        "rt60Sec": 2.8991,
+        "valid": true
+      },
+      {
+        "hz": 250,
+        "rt60Sec": 2.8342,
+        "valid": true
+      },
+      {
+        "hz": 500,
+        "rt60Sec": 2.7258,
+        "valid": true
+      },
+      {
+        "hz": 1000,
+        "rt60Sec": 2.5103,
+        "valid": true
+      },
+      {
+        "hz": 2000,
+        "rt60Sec": 2.1311,
+        "valid": true
+      },
+      {
+        "hz": 4000,
+        "rt60Sec": 1.6866,
+        "valid": true
+      },
+      {
+        "hz": 8000,
+        "rt60Sec": 1.4391,
+        "valid": true
+      }
+    ],
+    "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+  },
+  "candidates": [
+    {
+      "presetId": "m33-neutral-chamber",
+      "presetName": "Neutral Chamber",
+      "dimension": 4,
+      "matrixFamily": "hadamard",
+      "absorptionMode": "BROADBAND_RT60",
+      "absorptionTopology": "firstOrderShelf",
+      "targetRt60Sec": 1.8,
+      "targetHfRatio": 1,
+      "targetLfRatio": 1,
+      "memoryTier": "UNDER_32_KIB",
+      "delayBufferBytes": 22312,
+      "delayBufferKiB": 21.79,
+      "fdnMonoDelayBytes": 16408,
+      "totalTypedArrayBytes": 24518,
+      "measuredT30Sec": 1.8003035706311583,
+      "measuredEdtSec": 1.8152157290590236,
+      "mixingTimeMs": 125,
+      "stereoLateIacc": 0.14934,
+      "stereoSingularRatio": 0.28325,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 1.7994,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 1.7996,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 1.8009,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.7998,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.7987,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.7999,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.8003,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    {
+      "presetId": "m33-warm-chamber",
+      "presetName": "Warm Chamber",
+      "dimension": 4,
+      "matrixFamily": "householder",
+      "absorptionMode": "DUAL_BAND_RT60",
+      "absorptionTopology": "firstOrderShelf",
+      "targetRt60Sec": 2.2,
+      "targetHfRatio": 0.45,
+      "targetLfRatio": 1,
+      "memoryTier": "UNDER_32_KIB",
+      "delayBufferBytes": 22832,
+      "delayBufferKiB": 22.3,
+      "fdnMonoDelayBytes": 16944,
+      "totalTypedArrayBytes": 25038,
+      "measuredT30Sec": 1.5675659359039182,
+      "measuredEdtSec": 1.1961997807688733,
+      "mixingTimeMs": 122.5,
+      "stereoLateIacc": 0.05263,
+      "stereoSingularRatio": 0.28805,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.1947,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.1692,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.0899,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 1.8926,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 1.5435,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.2022,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.0453,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    {
+      "presetId": "m33-tight-studio",
+      "presetName": "Tight Studio",
+      "dimension": 4,
+      "matrixFamily": "hadamard",
+      "absorptionMode": "DUAL_BAND_RT60",
+      "absorptionTopology": "firstOrderShelf",
+      "targetRt60Sec": 0.65,
+      "targetHfRatio": 0.55,
+      "targetLfRatio": 1,
+      "memoryTier": "UNDER_32_KIB",
+      "delayBufferBytes": 14808,
+      "delayBufferKiB": 14.46,
+      "fdnMonoDelayBytes": 10424,
+      "totalTypedArrayBytes": 17014,
+      "measuredT30Sec": 0.47130766951011327,
+      "measuredEdtSec": 0.4362893960381094,
+      "mixingTimeMs": 65,
+      "stereoLateIacc": 0.08515,
+      "stereoSingularRatio": 0.30764,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 0.6482,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 0.6465,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 0.634,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 0.6023,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 0.5297,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 0.4369,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 0.3813,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    {
+      "presetId": "m33-compact-signature-candidate",
+      "presetName": "Compact Signature Candidate",
+      "dimension": 4,
+      "matrixFamily": "hadamard",
+      "absorptionMode": "THREE_BAND_RT60",
+      "absorptionTopology": "firstOrderShelf",
+      "targetRt60Sec": 2.8,
+      "targetHfRatio": 0.48,
+      "targetLfRatio": 1.05,
+      "memoryTier": "UNDER_32_KIB",
+      "delayBufferBytes": 21728,
+      "delayBufferKiB": 21.22,
+      "fdnMonoDelayBytes": 13736,
+      "totalTypedArrayBytes": 24398,
+      "measuredT30Sec": 2.0299188463076376,
+      "measuredEdtSec": 1.6050441157171174,
+      "mixingTimeMs": 27.5,
+      "stereoLateIacc": 0.05045,
+      "stereoSingularRatio": 0.28321,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.8991,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.8342,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.7258,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2.5103,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 2.1311,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.6866,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.4391,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    {
+      "presetId": "m33-velvet-plate-study",
+      "presetName": "Velvet Plate Study",
+      "dimension": 8,
+      "matrixFamily": "hadamard",
+      "absorptionMode": "DUAL_BAND_RT60",
+      "absorptionTopology": "firstOrderShelf",
+      "targetRt60Sec": 2.5,
+      "targetHfRatio": 0.72,
+      "targetLfRatio": 1,
+      "memoryTier": "UNDER_64_KIB",
+      "delayBufferBytes": 44856,
+      "delayBufferKiB": 43.8,
+      "fdnMonoDelayBytes": 32768,
+      "totalTypedArrayBytes": 48070,
+      "measuredT30Sec": 2.0649194978790852,
+      "measuredEdtSec": 2.027008202251039,
+      "mixingTimeMs": 15,
+      "stereoLateIacc": 0.04002,
+      "stereoSingularRatio": 0.27783,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 2.5018,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 2.4991,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 2.4902,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 2.3978,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 2.3474,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 2.1359,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.9266,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    {
+      "presetId": "m33-dark-ambient",
+      "presetName": "Dark Ambient",
+      "dimension": 8,
+      "matrixFamily": "householder",
+      "absorptionMode": "THREE_BAND_RT60",
+      "absorptionTopology": "biquadShelf",
+      "targetRt60Sec": 6.5,
+      "targetHfRatio": 0.28,
+      "targetLfRatio": 1.25,
+      "memoryTier": "UNDER_64_KIB",
+      "delayBufferBytes": 60616,
+      "delayBufferKiB": 59.2,
+      "fdnMonoDelayBytes": 48384,
+      "totalTypedArrayBytes": 63366,
+      "measuredT30Sec": 6.0570715955084475,
+      "measuredEdtSec": 2.5229557456250817,
+      "mixingTimeMs": 55,
+      "stereoLateIacc": 0.02162,
+      "stereoSingularRatio": 0.24735,
+      "stereoIsRank1Collapsed": false,
+      "octaveBands": [
+        {
+          "hz": 125,
+          "rt60Sec": 7.8453,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "rt60Sec": 7.1054,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "rt60Sec": 6.4114,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "rt60Sec": 5.5034,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "rt60Sec": 3.5069,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "rt60Sec": 1.9725,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "rt60Sec": 1.8293,
+          "valid": true
+        }
+      ],
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    }
+  ]
+}

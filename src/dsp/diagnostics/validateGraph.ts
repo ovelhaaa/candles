@@ -303,6 +303,60 @@ export function validateDspGraph(graph: DspGraph): {
             }
           }
         }
+      } else if (paramSpec.kind === 'number_array') {
+        if (paramVal.kind !== 'number_array' || !Array.isArray(paramVal.value)) {
+          diagnostics.push({
+            code: 'INVALID_PARAMETER_VALUE',
+            severity: 'ERROR',
+            nodeId: node.id,
+            paramName,
+            message: `Array parameter '${paramName}' on '${node.id}' must be a numeric array.`,
+          });
+        } else if (paramVal.value.length === 0) {
+          if (!paramSpec.allowEmpty) {
+            diagnostics.push({
+              code: 'INVALID_PARAMETER_VALUE',
+              severity: 'ERROR',
+              nodeId: node.id,
+              paramName,
+              message: `Array parameter '${paramName}' on '${node.id}' cannot be empty.`,
+            });
+          }
+        } else {
+          for (let idx = 0; idx < paramVal.value.length; idx++) {
+            const v = paramVal.value[idx];
+            if (typeof v !== 'number' || !Number.isFinite(v)) {
+              diagnostics.push({
+                code: 'INVALID_PARAMETER_VALUE',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Array parameter '${paramName}' on '${node.id}' contains non-finite value at index ${idx}.`,
+              });
+              break;
+            }
+            if (paramSpec.min !== undefined && v < paramSpec.min) {
+              diagnostics.push({
+                code: 'INVALID_PARAMETER_VALUE',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Array parameter '${paramName}[${idx}]' (${v}) on '${node.id}' is below minimum ${paramSpec.min}.`,
+              });
+              break;
+            }
+            if (paramSpec.max !== undefined && v > paramSpec.max) {
+              diagnostics.push({
+                code: 'INVALID_PARAMETER_VALUE',
+                severity: 'ERROR',
+                nodeId: node.id,
+                paramName,
+                message: `Array parameter '${paramName}[${idx}]' (${v}) on '${node.id}' exceeds maximum ${paramSpec.max}.`,
+              });
+              break;
+            }
+          }
+        }
       } else if (paramSpec.kind === 'expression') {
         if (paramVal.kind !== 'expression' || typeof paramVal.value !== 'string') {
           diagnostics.push({
@@ -325,6 +379,78 @@ export function validateDspGraph(graph: DspGraph): {
           }
         }
       }
+    }
+
+    // M3.3.0-A & M3.3.0-B: Strict dimension & custom-payload verification for stereoFdn (zero silent fallback)
+    if (node.type === 'stereoFdn') {
+      const dimParam = node.parameters.dimension;
+      const rawDim = dimParam && dimParam.kind === 'scalar' && Number.isFinite(dimParam.value) ? Math.round(dimParam.value) : 4;
+      const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
+      const matFam = node.parameters.matrixFamily?.kind === 'scalar' ? Math.round(node.parameters.matrixFamily.value) : 4;
+      const injFam = node.parameters.injectionFamily?.kind === 'scalar' ? Math.round(node.parameters.injectionFamily.value) : 0;
+      const extFam = node.parameters.extractionFamily?.kind === 'scalar' ? Math.round(node.parameters.extractionFamily.value) : 1;
+
+      const customDelays = node.parameters.customDelaysMs;
+      if (customDelays && customDelays.kind === 'number_array' && customDelays.value.length > 0) {
+        if (customDelays.value.length !== expectedN) {
+          diagnostics.push({
+            code: 'INVALID_PARAMETER_VALUE',
+            severity: 'ERROR',
+            nodeId: node.id,
+            paramName: 'customDelaysMs',
+            message: `stereoFdn '${node.id}' customDelaysMs length (${customDelays.value.length}) must match dimension N=${expectedN}.`,
+          });
+        }
+      }
+
+      const checkStereoFdnMat = (
+        key: 'matrixA' | 'matrixB' | 'matrixC' | 'matrixD',
+        expRows: number,
+        expCols: number,
+        requiredWhenCustom: boolean,
+      ) => {
+        const p = node.parameters[key];
+        if (!p || p.kind !== 'matrix') {
+          if (requiredWhenCustom) {
+            diagnostics.push({
+              code: 'INVALID_MATRIX_DIMENSIONS',
+              severity: 'ERROR',
+              nodeId: node.id,
+              paramName: key,
+              message: `stereoFdn '${node.id}' requires explicit ${expRows}x${expCols} ${key} when custom family is selected.`,
+            });
+          }
+          return;
+        }
+        const m = p.value;
+        if (m.length === 0) {
+          if (requiredWhenCustom) {
+            diagnostics.push({
+              code: 'INVALID_MATRIX_DIMENSIONS',
+              severity: 'ERROR',
+              nodeId: node.id,
+              paramName: key,
+              message: `stereoFdn '${node.id}' requires non-empty ${expRows}x${expCols} ${key} when custom family is selected.`,
+            });
+          }
+          return;
+        }
+        const cols = Array.isArray(m[0]) ? m[0].length : 0;
+        if (m.length !== expRows || cols !== expCols) {
+          diagnostics.push({
+            code: 'INVALID_MATRIX_DIMENSIONS',
+            severity: 'ERROR',
+            nodeId: node.id,
+            paramName: key,
+            message: `stereoFdn '${node.id}' ${key} dimensions (${m.length}x${cols}) do not match required ${expRows}x${expCols} for N=${expectedN}.`,
+          });
+        }
+      };
+
+      checkStereoFdnMat('matrixA', expectedN, expectedN, matFam === 9);
+      checkStereoFdnMat('matrixB', expectedN, 2, injFam === 5);
+      checkStereoFdnMat('matrixC', 2, expectedN, extFam === 6);
+      checkStereoFdnMat('matrixD', 2, 2, false);
     }
   }
 

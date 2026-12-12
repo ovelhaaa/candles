@@ -30,6 +30,8 @@ import { buildFeedbackMatrix, createFeedbackMatrixApplicator } from '../matrix/f
 import { buildInjectionMatrix } from '../injection/injectionMatrix';
 import { buildExtractionMatrix } from '../extraction/extractionMatrix';
 import { MonoDelayLine, MonoDelayInterpolation } from '../monoDelayLine';
+import type { FdnAbsorptionDesign } from '../../absorption/types';
+import { evaluatePerLineAbsorptionComplex } from '../../absorption/response';
 
 export interface ReferenceFdnConfig {
   dimension: FdnDimension;
@@ -46,6 +48,10 @@ export interface ReferenceFdnConfig {
   freeze?: boolean;
   /** Optional feedback spec for fast-path testing */
   feedbackSpec?: FeedbackMatrixSpec;
+  /** Optional M3.3 per-line absorption design H_i(z) applied on feedback path after C extraction */
+  perLineAbsorption?: FdnAbsorptionDesign;
+  /** Optional wet mix scalar (default 1.0) */
+  wetMix?: number;
 }
 
 export interface ComplexNumber {
@@ -208,6 +214,8 @@ export function evaluateLtiTransferMatrix(
   const C = config.matrixC.values;
   const D = config.matrixD?.values ?? [0, 0, 0, 0];
 
+  const wetMix = config.wetMix ?? 1.0;
+  const perLineAbs = config.perLineAbsorption;
   const results: TransferMatrixAtFreq[] = [];
 
   for (const freqHz of frequenciesHz) {
@@ -215,17 +223,29 @@ export function evaluateLtiTransferMatrix(
     const zInv: ComplexNumber = { re: Math.cos(-omega), im: Math.sin(-omega) };
 
     // Compute diagonal Q_i(e^{jω}) = H_i(e^{jω}) * e^{-j * ω * m_i}
+    // and extraction multiplier E_i(e^{jω}):
+    //   - M3.2 legacy: C extracts AFTER H_i(z), so E_i = Q_i
+    //   - M3.3 perLineAbsorption: C extracts BEFORE H_i(z), so E_i = e^{-j * ω * m_i}
     const Q: ComplexNumber[] = new Array(n);
+    const E: ComplexNumber[] = new Array(n);
     for (let i = 0; i < n; i++) {
       const m = config.delaysSamples[i];
-      const g = config.gains[i];
-      const d = Math.max(0, Math.min(0.999, config.damping[i] ?? 0));
       const delayPhase: ComplexNumber = { re: Math.cos(-omega * m), im: Math.sin(-omega * m) };
-      // H_i(z) = g * (1 - d) / (1 - d * z^-1)
-      const num: ComplexNumber = { re: g * (1 - d), im: 0 };
-      const den: ComplexNumber = { re: 1 - d * zInv.re, im: -d * zInv.im };
-      const H = cDiv(num, den);
-      Q[i] = cMul(H, delayPhase);
+      if (perLineAbs && perLineAbs.lines[i]) {
+        const resp = evaluatePerLineAbsorptionComplex(perLineAbs.lines[i], freqHz, sr);
+        const H: ComplexNumber = { re: resp.re, im: resp.im };
+        Q[i] = cMul(H, delayPhase);
+        E[i] = delayPhase;
+      } else {
+        const g = config.gains[i];
+        const d = Math.max(0, Math.min(0.999, config.damping[i] ?? 0));
+        // H_i(z) = g * (1 - d) / (1 - d * z^-1)
+        const num: ComplexNumber = { re: g * (1 - d), im: 0 };
+        const den: ComplexNumber = { re: 1 - d * zInv.re, im: -d * zInv.im };
+        const H = cDiv(num, den);
+        Q[i] = cMul(H, delayPhase);
+        E[i] = Q[i];
+      }
     }
 
     // Build M = I - A * Q(z) and RHS = B
@@ -260,10 +280,10 @@ export function evaluateLtiTransferMatrix(
       continue;
     }
 
-    // R = Q * S, T = D + C * R
+    // R = E * S, T = D + wetMix * C * R
     const R: ComplexNumber[][] = Array.from({ length: n }, (_, i) => [
-      cMul(Q[i], S[i][0]),
-      cMul(Q[i], S[i][1]),
+      cMul(E[i], S[i][0]),
+      cMul(E[i], S[i][1]),
     ]);
 
     let tLL: ComplexNumber = { re: D[0], im: 0 };
@@ -272,8 +292,8 @@ export function evaluateLtiTransferMatrix(
     let tRR: ComplexNumber = { re: D[3], im: 0 };
 
     for (let i = 0; i < n; i++) {
-      const cL = C[i];
-      const cR = C[n + i];
+      const cL = wetMix * C[i];
+      const cR = wetMix * C[n + i];
       tLL = cAdd(tLL, { re: cL * R[i][0].re, im: cL * R[i][0].im });
       tLR = cAdd(tLR, { re: cL * R[i][1].re, im: cL * R[i][1].im });
       tRL = cAdd(tRL, { re: cR * R[i][0].re, im: cR * R[i][0].im });

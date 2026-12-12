@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.2",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-11T20:15:49.495Z",
-  "elapsedMs": 67387,
+  "generatedAtIso": "2026-12-12T19:38:13.005Z",
+  "elapsedMs": 78903,
   "ok": true,
   "overallStatus": "PASS",
   "routesVerified": [
@@ -30,17 +30,17 @@
         "presetName": "Compact Stereo Tank",
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
-        "observedPeak": 0.764054,
+        "observedPeak": 0.769426,
         "faultCount": 0,
-        "memoryBytes": 24265
+        "memoryBytes": 25034
       },
       "m32-dense-eight": {
         "presetName": "Dense Eight",
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
-        "observedPeak": 0.511142,
+        "observedPeak": 0.536834,
         "faultCount": 0,
-        "memoryBytes": 48273
+        "memoryBytes": 49586
       }
     },
     "allStereoFdnAudioOk": true

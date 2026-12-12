@@ -602,6 +602,46 @@ export const PARAMETER_POLICIES: Record<string, Record<string, ParameterPolicyRu
       safeMin: 0, safeMax: 1, uiSmoothing: 'none', smoothingMs: 0,
       outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
     },
+    absorptionMode: {
+      paramName: 'absorptionMode', unit: 'enum', defaultValue: 0, nominalMin: 0, nominalMax: 3,
+      safeMin: 0, safeMax: 3, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    absorptionTopology: {
+      paramName: 'absorptionTopology', unit: 'enum', defaultValue: 0, nominalMin: 0, nominalMax: 2,
+      safeMin: 0, safeMax: 2, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    rt60Sec: {
+      paramName: 'rt60Sec', unit: 's', defaultValue: 2.0, nominalMin: 0.05, nominalMax: 60.0,
+      safeMin: 0.05, safeMax: 60.0, uiSmoothing: 'exponential', smoothingMs: 12,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    hfDecayRatio: {
+      paramName: 'hfDecayRatio', unit: 'ratio', defaultValue: 0.5, nominalMin: 0.05, nominalMax: 2.0,
+      safeMin: 0.05, safeMax: 2.0, uiSmoothing: 'exponential', smoothingMs: 12,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    lfDecayRatio: {
+      paramName: 'lfDecayRatio', unit: 'ratio', defaultValue: 1.0, nominalMin: 0.1, nominalMax: 2.5,
+      safeMin: 0.1, safeMax: 2.5, uiSmoothing: 'exponential', smoothingMs: 12,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    lfCrossoverHz: {
+      paramName: 'lfCrossoverHz', unit: 'Hz', defaultValue: 250, nominalMin: 40, nominalMax: 2000,
+      safeMin: 40, safeMax: 2000, uiSmoothing: 'exponential', smoothingMs: 12,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    hfCrossoverHz: {
+      paramName: 'hfCrossoverHz', unit: 'Hz', defaultValue: 3500, nominalMin: 500, nominalMax: 16000,
+      safeMin: 500, safeMax: 16000, uiSmoothing: 'exponential', smoothingMs: 12,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    sizeScale: {
+      paramName: 'sizeScale', unit: 'x', defaultValue: 1.0, nominalMin: 0.25, nominalMax: 4.0,
+      safeMin: 0.25, safeMax: 4.0, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
   },
 };
 

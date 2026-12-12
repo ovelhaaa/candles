@@ -83,6 +83,7 @@ export interface DspPort {
 export type DspParameterValue =
   | { kind: 'scalar'; value: number }
   | { kind: 'matrix'; size: number; rows?: number; cols?: number; value: number[][] }
+  | { kind: 'number_array'; value: number[] }
   | { kind: 'expression'; value: string };
 
 export interface DspNode {

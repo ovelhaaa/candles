@@ -25,7 +25,25 @@ import {
   FeedbackMatrixApplicator,
   RectangularMatrixData,
 } from '../../fdn/matrix/types';
-import { resolveStereoFdnLayout } from '../../fdn/topology/stereoFdnLayout';
+import {
+  ABSORPTION_MODE_INDEX,
+  ABSORPTION_TOPOLOGY_INDEX,
+  AbsorptionModeName,
+  AbsorptionTopologyName,
+  resolveStereoFdnLayout,
+} from '../../fdn/topology/stereoFdnLayout';
+import {
+  AbsorptionStabilityClass,
+  analyzeAbsorptionStability,
+  computePerLineBroadbandGain,
+  designBiquadHighShelfSos,
+  designBiquadLowShelfSos,
+  designFdnAbsorption,
+  designFirstOrderShelfSos,
+  designOnePoleAbsorptionSos,
+  FreezeEligibilityStatus,
+  rt60ToDissipationRate,
+} from '../../absorption';
 import { MemoryProfile } from '../../memory/bufferPolicy';
 import { computeBiquadCoeffsInto, computeOnePoleHpfAlpha, computeOnePoleLpfAlpha } from '../../primitives/filters';
 import { DelayInterpolationMode } from '../../primitives/interpolation';
@@ -106,9 +124,54 @@ export interface StereoFdnRuntimeData {
   linePeak: Float64Array;
   lineSumSq: Float64Array;
   lineFaults: Int32Array;
+  /** M3.3.0-G: O(1) incremental active-window stored energy per line (resynced periodically) */
+  lineStoredEnergy: Float64Array;
+  rawDelayed: Float64Array;
+  energyResyncCountdown: number;
   monoDelayBytes: number;
   stereoEquivalentDelayBytes: number;
   savingsBytes: number;
+  /** M3.3: Per-line internal loop absorption runtime state (ZERO transcendentals in steady loop) */
+  absorptionModeIndex: number; // 0=legacy, 1=broadband, 2=dualBand, 3=threeBand
+  absorptionModeName: AbsorptionModeName;
+  absorptionTopologyIndex: number; // 0=firstOrderShelf, 1=biquadShelf, 2=onePole
+  absorptionTopologyName: AbsorptionTopologyName;
+  sectionCount: 0 | 1 | 2;
+  absG: Float64Array;
+  s1_b0: Float64Array;
+  s1_b1: Float64Array;
+  s1_b2: Float64Array;
+  s1_a1: Float64Array;
+  s1_a2: Float64Array;
+  s2_b0: Float64Array;
+  s2_b1: Float64Array;
+  s2_b2: Float64Array;
+  s2_a1: Float64Array;
+  s2_a2: Float64Array;
+  s1_z1: Float64Array;
+  s1_z2: Float64Array;
+  s2_z1: Float64Array;
+  s2_z2: Float64Array;
+  /** M3.3.0-F: Explicit Freeze eligibility & loop stability classification */
+  freezeEligibility: FreezeEligibilityStatus;
+  freezePolicyReason: string;
+  stabilityClass: AbsorptionStabilityClass;
+  sufficientDissipationBound: number;
+  /** M3.3.29: Coherent dissipation-rate smoothing for absorption hot-updates (control-rate sub-blocks) */
+  absUpdateStride: number;
+  absUpdateCountdown: number;
+  absSmoothingActive: number;
+  absSmoothCoeff: number;
+  smoothGammaMid: number;
+  targetGammaMid: number;
+  smoothHfRatio: number;
+  targetHfRatio: number;
+  smoothLfRatio: number;
+  targetLfRatio: number;
+  smoothLfHz: number;
+  targetLfHz: number;
+  smoothHfHz: number;
+  targetHfHz: number;
 }
 
 export interface NodeStateRuntime {
@@ -127,7 +190,7 @@ export interface NodeStateRuntime {
 export interface NodeRuntimeParam {
   name: string;
   slotId: string;
-  valueKind: 'scalar' | 'matrix' | 'expression';
+  valueKind: 'scalar' | 'matrix' | 'expression' | 'number_array';
   smoothingMs: number;
   smoothCoeff: number;
   cvSlot: number; // -1 if disconnected
@@ -214,6 +277,15 @@ export interface NodeRuntimeDescriptor {
   pDryMix: number;
   pWetMix: number;
   pFreeze: number;
+  /** M3.3 Absorption fast param indices */
+  pSizeScale: number;
+  pAbsorptionMode: number;
+  pAbsorptionTopology: number;
+  pRt60Sec: number;
+  pHfDecayRatio: number;
+  pLfDecayRatio: number;
+  pLfCrossoverHz: number;
+  pHfCrossoverHz: number;
   /** Fixed CV signal slot indices by role (-1 if unconnected) */
   cvDelayMs: number;
   cvFeedback: number;
@@ -469,6 +541,116 @@ export function recomputeNodeCachedCoeffs(
     i32[5] = layout.lenMid;
     i32[7] = layout.offIn;
     i32[8] = layout.lenIn;
+  } else if (t === 'stereoFdn' && node.stereoFdn && node.stereoFdn.absorptionModeIndex >= 1) {
+    const sfdn = node.stereoFdn;
+    const rt60 = clampVal(getP(node.pRt60Sec, 2.0), 0.05, 60);
+    const hfRatio = clampVal(getP(node.pHfDecayRatio, 0.55), 0.05, 2.0);
+    const lfRatio = clampVal(getP(node.pLfDecayRatio, 1.1), 0.1, 2.5);
+    const lfHz = clampVal(getP(node.pLfCrossoverHz, 250), 40, 2000);
+    const hfHz = clampVal(getP(node.pHfCrossoverHz, 3500), 500, sampleRate * 0.45);
+    sfdn.smoothGammaMid = rt60ToDissipationRate(rt60);
+    sfdn.targetGammaMid = sfdn.smoothGammaMid;
+    sfdn.smoothHfRatio = hfRatio;
+    sfdn.targetHfRatio = hfRatio;
+    sfdn.smoothLfRatio = lfRatio;
+    sfdn.targetLfRatio = lfRatio;
+    sfdn.smoothLfHz = lfHz;
+    sfdn.targetLfHz = lfHz;
+    sfdn.smoothHfHz = hfHz;
+    sfdn.targetHfHz = hfHz;
+    sfdn.absSmoothingActive = 0;
+    sfdn.absUpdateCountdown = sfdn.absUpdateStride;
+    recomputeStereoFdnAbsorptionCoeffs(sfdn, sampleRate, rt60, hfRatio, lfRatio, lfHz, hfHz);
+  }
+}
+
+/**
+ * Updates pre-allocated Float64Array per-line absorption coefficients in-place from
+ * effective loop delays `sfdn.lineDelays` (NEVER buffer capacity!).
+ * Called ONLY during plan preparation, parameter updates, or active control-rate smoothing sub-blocks
+ * — NEVER in steady-state per-sample audio execution.
+ */
+export function recomputeStereoFdnAbsorptionCoeffs(
+  sfdn: StereoFdnRuntimeData,
+  sampleRate: number,
+  rt60Sec: number,
+  hfDecayRatio: number,
+  lfDecayRatio: number,
+  lfCrossoverHz: number,
+  hfCrossoverHz: number,
+): void {
+  const modeIdx = sfdn.absorptionModeIndex;
+  if (modeIdx === 0) {
+    sfdn.sectionCount = 0;
+    return;
+  }
+  const dim = sfdn.dimension;
+  const sr = Math.max(8000, sampleRate);
+  const tMid = Math.max(0.05, Math.min(60, rt60Sec));
+  const tHf = Math.max(0.03, Math.min(60, tMid * Math.max(0.05, Math.min(2.0, hfDecayRatio))));
+  const tLf = Math.max(0.05, Math.min(60, tMid * Math.max(0.1, Math.min(2.5, lfDecayRatio))));
+  const fcHf = Math.max(500, Math.min(sr * 0.45, hfCrossoverHz));
+  const fcLf = Math.max(40, Math.min(fcHf * 0.55, lfCrossoverHz));
+  const topo = sfdn.absorptionTopologyIndex; // 0=firstOrderShelf, 1=biquadShelf, 2=onePole
+
+  if (modeIdx === 1) {
+    sfdn.sectionCount = 0;
+    for (let i = 0; i < dim; i++) {
+      sfdn.absG[i] = computePerLineBroadbandGain(sfdn.lineDelays[i], sr, tMid);
+    }
+    return;
+  }
+
+  if (modeIdx === 2) {
+    sfdn.sectionCount = 1;
+    for (let i = 0; i < dim; i++) {
+      const m = sfdn.lineDelays[i];
+      const gDc = computePerLineBroadbandGain(m, sr, tMid);
+      const gNyq = computePerLineBroadbandGain(m, sr, tHf);
+      sfdn.absG[i] = gDc;
+      const sec =
+        topo === 1
+          ? designBiquadHighShelfSos(gDc, gNyq, fcHf, sr)
+          : topo === 2
+            ? designOnePoleAbsorptionSos(gDc, gNyq).sos
+            : designFirstOrderShelfSos(gDc, gNyq, fcHf, sr);
+      sfdn.s1_b0[i] = sec.b0;
+      sfdn.s1_b1[i] = sec.b1;
+      sfdn.s1_b2[i] = sec.b2;
+      sfdn.s1_a1[i] = sec.a1;
+      sfdn.s1_a2[i] = sec.a2;
+    }
+    return;
+  }
+
+  // modeIdx === 3 (THREE_BAND_RT60)
+  sfdn.sectionCount = 2;
+  for (let i = 0; i < dim; i++) {
+    const m = sfdn.lineDelays[i];
+    const gLf = computePerLineBroadbandGain(m, sr, tLf);
+    const gMid = computePerLineBroadbandGain(m, sr, tMid);
+    const gHf = computePerLineBroadbandGain(m, sr, tHf);
+    sfdn.absG[i] = gMid;
+    const sec1 =
+      topo === 1
+        ? designBiquadLowShelfSos(gLf, gMid, fcLf, sr)
+        : designFirstOrderShelfSos(gLf, gMid, fcLf, sr);
+    const sec2 =
+      topo === 1
+        ? designBiquadHighShelfSos(1.0, gHf / gMid, fcHf, sr)
+        : topo === 2
+          ? designOnePoleAbsorptionSos(1.0, Math.min(0.9999999, gHf / gMid)).sos
+          : designFirstOrderShelfSos(1.0, gHf / gMid, fcHf, sr);
+    sfdn.s1_b0[i] = sec1.b0;
+    sfdn.s1_b1[i] = sec1.b1;
+    sfdn.s1_b2[i] = sec1.b2;
+    sfdn.s1_a1[i] = sec1.a1;
+    sfdn.s1_a2[i] = sec1.a2;
+    sfdn.s2_b0[i] = sec2.b0;
+    sfdn.s2_b1[i] = sec2.b1;
+    sfdn.s2_b2[i] = sec2.b2;
+    sfdn.s2_a1[i] = sec2.a1;
+    sfdn.s2_a2[i] = sec2.a2;
   }
 }
 
@@ -877,6 +1059,7 @@ export function prepareCausalPlan(
       matrixC?: RectangularMatrixData;
       matrixD?: RectangularMatrixData;
     } | null = null;
+    let rawCustomDelaysMs: number[] | undefined;
 
     for (let i = 0; i < nodeParams.length; i++) {
       const pSlot = nodeParams[i];
@@ -889,6 +1072,10 @@ export function prepareCausalPlan(
       if (pSlot.value.kind === 'scalar') {
         paramTargets[i] = pSlot.value.value;
         paramCurr[i] = pSlot.value.value;
+      } else if (pSlot.value.kind === 'number_array') {
+        if (res.nodeType === 'stereoFdn' && pSlot.paramName === 'customDelaysMs' && pSlot.value.values.length > 0) {
+          rawCustomDelaysMs = [...pSlot.value.values];
+        }
       } else if (pSlot.value.kind === 'matrix') {
         if (res.nodeType === 'stereoFdn') {
           if (pSlot.value.rows > 0 && pSlot.value.columns > 0) {
@@ -1005,12 +1192,21 @@ export function prepareCausalPlan(
           delayStrategy: getScalar('delayStrategy', 2),
           minDelayMs: getScalar('minDelayMs', 11.3),
           maxDelayMs: getScalar('maxDelayMs', 37.9),
+          sizeScale: getScalar('sizeScale', 1.0),
           feedbackGain: getScalar('feedbackGain', 0.84),
           damping: getScalar('damping', 0.18),
           dryMix: getScalar('dryMix', 0),
           wetMix: getScalar('wetMix', 1),
           freeze: getScalar('freeze', 0),
           seed: getScalar('seed', 1337),
+          absorptionMode: getScalar('absorptionMode', 0),
+          absorptionTopology: getScalar('absorptionTopology', 0),
+          rt60Sec: getScalar('rt60Sec', 2.0),
+          hfDecayRatio: getScalar('hfDecayRatio', 0.55),
+          lfDecayRatio: getScalar('lfDecayRatio', 1.1),
+          lfCrossoverHz: getScalar('lfCrossoverHz', 250),
+          hfCrossoverHz: getScalar('hfCrossoverHz', 3500),
+          customDelaysMs: rawCustomDelaysMs,
           matrixA: rawStereoFdnMatrices?.matrixA,
           matrixB: rawStereoFdnMatrices?.matrixB,
           matrixC: rawStereoFdnMatrices?.matrixC,
@@ -1030,12 +1226,30 @@ export function prepareCausalPlan(
       for (let i = 0; i < dim; i++) {
         lineOffsets[i] = cursor;
         lineCaps[i] = layout.capacitiesSamples[i];
-        lineDelays[i] = layout.delaysSamples[i];
+        lineDelays[i] = layout.effectiveDelaysSamples[i];
         delaysMs[i] = layout.delaysMs[i];
         cursor += layout.capacitiesSamples[i];
       }
       const stF64 = states[stateIdx].f64;
       const hasCustomD = Boolean(rawStereoFdnMatrices?.matrixD);
+      const absModeIdx = layout.absorptionModeIndex;
+      const absTopoIdx = layout.absorptionTopologyIndex;
+      const initialAbsDesign = designFdnAbsorption(layout.effectiveDelaysSamples, sampleRate, {
+        mode: layout.absorptionMode,
+        topology: layout.absorptionTopology,
+        rt60Sec: layout.rt60Sec,
+        hfDecayRatio: layout.hfDecayRatio,
+        lfDecayRatio: layout.lfDecayRatio,
+        lfCrossoverHz: layout.lfCrossoverHz,
+        hfCrossoverHz: layout.hfCrossoverHz,
+      });
+      const initialStability = analyzeAbsorptionStability(layout.matrixA, initialAbsDesign, {
+        gridPoints: 48,
+      });
+      const absSmoothCoeff = enableParamSmoothing
+        ? computeSmoothingCoeff(12, sampleRate)
+        : 1.0;
+
       stereoFdn = {
         dimension: dim,
         applicator,
@@ -1054,10 +1268,67 @@ export function prepareCausalPlan(
         linePeak: new Float64Array(dim),
         lineSumSq: new Float64Array(dim),
         lineFaults: new Int32Array(dim),
+        lineStoredEnergy: new Float64Array(dim),
+        rawDelayed: new Float64Array(dim),
+        energyResyncCountdown: 4096,
         monoDelayBytes: layout.monoDelayBytes,
         stereoEquivalentDelayBytes: layout.stereoEquivalentDelayBytes,
         savingsBytes: layout.savingsBytes,
+        absorptionModeIndex: absModeIdx,
+        absorptionModeName: layout.absorptionMode,
+        absorptionTopologyIndex: absTopoIdx,
+        absorptionTopologyName: layout.absorptionTopology,
+        sectionCount: absModeIdx === 3 ? 2 : absModeIdx === 2 ? 1 : 0,
+        absG: new Float64Array(dim),
+        s1_b0: new Float64Array(dim),
+        s1_b1: new Float64Array(dim),
+        s1_b2: new Float64Array(dim),
+        s1_a1: new Float64Array(dim),
+        s1_a2: new Float64Array(dim),
+        s2_b0: new Float64Array(dim),
+        s2_b1: new Float64Array(dim),
+        s2_b2: new Float64Array(dim),
+        s2_a1: new Float64Array(dim),
+        s2_a2: new Float64Array(dim),
+        s1_z1: new Float64Array(dim),
+        s1_z2: new Float64Array(dim),
+        s2_z1: new Float64Array(dim),
+        s2_z2: new Float64Array(dim),
+        freezeEligibility: initialStability.freezeEligibility,
+        freezePolicyReason: initialStability.freezePolicyReason,
+        stabilityClass: initialStability.stabilityClass,
+        sufficientDissipationBound: initialStability.sufficientDissipationBound,
+        absUpdateStride: 32,
+        absUpdateCountdown: 32,
+        absSmoothingActive: 0,
+        absSmoothCoeff,
+        smoothGammaMid: rt60ToDissipationRate(layout.rt60Sec),
+        targetGammaMid: rt60ToDissipationRate(layout.rt60Sec),
+        smoothHfRatio: layout.hfDecayRatio,
+        targetHfRatio: layout.hfDecayRatio,
+        smoothLfRatio: layout.lfDecayRatio,
+        targetLfRatio: layout.lfDecayRatio,
+        smoothLfHz: layout.lfCrossoverHz,
+        targetLfHz: layout.lfCrossoverHz,
+        smoothHfHz: layout.hfCrossoverHz,
+        targetHfHz: layout.hfCrossoverHz,
       };
+      if (absModeIdx >= 1) {
+        recomputeStereoFdnAbsorptionCoeffs(
+          stereoFdn,
+          sampleRate,
+          layout.rt60Sec,
+          layout.hfDecayRatio,
+          layout.lfDecayRatio,
+          layout.lfCrossoverHz,
+          layout.hfCrossoverHz,
+        );
+      }
+      // Account for absorption state & coefficient arrays in scalarStateBytes
+      scalarStateBytes +=
+        stereoFdn.absG.byteLength * 15 +
+        stereoFdn.lineStoredEnergy.byteLength +
+        stereoFdn.rawDelayed.byteLength;
     }
 
     // Check if filter has dynamic modulation (in-2 connected or CV on cutoff/freq/q/gain)
@@ -1158,6 +1429,14 @@ export function prepareCausalPlan(
       pDryMix: pIdx('dryMix'),
       pWetMix: pIdx('wetMix'),
       pFreeze: pIdx('freeze'),
+      pSizeScale: pIdx('sizeScale'),
+      pAbsorptionMode: pIdx('absorptionMode'),
+      pAbsorptionTopology: pIdx('absorptionTopology'),
+      pRt60Sec: pIdx('rt60Sec'),
+      pHfDecayRatio: pIdx('hfDecayRatio'),
+      pLfDecayRatio: pIdx('lfDecayRatio'),
+      pLfCrossoverHz: pIdx('lfCrossoverHz'),
+      pHfCrossoverHz: pIdx('hfCrossoverHz'),
       cvDelayMs: cvIdx('delayMs'),
       cvFeedback: cvIdx('feedback'),
       cvDamping: cvIdx('damping'),

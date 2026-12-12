@@ -24,6 +24,9 @@ export interface Stereo2x2ImpulseResponses {
   hLR: Float32Array;
   hRL: Float32Array;
   hRR: Float32Array;
+  /** Optional real simultaneous center excitation capture (xL = xR = delta / sqrt(2)) (M3.3.0-D) */
+  hCenterL?: Float32Array;
+  hCenterR?: Float32Array;
 }
 
 export interface StereoWindowMetrics {
@@ -97,6 +100,11 @@ export interface TrueStereoLabReport {
   sampleRate: number;
   durationSec: number;
   iaccSpec: DocumentedIaccSpec;
+  /** Whether center-stimulus metrics used real simultaneous capture or LTI linear superposition (M3.3.0-D) */
+  centerResponseMethod: 'simultaneous_capture' | 'lti_superposition';
+  /** Max |y_sim - (h_L + h_R)/sqrt(2)| when real simultaneous center capture is present */
+  superpositionResidualPeak: number | null;
+  superpositionResidualRel: number | null;
   /** Combined mono-stimulus response metrics (x_L = x_R = delta/sqrt(2)) */
   zeroLagCorrelationFull: number | null;
   iaccFull: number | null;
@@ -230,12 +238,14 @@ function evaluateStereoWindow(
 }
 
 /**
- * Captures the exact 2×2 impulse response matrix (hLL, hLR, hRL, hRR) from any stereo renderer.
+ * Captures the exact 2×2 impulse response matrix (hLL, hLR, hRL, hRR) plus
+ * a real simultaneous center excitation capture (xL = xR = delta / sqrt(2)) (M3.3.0-D).
  */
 export function captureStereo2x2ImpulseResponses(
   renderStereo: (inL: Float32Array, inR: Float32Array) => { outL: Float32Array; outR: Float32Array },
   sampleRate: number,
   durationSec = 1.0,
+  options: { captureSimultaneousCenter?: boolean } = {},
 ): Stereo2x2ImpulseResponses {
   const n = Math.max(1024, Math.round(sampleRate * durationSec));
   const imp = new Float32Array(n);
@@ -245,6 +255,16 @@ export function captureStereo2x2ImpulseResponses(
   const resL = renderStereo(imp, zero);
   const resR = renderStereo(zero, imp);
 
+  let hCenterL: Float32Array | undefined;
+  let hCenterR: Float32Array | undefined;
+  if (options.captureSimultaneousCenter !== false) {
+    const centerImp = new Float32Array(n);
+    centerImp[0] = INV_SQRT2;
+    const resC = renderStereo(centerImp, centerImp);
+    hCenterL = resC.outL;
+    hCenterR = resC.outR;
+  }
+
   return {
     sampleRate,
     lengthSamples: n,
@@ -252,11 +272,14 @@ export function captureStereo2x2ImpulseResponses(
     hLR: resL.outR,
     hRL: resR.outL,
     hRR: resR.outR,
+    ...(hCenterL && hCenterR ? { hCenterL, hCenterR } : {}),
   };
 }
 
 /**
- * Performs the complete M3.2 True Stereo Laboratory analysis on a captured 2×2 IR matrix.
+ * Performs the complete M3.2/M3.3 True Stereo Laboratory analysis on a captured 2×2 IR matrix.
+ * Prefers real simultaneous center capture when available (M3.3.0-D) so LTV/nonlinear graphs
+ * are NEVER misrepresented by LTI superposition!
  */
 export function analyzeTrueStereo2x2(
   ir2x2: Stereo2x2ImpulseResponses,
@@ -265,6 +288,7 @@ export function analyzeTrueStereo2x2(
     energyFloorDb?: number;
     maxFftSize?: number;
     independentStereoCorrelation?: number | null;
+    simultaneousCenter?: { outL: Float32Array; outR: Float32Array } | null;
   } = {},
 ): TrueStereoLabReport {
   const { sampleRate, lengthSamples: n, hLL, hLR, hRL, hRR } = ir2x2;
@@ -274,18 +298,38 @@ export function analyzeTrueStereo2x2(
     energyFloorDb: options.energyFloorDb ?? -60,
   };
 
-  // Correlated center-mono input response: x = [1/sqrt(2), 1/sqrt(2)] -> yL = (hLL + hRL)/sqrt(2), yR = (hLR + hRR)/sqrt(2)
+  const simL = options.simultaneousCenter?.outL ?? ir2x2.hCenterL ?? null;
+  const simR = options.simultaneousCenter?.outR ?? ir2x2.hCenterR ?? null;
+  const hasSim = Boolean(simL && simR && simL.length >= n && simR.length >= n);
+
   const yCenterL = new Float32Array(n);
   const yCenterR = new Float32Array(n);
   let globalPeak = 0;
+  let supDiffPeak = 0;
+  let supRefPeak = 0;
   for (let i = 0; i < n; i++) {
-    const l = (hLL[i] + hRL[i]) * INV_SQRT2;
-    const r = (hLR[i] + hRR[i]) * INV_SQRT2;
+    const supL = (hLL[i] + hRL[i]) * INV_SQRT2;
+    const supR = (hLR[i] + hRR[i]) * INV_SQRT2;
+    const l = hasSim ? simL![i] : supL;
+    const r = hasSim ? simR![i] : supR;
     yCenterL[i] = l;
     yCenterR[i] = r;
     const a = Math.max(Math.abs(l), Math.abs(r));
     if (a > globalPeak) globalPeak = a;
+    if (hasSim) {
+      const refA = Math.max(Math.abs(supL), Math.abs(supR));
+      if (refA > supRefPeak) supRefPeak = refA;
+      const diff = Math.max(Math.abs(l - supL), Math.abs(r - supR));
+      if (diff > supDiffPeak) supDiffPeak = diff;
+    }
   }
+  const centerResponseMethod: 'simultaneous_capture' | 'lti_superposition' = hasSim
+    ? 'simultaneous_capture'
+    : 'lti_superposition';
+  const superpositionResidualPeak = hasSim ? Number(supDiffPeak.toFixed(8)) : null;
+  const superpositionResidualRel = hasSim
+    ? Number((supDiffPeak / Math.max(1e-12, supRefPeak)).toFixed(8))
+    : null;
   const globalPeakSq = globalPeak * globalPeak;
   const durationMs = (n / sampleRate) * 1000;
 
@@ -480,6 +524,9 @@ export function analyzeTrueStereo2x2(
     sampleRate,
     durationSec: Number((n / sampleRate).toFixed(4)),
     iaccSpec: spec,
+    centerResponseMethod,
+    superpositionResidualPeak,
+    superpositionResidualRel,
     zeroLagCorrelationFull: fullWin.zeroLagCorrelation,
     iaccFull: fullWin.iacc,
     midEnergyFull: fullWin.midEnergy,

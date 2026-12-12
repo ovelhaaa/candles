@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "dualband_absorption_validation",
+  "generatedAtIso": "2026-12-12T19:23:57.884Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "cases": [
+    {
+      "caseName": "Warm Chamber (HF=0.45 @ 2.8k)",
+      "target": {
+        "name": "Warm Chamber (HF=0.45 @ 2.8k)",
+        "rt60Sec": 2,
+        "hfDecayRatio": 0.45,
+        "hfCrossoverHz": 2800
+      },
+      "status": "CALIBRATED",
+      "beforeRmsLogError": 0.03473,
+      "afterRmsLogError": 0.03473,
+      "beforeMaxRelErrorPct": 5.81,
+      "afterMaxRelErrorPct": 5.81,
+      "calibratedSpec": {
+        "rt60Sec": 2,
+        "hfDecayRatio": 0.45
+      },
+      "bandsAfter": [
+        {
+          "hz": 125,
+          "targetSec": 1.9968,
+          "measuredSec": 1.9958,
+          "relErrPct": -0.05,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "targetSec": 1.9874,
+          "measuredSec": 1.9736,
+          "relErrPct": -0.69,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "targetSec": 1.9513,
+          "measuredSec": 1.9163,
+          "relErrPct": -1.79,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "targetSec": 1.8273,
+          "measuredSec": 1.745,
+          "relErrPct": -4.5,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.5271,
+          "measuredSec": 1.4383,
+          "relErrPct": -5.81,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "targetSec": 1.1703,
+          "measuredSec": 1.1211,
+          "relErrPct": -4.2,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "targetSec": 0.9819,
+          "measuredSec": 0.96,
+          "relErrPct": -2.23,
+          "valid": true
+        }
+      ],
+      "elapsedMs": 759.9
+    },
+    {
+      "caseName": "Dark Velvet (HF=0.25 @ 1.8k)",
+      "target": {
+        "name": "Dark Velvet (HF=0.25 @ 1.8k)",
+        "rt60Sec": 2.8,
+        "hfDecayRatio": 0.25,
+        "hfCrossoverHz": 1800
+      },
+      "status": "CALIBRATED",
+      "beforeRmsLogError": 0.09019,
+      "afterRmsLogError": 0.04651,
+      "beforeMaxRelErrorPct": 13.73,
+      "afterMaxRelErrorPct": 8.34,
+      "calibratedSpec": {
+        "rt60Sec": 2.974,
+        "hfDecayRatio": 0.2496
+      },
+      "bandsAfter": [
+        {
+          "hz": 125,
+          "targetSec": 2.7814,
+          "measuredSec": 2.8343,
+          "relErrPct": 1.9,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "targetSec": 2.7275,
+          "measuredSec": 2.784,
+          "relErrPct": 2.07,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "targetSec": 2.5353,
+          "measuredSec": 2.4565,
+          "relErrPct": -3.11,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "targetSec": 2.0191,
+          "measuredSec": 1.8507,
+          "relErrPct": -8.34,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.3018,
+          "measuredSec": 1.2166,
+          "relErrPct": -6.54,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "targetSec": 0.8841,
+          "measuredSec": 0.8687,
+          "relErrPct": -1.74,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "targetSec": 0.7484,
+          "measuredSec": 0.7711,
+          "relErrPct": 3.03,
+          "valid": true
+        }
+      ],
+      "elapsedMs": 1308.1
+    },
+    {
+      "caseName": "Bright Airy (HF=0.80 @ 4.5k)",
+      "target": {
+        "name": "Bright Airy (HF=0.80 @ 4.5k)",
+        "rt60Sec": 1.8,
+        "hfDecayRatio": 0.8,
+        "hfCrossoverHz": 4500
+      },
+      "status": "CALIBRATED",
+      "beforeRmsLogError": 0.00694,
+      "afterRmsLogError": 0.00694,
+      "beforeMaxRelErrorPct": 1.25,
+      "afterMaxRelErrorPct": 1.25,
+      "calibratedSpec": {
+        "rt60Sec": 1.8,
+        "hfDecayRatio": 0.8
+      },
+      "bandsAfter": [
+        {
+          "hz": 125,
+          "targetSec": 1.7997,
+          "measuredSec": 1.8222,
+          "relErrPct": 1.25,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "targetSec": 1.7988,
+          "measuredSec": 1.7988,
+          "relErrPct": 0,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "targetSec": 1.7951,
+          "measuredSec": 1.7932,
+          "relErrPct": -0.11,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "targetSec": 1.7812,
+          "measuredSec": 1.7741,
+          "relErrPct": -0.4,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.735,
+          "measuredSec": 1.7213,
+          "relErrPct": -0.79,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "targetSec": 1.6312,
+          "measuredSec": 1.6182,
+          "relErrPct": -0.8,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "targetSec": 1.5193,
+          "measuredSec": 1.5099,
+          "relErrPct": -0.62,
+          "valid": true
+        }
+      ],
+      "elapsedMs": 349
+    },
+    {
+      "caseName": "Tight Studio (HF=0.50 @ 3.5k)",
+      "target": {
+        "name": "Tight Studio (HF=0.50 @ 3.5k)",
+        "rt60Sec": 0.8,
+        "hfDecayRatio": 0.5,
+        "hfCrossoverHz": 3500
+      },
+      "status": "CALIBRATED",
+      "beforeRmsLogError": 0.03367,
+      "afterRmsLogError": 0.03367,
+      "beforeMaxRelErrorPct": 4.7,
+      "afterMaxRelErrorPct": 4.7,
+      "calibratedSpec": {
+        "rt60Sec": 0.8,
+        "hfDecayRatio": 0.5
+      },
+      "bandsAfter": [
+        {
+          "hz": 125,
+          "targetSec": 0.7993,
+          "measuredSec": 0.8271,
+          "relErrPct": 3.48,
+          "valid": true
+        },
+        {
+          "hz": 250,
+          "targetSec": 0.7972,
+          "measuredSec": 0.7974,
+          "relErrPct": 0.03,
+          "valid": true
+        },
+        {
+          "hz": 500,
+          "targetSec": 0.789,
+          "measuredSec": 0.78,
+          "relErrPct": -1.14,
+          "valid": true
+        },
+        {
+          "hz": 1000,
+          "targetSec": 0.7592,
+          "measuredSec": 0.732,
+          "relErrPct": -3.58,
+          "valid": true
+        },
+        {
+          "hz": 2000,
+          "targetSec": 0.6745,
+          "measuredSec": 0.6428,
+          "relErrPct": -4.7,
+          "valid": true
+        },
+        {
+          "hz": 4000,
+          "targetSec": 0.5403,
+          "measuredSec": 0.5164,
+          "relErrPct": -4.42,
+          "valid": true
+        },
+        {
+          "hz": 8000,
+          "targetSec": 0.4471,
+          "measuredSec": 0.4336,
+          "relErrPct": -3.02,
+          "valid": true
+        }
+      ],
+      "elapsedMs": 244.7
+    }
+  ]
+}

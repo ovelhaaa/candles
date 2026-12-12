@@ -131,11 +131,27 @@ function estimateNodePerSampleOps(node: DspNode, paramSlots: ParameterSlot[]): N
       const n = dimEntry && dimEntry.kind === 'scalar' ? (dimEntry.value >= 8 ? 8 : dimEntry.value <= 2 ? 2 : 4) : 4;
       const famEntry = node.parameters.matrixFamily;
       const fam = famEntry && famEntry.kind === 'scalar' ? Math.round(famEntry.value) : 4;
+      const absModeEntry = node.parameters.absorptionMode;
+      const absMode = absModeEntry && absModeEntry.kind === 'scalar' ? Math.round(absModeEntry.value) : 0;
+      const absTopoEntry = node.parameters.absorptionTopology;
+      const absTopo = absTopoEntry && absTopoEntry.kind === 'scalar' ? Math.round(absTopoEntry.value) : 0;
       const matrixOps =
         fam <= 3 ? n : fam === 4 ? n * Math.log2(n) : fam === 5 ? 3 * n : fam === 6 || fam === 7 ? 4 * n : n * n;
+      // Extra ops per line for M3.3 internal loop absorption H_i(z) (0 transcendentals in steady audio loop)
+      let absAdd = 0;
+      let absMul = 0;
+      if (absMode === 1) {
+        absMul = n;
+      } else if (absMode === 2) {
+        absMul = absTopo === 1 ? 5 * n : 3 * n;
+        absAdd = absTopo === 1 ? 4 * n : 2 * n;
+      } else if (absMode === 3) {
+        absMul = absTopo === 1 ? 10 * n : 6 * n;
+        absAdd = absTopo === 1 ? 8 * n : 4 * n;
+      }
       return {
-        addSub: 4 * n + 4,
-        mul: 4 * n + 6,
+        addSub: 4 * n + 4 + absAdd,
+        mul: 4 * n + 6 + absMul,
         bufRead: n, // N mono reads (NOT 2*N!)
         bufWrite: n, // N mono writes (NOT 2*N!)
         interp: 0,

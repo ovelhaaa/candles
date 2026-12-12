@@ -705,6 +705,20 @@ function normalizeNodeParameters(
           value: [],
         };
       }
+    } else if (paramSpec.kind === 'number_array') {
+      if (!hasExplicit) {
+        normalized[paramName] = { kind: 'number_array', value: [...paramSpec.defaultValue] };
+      } else if (Array.isArray(rawVal)) {
+        const parsedArr = rawVal.map((cell) => {
+          if (typeof cell === 'number') return cell;
+          if (typeof cell === 'string' && cell.trim() !== '') return Number(cell);
+          return Number.NaN;
+        });
+        normalized[paramName] = { kind: 'number_array', value: parsedArr };
+      } else {
+        // Preserve non-array invalid input as [NaN] so validator explicitly rejects it (zero silent fallback!)
+        normalized[paramName] = { kind: 'number_array', value: [Number.NaN] };
+      }
     } else if (paramSpec.kind === 'expression') {
       if (!hasExplicit) {
         normalized[paramName] = { kind: 'expression', value: paramSpec.defaultValue };

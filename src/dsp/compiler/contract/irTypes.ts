@@ -185,6 +185,10 @@ export type IRParameterValue =
       matrixKind: MatrixFastPathKind;
     }
   | {
+      kind: 'number_array';
+      values: number[];
+    }
+  | {
       kind: 'expression';
       source: string;
       compiledAst: SafeMathAstNode | null;
@@ -197,7 +201,7 @@ export interface ParameterSlot {
   nodeId: string;
   nodeType: DspNodeType;
   paramName: string;
-  valueKind: 'scalar' | 'matrix' | 'expression';
+  valueKind: 'scalar' | 'matrix' | 'number_array' | 'expression';
   mutability: ParameterMutabilityClass;
   hasCvModulation: boolean;
   cvSignalSlotId: string | null;

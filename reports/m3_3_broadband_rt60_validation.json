@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "broadband_rt60_validation",
+  "generatedAtIso": "2026-12-12T19:23:54.223Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "summary": {
+    "totalCases": 15,
+    "meanAbsRelErrorPct": 0.04,
+    "maxAbsRelErrorPct": 0.24,
+    "compactVsFlexibleEffectiveDelayDiff": 0,
+    "compactVsFlexibleGainDiff": 0,
+    "compactCapacitySamples": [
+      838,
+      1155,
+      1530,
+      2077
+    ],
+    "flexibleCapacitySamples": [
+      1137,
+      1565,
+      2071,
+      2810
+    ],
+    "effectiveDelaysSamples": [
+      830,
+      1147,
+      1522,
+      2069
+    ],
+    "exactPerLineGains": [
+      0.9533448,
+      0.93610594,
+      0.91611501,
+      0.88771795
+    ]
+  },
+  "cases": [
+    {
+      "dimension": 2,
+      "targetRt60Sec": 0.5,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 0.5012,
+      "afterBroadbandRt60Sec": 0.5012,
+      "beforeRelErrorPct": 0.24,
+      "afterRelErrorPct": 0.24,
+      "calibratedRt60ParamSec": 0.5,
+      "iterationCount": 0,
+      "elapsedMs": 627.5
+    },
+    {
+      "dimension": 2,
+      "targetRt60Sec": 1,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 1.0001,
+      "afterBroadbandRt60Sec": 1.0001,
+      "beforeRelErrorPct": 0.01,
+      "afterRelErrorPct": 0.01,
+      "calibratedRt60ParamSec": 1,
+      "iterationCount": 0,
+      "elapsedMs": 488.2
+    },
+    {
+      "dimension": 2,
+      "targetRt60Sec": 2,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 2.0003,
+      "afterBroadbandRt60Sec": 2.0003,
+      "beforeRelErrorPct": 0.02,
+      "afterRelErrorPct": 0.02,
+      "calibratedRt60ParamSec": 2,
+      "iterationCount": 0,
+      "elapsedMs": 503.8
+    },
+    {
+      "dimension": 2,
+      "targetRt60Sec": 4,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 4.0001,
+      "afterBroadbandRt60Sec": 4.0001,
+      "beforeRelErrorPct": 0,
+      "afterRelErrorPct": 0,
+      "calibratedRt60ParamSec": 4,
+      "iterationCount": 0,
+      "elapsedMs": 755.1
+    },
+    {
+      "dimension": 2,
+      "targetRt60Sec": 8,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 7.9999,
+      "afterBroadbandRt60Sec": 7.9999,
+      "beforeRelErrorPct": 0,
+      "afterRelErrorPct": 0,
+      "calibratedRt60ParamSec": 8,
+      "iterationCount": 0,
+      "elapsedMs": 1395.3
+    },
+    {
+      "dimension": 4,
+      "targetRt60Sec": 0.5,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 0.5006,
+      "afterBroadbandRt60Sec": 0.5006,
+      "beforeRelErrorPct": 0.12,
+      "afterRelErrorPct": 0.12,
+      "calibratedRt60ParamSec": 0.5,
+      "iterationCount": 0,
+      "elapsedMs": 282.7
+    },
+    {
+      "dimension": 4,
+      "targetRt60Sec": 1,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 1,
+      "afterBroadbandRt60Sec": 1,
+      "beforeRelErrorPct": 0,
+      "afterRelErrorPct": 0,
+      "calibratedRt60ParamSec": 1,
+      "iterationCount": 0,
+      "elapsedMs": 311.3
+    },
+    {
+      "dimension": 4,
+      "targetRt60Sec": 2,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 2.0004,
+      "afterBroadbandRt60Sec": 2.0004,
+      "beforeRelErrorPct": 0.02,
+      "afterRelErrorPct": 0.02,
+      "calibratedRt60ParamSec": 2,
+      "iterationCount": 0,
+      "elapsedMs": 338.4
+    },
+    {
+      "dimension": 4,
+      "targetRt60Sec": 4,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 3.9997,
+      "afterBroadbandRt60Sec": 3.9997,
+      "beforeRelErrorPct": -0.01,
+      "afterRelErrorPct": -0.01,
+      "calibratedRt60ParamSec": 4,
+      "iterationCount": 0,
+      "elapsedMs": 707.5
+    },
+    {
+      "dimension": 4,
+      "targetRt60Sec": 8,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 8.0001,
+      "afterBroadbandRt60Sec": 8.0001,
+      "beforeRelErrorPct": 0,
+      "afterRelErrorPct": 0,
+      "calibratedRt60ParamSec": 8,
+      "iterationCount": 0,
+      "elapsedMs": 1238.7
+    },
+    {
+      "dimension": 8,
+      "targetRt60Sec": 0.5,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 0.5,
+      "afterBroadbandRt60Sec": 0.5,
+      "beforeRelErrorPct": 0,
+      "afterRelErrorPct": 0,
+      "calibratedRt60ParamSec": 0.5,
+      "iterationCount": 0,
+      "elapsedMs": 250.3
+    },
+    {
+      "dimension": 8,
+      "targetRt60Sec": 1,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 0.9994,
+      "afterBroadbandRt60Sec": 0.9994,
+      "beforeRelErrorPct": -0.06,
+      "afterRelErrorPct": -0.06,
+      "calibratedRt60ParamSec": 1,
+      "iterationCount": 0,
+      "elapsedMs": 296.9
+    },
+    {
+      "dimension": 8,
+      "targetRt60Sec": 2,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 2.0006,
+      "afterBroadbandRt60Sec": 2.0006,
+      "beforeRelErrorPct": 0.03,
+      "afterRelErrorPct": 0.03,
+      "calibratedRt60ParamSec": 2,
+      "iterationCount": 0,
+      "elapsedMs": 384
+    },
+    {
+      "dimension": 8,
+      "targetRt60Sec": 4,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 4.0008,
+      "afterBroadbandRt60Sec": 4.0008,
+      "beforeRelErrorPct": 0.02,
+      "afterRelErrorPct": 0.02,
+      "calibratedRt60ParamSec": 4,
+      "iterationCount": 0,
+      "elapsedMs": 745.4
+    },
+    {
+      "dimension": 8,
+      "targetRt60Sec": 8,
+      "status": "CALIBRATED",
+      "beforeBroadbandRt60Sec": 7.9992,
+      "afterBroadbandRt60Sec": 7.9992,
+      "beforeRelErrorPct": -0.01,
+      "afterRelErrorPct": -0.01,
+      "calibratedRt60ParamSec": 8,
+      "iterationCount": 0,
+      "elapsedMs": 1335.1
+    }
+  ]
+}

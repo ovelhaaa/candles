@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "delay_integrity_audit",
+  "generatedAtIso": "2026-12-12T19:39:49.070Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "invariants": {
+    "customDelaysPreservedVerbatim": true,
+    "invalidInputsStrictlyRejected": true,
+    "compactVsFlexibleEffectiveDelayIdentical": true,
+    "compactVsFlexibleAbsorptionCoeffsBitExact": true
+  },
+  "perLine": [
+    {
+      "line": 0,
+      "requestedMs": 17.3,
+      "effectiveDelaySamplesCompact": 830,
+      "effectiveDelaySamplesFlexible": 830,
+      "bufferCapacitySamplesCompact": 838,
+      "bufferCapacitySamplesFlexible": 1137,
+      "broadbandGainCompact": 0.9514487867683546,
+      "broadbandGainFlexible": 0.9514487867683546,
+      "exactExpectedGainFromEffectiveDelay": 0.9514487867683546,
+      "s1B0Identical": true,
+      "s2B0Identical": true
+    },
+    {
+      "line": 1,
+      "requestedMs": 23.9,
+      "effectiveDelaySamplesCompact": 1147,
+      "effectiveDelaySamplesFlexible": 1147,
+      "bufferCapacitySamplesCompact": 1155,
+      "bufferCapacitySamplesFlexible": 1565,
+      "broadbandGainCompact": 0.9335341471003571,
+      "broadbandGainFlexible": 0.9335341471003571,
+      "exactExpectedGainFromEffectiveDelay": 0.9335341471003571,
+      "s1B0Identical": true,
+      "s2B0Identical": true
+    },
+    {
+      "line": 2,
+      "requestedMs": 31.7,
+      "effectiveDelaySamplesCompact": 1522,
+      "effectiveDelaySamplesFlexible": 1522,
+      "bufferCapacitySamplesCompact": 1530,
+      "bufferCapacitySamplesFlexible": 2071,
+      "broadbandGainCompact": 0.9127767794511,
+      "broadbandGainFlexible": 0.9127767794511,
+      "exactExpectedGainFromEffectiveDelay": 0.9127767794511,
+      "s1B0Identical": true,
+      "s2B0Identical": true
+    },
+    {
+      "line": 3,
+      "requestedMs": 43.1,
+      "effectiveDelaySamplesCompact": 2069,
+      "effectiveDelaySamplesFlexible": 2069,
+      "bufferCapacitySamplesCompact": 2077,
+      "bufferCapacitySamplesFlexible": 2810,
+      "broadbandGainCompact": 0.8833235143908112,
+      "broadbandGainFlexible": 0.8833235143908112,
+      "exactExpectedGainFromEffectiveDelay": 0.8833235143908112,
+      "s1B0Identical": true,
+      "s2B0Identical": true
+    }
+  ]
+}

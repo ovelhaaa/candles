@@ -18,6 +18,7 @@ function makeNode(
     const raw = Object.prototype.hasOwnProperty.call(paramOverrides, k) ? paramOverrides[k] : pSpec.defaultValue;
     if (pSpec.kind === 'scalar') parameters[k] = { kind: 'scalar', value: Number(raw) };
     else if (pSpec.kind === 'expression') parameters[k] = { kind: 'expression', value: String(raw) };
+    else if (pSpec.kind === 'number_array') parameters[k] = { kind: 'number_array', value: [] };
     else parameters[k] = { kind: 'matrix', size: pSpec.size, value: pSpec.defaultValue };
   }
   return {

@@ -757,3 +757,133 @@ export function analyzeSchroederDecay(
     warnings,
   };
 }
+
+/**
+ * Explicit M3.3 decay regression status taxonomy (M3.3.0-E).
+ */
+export type DecayRegressionStatus =
+  | 'VALID'
+  | 'CALCULABLE'
+  | 'TRUNCATED'
+  | 'INDETERMINATE'
+  | 'INSUFFICIENT_FOR_CALIBRATION';
+
+export function classifyDecayRegressionStatus(res: SchroederEdcResult): DecayRegressionStatus {
+  if (
+    res.status === 'silent' ||
+    res.status === 'non_finite' ||
+    res.status === 'diverging' ||
+    res.status === 'non_decaying'
+  ) {
+    return 'INDETERMINATE';
+  }
+  if (res.status === 'insufficient_dynamic_range' || (!res.t30.valid && !res.t20.valid && !res.edt.valid)) {
+    return 'INSUFFICIENT_FOR_CALIBRATION';
+  }
+  if (res.status === 'truncated' || res.truncation.isTruncated) {
+    return 'TRUNCATED';
+  }
+  if (res.t30.valid && (res.t30.rSquared ?? 0) >= 0.95) {
+    return 'VALID';
+  }
+  if (res.t20.valid && (res.t20.rSquared ?? 0) >= 0.92) {
+    return 'VALID';
+  }
+  return 'CALCULABLE';
+}
+
+export interface MultichannelStereoDecayResult {
+  left: SchroederEdcResult;
+  right: SchroederEdcResult;
+  /** Energy-summed stereo envelope sqrt(yL[n]^2 + yR[n]^2) — never cancels anti-phase L/R! */
+  stereoEnergy: SchroederEdcResult;
+  /** Mid = (L + R) / sqrt(2) */
+  mid: SchroederEdcResult;
+  /** Side = (L - R) / sqrt(2) */
+  side: SchroederEdcResult;
+  statusLeft: DecayRegressionStatus;
+  statusRight: DecayRegressionStatus;
+  statusStereoEnergy: DecayRegressionStatus;
+  statusMid: DecayRegressionStatus;
+  statusSide: DecayRegressionStatus;
+  /** Primary RT60 estimate taken from stereoEnergy (T30 -> T20 -> EDT), null if invalid */
+  primaryRt60Sec: number | null;
+  primaryMetricUsed: 'T30' | 'T20' | 'EDT' | 'NONE';
+  /** Double-slope indicator: |EDT - T30| / T30 when both valid */
+  doubleSlopeRatio: number | null;
+}
+
+/**
+ * Evaluates Schroeder decay across all 5 stereo representations (L, R, Energy-summed Stereo, Mid, Side)
+ * without ever averaging across an invalid channel (M3.3.0-C, M3.3.32).
+ */
+export function analyzeMultichannelStereoDecay(
+  signalL: Float32Array,
+  signalR: Float32Array,
+  sampleRate: number,
+  options: SchroederAnalysisOptions = {},
+): MultichannelStereoDecayResult {
+  const n = Math.min(signalL.length, signalR.length);
+  const stereoEnv = new Float32Array(n);
+  const mid = new Float32Array(n);
+  const side = new Float32Array(n);
+  const invSqrt2 = Math.SQRT1_2;
+
+  for (let i = 0; i < n; i++) {
+    const l = signalL[i];
+    const r = signalR[i];
+    // Energy-summed amplitude: stereoEnv[i]^2 === l^2 + r^2 exactly (never cancels out-of-phase L=-R!)
+    stereoEnv[i] = Math.sqrt(l * l + r * r);
+    mid[i] = (l + r) * invSqrt2;
+    side[i] = (l - r) * invSqrt2;
+  }
+
+  const leftRes = analyzeSchroederDecay(signalL, sampleRate, options);
+  const rightRes = analyzeSchroederDecay(signalR, sampleRate, options);
+  const stereoEnergyRes = analyzeSchroederDecay(stereoEnv, sampleRate, options);
+  const midRes = analyzeSchroederDecay(mid, sampleRate, options);
+  const sideRes = analyzeSchroederDecay(side, sampleRate, options);
+
+  let primaryRt60Sec: number | null = null;
+  let primaryMetricUsed: 'T30' | 'T20' | 'EDT' | 'NONE' = 'NONE';
+  if (stereoEnergyRes.t30.valid && stereoEnergyRes.t30.valueSec !== null) {
+    primaryRt60Sec = stereoEnergyRes.t30.valueSec;
+    primaryMetricUsed = 'T30';
+  } else if (stereoEnergyRes.t20.valid && stereoEnergyRes.t20.valueSec !== null) {
+    primaryRt60Sec = stereoEnergyRes.t20.valueSec;
+    primaryMetricUsed = 'T20';
+  } else if (stereoEnergyRes.edt.valid && stereoEnergyRes.edt.valueSec !== null) {
+    primaryRt60Sec = stereoEnergyRes.edt.valueSec;
+    primaryMetricUsed = 'EDT';
+  }
+
+  const doubleSlopeRatio =
+    stereoEnergyRes.edt.valid &&
+    stereoEnergyRes.t30.valid &&
+    stereoEnergyRes.edt.valueSec !== null &&
+    stereoEnergyRes.t30.valueSec !== null &&
+    stereoEnergyRes.t30.valueSec > 1e-6
+      ? Number(
+          (
+            Math.abs(stereoEnergyRes.edt.valueSec - stereoEnergyRes.t30.valueSec) /
+            stereoEnergyRes.t30.valueSec
+          ).toFixed(4),
+        )
+      : null;
+
+  return {
+    left: leftRes,
+    right: rightRes,
+    stereoEnergy: stereoEnergyRes,
+    mid: midRes,
+    side: sideRes,
+    statusLeft: classifyDecayRegressionStatus(leftRes),
+    statusRight: classifyDecayRegressionStatus(rightRes),
+    statusStereoEnergy: classifyDecayRegressionStatus(stereoEnergyRes),
+    statusMid: classifyDecayRegressionStatus(midRes),
+    statusSide: classifyDecayRegressionStatus(sideRes),
+    primaryRt60Sec,
+    primaryMetricUsed,
+    doubleSlopeRatio,
+  };
+}

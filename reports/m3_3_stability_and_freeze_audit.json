@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "stability_and_freeze_audit",
+  "generatedAtIso": "2026-12-12T19:39:59.556Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "status": "PASS",
+  "matrixClassifications": {
+    "orthogonalHadamard": {
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "sufficientDissipationBound": 0.961843
+    },
+    "nonNormalUpperTriangular": {
+      "freezeEligibility": "FREEZE_REQUIRES_ATTENUATION",
+      "sigmaMaxA": 1.36788,
+      "spectralRadiusA": 0.85529
+    },
+    "expansiveScaledIdentity": {
+      "stabilityClass": "EXPANSIVE_OR_UNSTABLE",
+      "freezeEligibility": "FREEZE_REJECTED",
+      "runtimeFreezeRejected": true
+    }
+  },
+  "extremeRt60Checks": [
+    {
+      "rt60Sec": 0.05,
+      "allFinite": true,
+      "allPolesInsideUnitCircle": true,
+      "maxPoleRadius": 0.981294,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "isGuaranteedPassive": true
+    },
+    {
+      "rt60Sec": 60,
+      "allFinite": true,
+      "allPolesInsideUnitCircle": true,
+      "maxPoleRadius": 0.650378,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "isGuaranteedPassive": true
+    }
+  ],
+  "thirtySecondLimiterOffPresets": [
+    {
+      "presetId": "m33-neutral-chamber",
+      "presetName": "Neutral Chamber",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 1.12554,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-warm-chamber",
+      "presetName": "Warm Chamber",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.77415,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-velvet-plate-study",
+      "presetName": "Velvet Plate Study",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.61818,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-dark-ambient",
+      "presetName": "Dark Ambient",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.54687,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-airy-hall",
+      "presetName": "Airy Hall",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.78482,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-tight-studio",
+      "presetName": "Tight Studio",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.66831,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-endless-horizon",
+      "presetName": "Endless Horizon",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 0.60423,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    },
+    {
+      "presetId": "m33-compact-signature-candidate",
+      "presetName": "Compact Signature Candidate",
+      "durationSec": 30,
+      "limiterEnabled": false,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "peakAbsAmplitude": 1.01527,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "freezeEligibility": "FREEZE_SUPPORTED",
+      "passed": true
+    }
+  ]
+}

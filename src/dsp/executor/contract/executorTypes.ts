@@ -275,6 +275,10 @@ export interface StereoFdnMemoryTelemetry {
   stereoEquivalentDelayBytes: number;
   savingsBytes: number;
   fastPath: string;
+  absorptionMode?: string;
+  absorptionTopology?: string;
+  freezeEligibility?: string;
+  stabilityClass?: string;
 }
 
 export interface ExecutorNodeTelemetrySnapshot {

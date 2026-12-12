@@ -806,8 +806,17 @@ export const PRIMITIVE_TEMPORAL_CONTRACTS: Record<DspNodeType, PrimitiveTemporal
       pSpec('matrixB', 'structural', false, false, true, 'Custom injection matrix B (N x 2), preserved verbatim'),
       pSpec('matrixC', 'structural', false, false, true, 'Custom extraction matrix C (2 x N), preserved verbatim'),
       pSpec('matrixD', 'structural', true, false, true, 'Custom direct matrix D (2 x 2), preserved verbatim'),
+      pSpec('customDelaysMs', 'structural', false, true, true, 'Explicit per-line delay lengths in ms (strict length N); requires recompile'),
+      pSpec('sizeScale', 'structural', false, true, true, 'Uniform delay-length scale factor; requires recompile'),
+      pSpec('absorptionMode', 'structural', false, false, true, 'Internal loop absorption mode (0=legacy, 1=broadband, 2=dualBand, 3=threeBand); requires recompile'),
+      pSpec('absorptionTopology', 'structural', false, false, true, 'Per-line absorption filter topology (0=firstOrderShelf, 1=biquadShelf, 2=onePole); requires recompile'),
+      pSpec('rt60Sec', 'runtime_mutable', false, false, false, 'Target broadband / mid-band RT60 in seconds (hot-update with dissipation-rate smoothing)'),
+      pSpec('hfDecayRatio', 'runtime_mutable', false, false, false, 'HF decay ratio T60_HF / T60_MID (hot-update)'),
+      pSpec('lfDecayRatio', 'runtime_mutable', false, false, false, 'LF decay ratio T60_LF / T60_MID (hot-update)'),
+      pSpec('lfCrossoverHz', 'runtime_mutable', false, false, false, 'LF crossover frequency in Hz (hot-update)'),
+      pSpec('hfCrossoverHz', 'runtime_mutable', false, false, false, 'HF crossover frequency in Hz (hot-update)'),
     ],
-    mathematicalJustification: 'Causal True Stereo FDN with N mono internal delay lines (N in {2,4,8}, m_i >= 8 >= 1), rectangular injection B (N x 2), extraction C (2 x N), feedback A (N x N), and optional direct matrix D (2 x 2). When dryMix === 0 and D === 0 (and no dryMix CV), supports strictly causal READ_STATE / WRITE_STATE split with zero direct feedthrough.',
+    mathematicalJustification: 'Causal True Stereo FDN with N mono internal delay lines (N in {2,4,8}, m_i >= 8 >= 1), rectangular injection B (N x 2), extraction C (2 x N), feedback A (N x N), optional per-line causal absorption filter H_i(z) inside feedback loop, and optional direct matrix D (2 x 2). When dryMix === 0 and D === 0 (and no dryMix CV), supports strictly causal READ_STATE / WRITE_STATE split with zero direct feedthrough.',
   },
 };
 

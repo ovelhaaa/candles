@@ -55,16 +55,53 @@ export const FDN_COUPLING_INDEX: InjectionExtractionCoupling[] = [
   'asymmetric',
 ];
 
+export type AbsorptionModeName =
+  | 'LEGACY_SCALAR_DAMPING'
+  | 'BROADBAND_RT60'
+  | 'DUAL_BAND_RT60'
+  | 'THREE_BAND_RT60';
+
+export const ABSORPTION_MODE_INDEX: AbsorptionModeName[] = [
+  'LEGACY_SCALAR_DAMPING',
+  'BROADBAND_RT60',
+  'DUAL_BAND_RT60',
+  'THREE_BAND_RT60',
+];
+
+export type AbsorptionTopologyName = 'firstOrderShelf' | 'biquadShelf' | 'onePole';
+
+export const ABSORPTION_TOPOLOGY_INDEX: AbsorptionTopologyName[] = [
+  'firstOrderShelf',
+  'biquadShelf',
+  'onePole',
+];
+
 export interface StereoFdnResolvedLayout {
   dimension: FdnDimension;
   sampleRate: number;
   strategy: DelayDistributionStrategy;
   minDelayMs: number;
   maxDelayMs: number;
+  sizeScale: number;
   seed: number;
+  /** True when explicit customDelaysMs was supplied and used verbatim */
+  usedCustomDelays: boolean;
+  /** Requested per-line delays in ms (after sizeScale, before integer sample quantization) */
+  requestedDelaysMs: number[];
+  /** Effective integer loop delay lengths m_i >= 8 samples (used for READ_STATE and RT60 D_i = m_i / fs) */
+  effectiveDelaysSamples: number[];
+  /** Effective loop delay lengths in seconds D_i = m_i / fs */
+  effectiveDelaysSec: number[];
+  /** Alias for effectiveDelaysSamples (M3.2 compatibility) */
   delaysSamples: number[];
+  /** Effective per-line delays in ms = (m_i / fs) * 1000 */
   delaysMs: number[];
+  /** Allocated circular buffer capacities per line c_i = m_i + guardSamples_i + modulationMarginSamples_i */
   capacitiesSamples: number[];
+  /** Per-line interpolator/write-pointer guard samples (excluded from effective delay m_i) */
+  guardSamples: number[];
+  /** Per-line headroom / modulation margin samples (excluded from effective delay m_i) */
+  modulationMarginSamples: number[];
   /** Exact total mono delay buffer samples across all N lines (single Float32 channel!) */
   totalDelayBufferSamples: number;
   monoDelayBytes: number;
@@ -75,6 +112,16 @@ export interface StereoFdnResolvedLayout {
   dryMix: number;
   wetMix: number;
   freeze: boolean;
+  /** M3.3 per-line internal absorption configuration */
+  absorptionMode: AbsorptionModeName;
+  absorptionModeIndex: number;
+  absorptionTopology: AbsorptionTopologyName;
+  absorptionTopologyIndex: number;
+  rt60Sec: number;
+  hfDecayRatio: number;
+  lfDecayRatio: number;
+  lfCrossoverHz: number;
+  hfCrossoverHz: number;
   matrixFamily: FeedbackMatrixFamily;
   sparseMode: SparseOrthogonalMode;
   injectionFamily: InjectionFamily;
@@ -97,15 +144,24 @@ export interface StereoFdnRawParams {
   delayStrategy?: number | DelayDistributionStrategy;
   minDelayMs?: number;
   maxDelayMs?: number;
+  sizeScale?: number;
   feedbackGain?: number;
   damping?: number;
   dryMix?: number;
   wetMix?: number;
   freeze?: number;
   seed?: number;
-  /** Optional explicit custom delays in ms (comma-separated or numeric array) */
+  /** M3.3 internal per-line absorption parameters (default absorptionMode = 0 preserves M3.2 bit-exact!) */
+  absorptionMode?: number | AbsorptionModeName;
+  absorptionTopology?: number | AbsorptionTopologyName;
+  rt60Sec?: number;
+  hfDecayRatio?: number;
+  lfDecayRatio?: number;
+  lfCrossoverHz?: number;
+  hfCrossoverHz?: number;
+  /** Optional explicit custom delays in ms (strict length N; invalid input throws, zero silent fallback) */
   customDelaysMs?: number[];
-  /** Optional explicit rectangular matrices preserved verbatim */
+  /** Optional explicit rectangular matrices preserved verbatim (strict dimensions & finiteness) */
   matrixA?: RectangularMatrixData | number[][];
   matrixB?: RectangularMatrixData | number[][];
   matrixC?: RectangularMatrixData | number[][];
@@ -125,32 +181,69 @@ function resolveEnum<T extends string>(
   return fallback;
 }
 
-function normalizeRectangularInput(
+function isEmptyMatrixInput(input: RectangularMatrixData | number[][] | undefined): boolean {
+  if (!input) return true;
+  if (Array.isArray(input)) return input.length === 0;
+  return input.rows === 0 && input.cols === 0 && input.values.length === 0;
+}
+
+/**
+ * Strictly validates and normalizes a rectangular matrix input (M3.3.0-B).
+ * Returns null ONLY when input is omitted or explicitly empty.
+ * Throws a descriptive error on ANY dimension mismatch or non-finite cell (ZERO silent fallback!).
+ */
+function normalizeRectangularInputStrict(
   input: RectangularMatrixData | number[][] | undefined,
   expectedRows: number,
   expectedCols: number,
+  label: string,
 ): RectangularMatrixData | null {
-  if (!input) return null;
+  if (isEmptyMatrixInput(input)) return null;
   if (Array.isArray(input)) {
-    if (input.length !== expectedRows) return null;
+    if (input.length !== expectedRows) {
+      throw new Error(
+        `INVALID_STEREO_FDN_MATRIX: ${label} row count (${input.length}) does not match expected ${expectedRows}x${expectedCols}.`,
+      );
+    }
     const values: number[] = [];
     for (let r = 0; r < expectedRows; r++) {
-      if (!Array.isArray(input[r]) || input[r].length !== expectedCols) return null;
+      if (!Array.isArray(input[r]) || input[r].length !== expectedCols) {
+        throw new Error(
+          `INVALID_STEREO_FDN_MATRIX: ${label} row ${r} column count (${Array.isArray(input[r]) ? input[r].length : 'non-array'}) does not match expected ${expectedRows}x${expectedCols}.`,
+        );
+      }
       for (let c = 0; c < expectedCols; c++) {
-        values.push(Number.isFinite(input[r][c]) ? input[r][c] : 0);
+        const cell = input[r][c];
+        if (typeof cell !== 'number' || !Number.isFinite(cell)) {
+          throw new Error(
+            `INVALID_STEREO_FDN_MATRIX: ${label}[${r}][${c}] is non-finite (${String(cell)}).`,
+          );
+        }
+        values.push(cell);
       }
     }
     return { rows: expectedRows, cols: expectedCols, values };
   }
   if (
+    input &&
+    typeof input === 'object' &&
     input.rows === expectedRows &&
     input.cols === expectedCols &&
     Array.isArray(input.values) &&
     input.values.length === expectedRows * expectedCols
   ) {
+    for (let i = 0; i < input.values.length; i++) {
+      if (typeof input.values[i] !== 'number' || !Number.isFinite(input.values[i])) {
+        throw new Error(
+          `INVALID_STEREO_FDN_MATRIX: ${label}.values[${i}] is non-finite (${String(input.values[i])}).`,
+        );
+      }
+    }
     return { rows: input.rows, cols: input.cols, values: [...input.values] };
   }
-  return null;
+  throw new Error(
+    `INVALID_STEREO_FDN_MATRIX: ${label} dimensions (${(input as RectangularMatrixData)?.rows ?? '?'}x${(input as RectangularMatrixData)?.cols ?? '?'}) do not match expected ${expectedRows}x${expectedCols}.`,
+  );
 }
 
 export function normalizeFdnDimension(raw?: number): FdnDimension {
@@ -164,9 +257,15 @@ export function normalizeFdnDimension(raw?: number): FdnDimension {
  * Resolves exact mono delay buffers, capacities, and rectangular matrices (A, B, C, D)
  * for a `stereoFdn` node deterministically.
  *
- * Compact vs Flexible capacity policy:
- *   - Compact: capacity_i = ceil(delay_i) + 8 guard samples (tight exact mono buffer)
- *   - Flexible: capacity_i = max(ceil(delay_i) + 8, ceil(maxDelayCapMs * sr / 1000) + 8)
+ * Strictly separates:
+ *   - requestedDelaysMs (target ms before sample quantization)
+ *   - effectiveDelaysSamples / effectiveDelaysSec (actual loop delay m_i used for READ_STATE & RT60)
+ *   - guardSamples & modulationMarginSamples (excluded from effective delay m_i)
+ *   - capacitiesSamples = effectiveDelaysSamples + guardSamples + modulationMarginSamples
+ *
+ * Compact vs Flexible capacity policy (exact M3.2 parity):
+ *   - Compact: guard = 8, modMargin = 0 -> capacity_i = m_i + 8
+ *   - Flexible: guard = 16, modMargin = max(0, ceil(m_i * 1.35) - m_i) -> capacity_i = ceil(m_i * 1.35) + 16
  */
 export function resolveStereoFdnLayout(
   raw: StereoFdnRawParams,
@@ -180,20 +279,39 @@ export function resolveStereoFdnLayout(
     [...DIFFUSER_STRATEGY_INDEX, 'custom'],
     'primeOriented',
   );
-  const minDelayMs = Math.max(1.0, Math.min(200, Number.isFinite(raw.minDelayMs) ? raw.minDelayMs! : 11.3));
-  const maxDelayMs = Math.max(
-    minDelayMs + 1.0,
+  const sizeScale = Number.isFinite(raw.sizeScale)
+    ? Math.max(0.25, Math.min(4.0, raw.sizeScale!))
+    : 1.0;
+  const baseMinDelayMs = Math.max(1.0, Math.min(200, Number.isFinite(raw.minDelayMs) ? raw.minDelayMs! : 11.3));
+  const baseMaxDelayMs = Math.max(
+    baseMinDelayMs + 1.0,
     Math.min(400, Number.isFinite(raw.maxDelayMs) ? raw.maxDelayMs! : 37.9),
   );
+  const minDelayMs = Math.max(0.25, Math.min(800, baseMinDelayMs * sizeScale));
+  const maxDelayMs = Math.max(minDelayMs + 0.5, Math.min(1600, baseMaxDelayMs * sizeScale));
   const seed = Math.max(1, Math.round(Number.isFinite(raw.seed) ? raw.seed! : 1337));
 
-  let delaysSamples: number[];
-  if (
-    Array.isArray(raw.customDelaysMs) &&
-    raw.customDelaysMs.length === dimension &&
-    raw.customDelaysMs.every((d) => Number.isFinite(d) && d > 0)
-  ) {
-    delaysSamples = raw.customDelaysMs.map((ms) => Math.max(8, Math.round((ms / 1000) * sr)));
+  let usedCustomDelays = false;
+  let requestedDelaysMs: number[];
+  let effectiveDelaysSamples: number[];
+
+  if (raw.customDelaysMs !== undefined && raw.customDelaysMs.length > 0) {
+    if (!Array.isArray(raw.customDelaysMs) || raw.customDelaysMs.length !== dimension) {
+      throw new Error(
+        `INVALID_STEREO_FDN_DELAYS: customDelaysMs length (${Array.isArray(raw.customDelaysMs) ? raw.customDelaysMs.length : 'non-array'}) must equal dimension N=${dimension}.`,
+      );
+    }
+    for (let i = 0; i < dimension; i++) {
+      const d = raw.customDelaysMs[i];
+      if (typeof d !== 'number' || !Number.isFinite(d) || d < 0.2 || d > 2000) {
+        throw new Error(
+          `INVALID_STEREO_FDN_DELAYS: customDelaysMs[${i}]=${String(d)} must be a finite number in [0.2, 2000] ms.`,
+        );
+      }
+    }
+    usedCustomDelays = true;
+    requestedDelaysMs = raw.customDelaysMs.map((ms) => Number((ms * sizeScale).toFixed(4)));
+    effectiveDelaysSamples = requestedDelaysMs.map((ms) => Math.max(8, Math.round((ms / 1000) * sr)));
   } else {
     const dist = generateDelayDistribution({
       strategy: strategy === 'custom' ? 'primeOriented' : strategy,
@@ -204,18 +322,22 @@ export function resolveStereoFdnLayout(
       seed,
       channelOffset: 0,
     });
-    delaysSamples = dist.effectiveSamples.map((s) => Math.max(8, Math.round(s)));
+    requestedDelaysMs = dist.entries.map((e) => Number(e.requestedMs.toFixed(4)));
+    effectiveDelaysSamples = dist.effectiveSamples.map((s) => Math.max(8, Math.round(s)));
   }
 
-  const delaysMs = delaysSamples.map((s) => Number(((s / sr) * 1000).toFixed(4)));
+  const effectiveDelaysSec = effectiveDelaysSamples.map((s) => s / sr);
+  const delaysSamples = [...effectiveDelaysSamples];
+  const delaysMs = effectiveDelaysSamples.map((s) => Number(((s / sr) * 1000).toFixed(4)));
 
-  // Capacity policy: compact allocates exact mono delay + 8 guard samples; flexible adds 35% headroom
-  const capacitiesSamples = delaysSamples.map((d) => {
-    if (memoryProfile === 'compact') {
-      return d + 8;
-    }
-    return Math.ceil(d * 1.35) + 16;
-  });
+  // Capacity policy: strictly separated into effective delay + guard + modulation/headroom margin
+  const guardSamples = effectiveDelaysSamples.map(() => (memoryProfile === 'compact' ? 8 : 16));
+  const modulationMarginSamples = effectiveDelaysSamples.map((d) =>
+    memoryProfile === 'compact' ? 0 : Math.max(0, Math.ceil(d * 1.35) - d),
+  );
+  const capacitiesSamples = effectiveDelaysSamples.map(
+    (d, i) => d + guardSamples[i] + modulationMarginSamples[i],
+  );
 
   const mem = computeMonoFdnDelayMemory(capacitiesSamples);
 
@@ -245,10 +367,26 @@ export function resolveStereoFdnLayout(
     'independent',
   );
 
-  const customA = normalizeRectangularInput(raw.matrixA, dimension, dimension);
-  const customB = normalizeRectangularInput(raw.matrixB, dimension, 2);
-  const customC = normalizeRectangularInput(raw.matrixC, 2, dimension);
-  const customD = normalizeRectangularInput(raw.matrixD, 2, 2);
+  const customA = normalizeRectangularInputStrict(raw.matrixA, dimension, dimension, 'matrixA');
+  const customB = normalizeRectangularInputStrict(raw.matrixB, dimension, 2, 'matrixB');
+  const customC = normalizeRectangularInputStrict(raw.matrixC, 2, dimension, 'matrixC');
+  const customD = normalizeRectangularInputStrict(raw.matrixD, 2, 2, 'matrixD');
+
+  if (matrixFamily === 'custom' && !customA) {
+    throw new Error(
+      `INVALID_STEREO_FDN_MATRIX: matrixFamily='custom' requires explicit ${dimension}x${dimension} matrixA.`,
+    );
+  }
+  if (injectionFamily === 'custom' && !customB) {
+    throw new Error(
+      `INVALID_STEREO_FDN_MATRIX: injectionFamily='custom' requires explicit ${dimension}x2 matrixB.`,
+    );
+  }
+  if (extractionFamily === 'custom' && !customC) {
+    throw new Error(
+      `INVALID_STEREO_FDN_MATRIX: extractionFamily='custom' requires explicit 2x${dimension} matrixC.`,
+    );
+  }
 
   const effectiveMatrixFamily: FeedbackMatrixFamily =
     matrixFamily === 'custom' || customA ? 'custom' : matrixFamily;
@@ -297,16 +435,49 @@ export function resolveStereoFdnLayout(
     : 0.18;
   const freeze = Boolean(raw.freeze && raw.freeze >= 0.5);
 
+  const absorptionMode = resolveEnum<AbsorptionModeName>(
+    raw.absorptionMode,
+    ABSORPTION_MODE_INDEX,
+    'LEGACY_SCALAR_DAMPING',
+  );
+  const absorptionModeIndex = ABSORPTION_MODE_INDEX.indexOf(absorptionMode);
+  const absorptionTopology = resolveEnum<AbsorptionTopologyName>(
+    raw.absorptionTopology,
+    ABSORPTION_TOPOLOGY_INDEX,
+    'firstOrderShelf',
+  );
+  const absorptionTopologyIndex = ABSORPTION_TOPOLOGY_INDEX.indexOf(absorptionTopology);
+  const rt60Sec = Number.isFinite(raw.rt60Sec) ? Math.max(0.05, Math.min(60.0, raw.rt60Sec!)) : 2.0;
+  const hfDecayRatio = Number.isFinite(raw.hfDecayRatio)
+    ? Math.max(0.05, Math.min(2.0, raw.hfDecayRatio!))
+    : 0.5;
+  const lfDecayRatio = Number.isFinite(raw.lfDecayRatio)
+    ? Math.max(0.1, Math.min(2.5, raw.lfDecayRatio!))
+    : 1.0;
+  const lfCrossoverHz = Number.isFinite(raw.lfCrossoverHz)
+    ? Math.max(40, Math.min(2000, raw.lfCrossoverHz!))
+    : 250;
+  const hfCrossoverHz = Number.isFinite(raw.hfCrossoverHz)
+    ? Math.max(500, Math.min(16000, raw.hfCrossoverHz!))
+    : 3500;
+
   return {
     dimension,
     sampleRate: sr,
     strategy,
     minDelayMs,
     maxDelayMs,
+    sizeScale,
     seed,
+    usedCustomDelays,
+    requestedDelaysMs,
+    effectiveDelaysSamples,
+    effectiveDelaysSec,
     delaysSamples,
     delaysMs,
     capacitiesSamples,
+    guardSamples,
+    modulationMarginSamples,
     totalDelayBufferSamples: mem.totalSamples,
     monoDelayBytes: mem.monoDelayBytes,
     stereoEquivalentDelayBytes: mem.stereoEquivalentDelayBytes,
@@ -316,6 +487,15 @@ export function resolveStereoFdnLayout(
     dryMix,
     wetMix,
     freeze,
+    absorptionMode,
+    absorptionModeIndex,
+    absorptionTopology,
+    absorptionTopologyIndex,
+    rt60Sec,
+    hfDecayRatio,
+    lfDecayRatio,
+    lfCrossoverHz,
+    hfCrossoverHz,
     matrixFamily: effectiveMatrixFamily,
     sparseMode,
     injectionFamily: customB ? 'custom' : injectionFamily,

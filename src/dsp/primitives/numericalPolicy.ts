@@ -40,6 +40,12 @@ export const DSP_POLICY = {
   stereoFdnFeedbackGain: [-1.05, 1.05] as const,
   stereoFdnDamping: [0, 0.98] as const,
   stereoFdnMix: [0, 2] as const,
+  stereoFdnRt60Sec: [0.05, 60.0] as const,
+  stereoFdnHfDecayRatio: [0.05, 2.0] as const,
+  stereoFdnLfDecayRatio: [0.1, 2.5] as const,
+  stereoFdnLfCrossoverHz: [40, 2000] as const,
+  stereoFdnHfCrossoverHz: [500, 16000] as const,
+  stereoFdnSizeScale: [0.25, 4.0] as const,
   smoothingConvergenceEps: 1e-7,
   maxFaultLogEntries: 256,
   maxBufferLimitEvents: 64,
@@ -70,7 +76,17 @@ export const SMOOTHING_MS_BY_NODE_TYPE: Partial<Record<DspNodeType, Readonly<Rec
   nestedAllpass: { outerGain: 8, midGain: 8, innerGain: 8 },
   modAllpass: { delayMs: 10, gain: 8, modDepthMs: 8 },
   stereoRotate: { angleDeg: 6 },
-  stereoFdn: { feedbackGain: 8, damping: 8, dryMix: 6, wetMix: 6 },
+  stereoFdn: {
+    feedbackGain: 8,
+    damping: 8,
+    dryMix: 6,
+    wetMix: 6,
+    rt60Sec: 12,
+    hfDecayRatio: 12,
+    lfDecayRatio: 12,
+    lfCrossoverHz: 12,
+    hfCrossoverHz: 12,
+  },
 };
 
 export function clampVal(v: number, lo: number, hi: number): number {

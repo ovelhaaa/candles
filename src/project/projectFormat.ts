@@ -348,29 +348,56 @@ function validateNodeList(
       if (mVal !== undefined && !checkMatrix(mVal, 'params.matrix')) continue;
     }
 
-    // Validate optional rectangular matrices for stereoFdn (A, B, C, D) without forcing square or mutating coefficients
+    // Validate optional rectangular matrices (A, B, C, D) and customDelaysMs for stereoFdn strictly against N
     if (nodeType === 'stereoFdn' && isPlainObject(data.params)) {
-      const rectKeys = ['matrixA', 'matrixB', 'matrixC', 'matrixD'] as const;
+      const pObj = data.params as Record<string, unknown>;
+      const rawDimEntry = pObj.dimension;
+      const rawDimNum = isPlainObject(rawDimEntry) && 'value' in rawDimEntry ? Number(rawDimEntry.value) : Number(rawDimEntry);
+      const expectedN = Number.isFinite(rawDimNum) ? (rawDimNum <= 2 ? 2 : rawDimNum >= 8 ? 8 : 4) : 4;
+
+      // Validate customDelaysMs if present and non-empty
+      if ('customDelaysMs' in pObj) {
+        const entry = pObj.customDelaysMs;
+        const arrVal = isPlainObject(entry) && 'value' in entry ? entry.value : entry;
+        if (arrVal !== undefined && !(Array.isArray(arrVal) && arrVal.length === 0)) {
+          if (!Array.isArray(arrVal) || arrVal.length !== expectedN) {
+            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.customDelaysMs length must match dimension N=${expectedN}.`);
+            continue;
+          }
+          const badIdx = arrVal.findIndex((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 0.2 || v > 2000);
+          if (badIdx >= 0) {
+            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.customDelaysMs[${badIdx}] must be finite in [0.2, 2000] ms.`);
+            continue;
+          }
+        }
+      }
+
+      const rectExpectations: ReadonlyArray<readonly ['matrixA' | 'matrixB' | 'matrixC' | 'matrixD', number, number]> = [
+        ['matrixA', expectedN, expectedN],
+        ['matrixB', expectedN, 2],
+        ['matrixC', 2, expectedN],
+        ['matrixD', 2, 2],
+      ];
       let rectInvalid = false;
-      for (const rk of rectKeys) {
-        if (!(rk in data.params)) continue;
-        const entry = (data.params as Record<string, unknown>)[rk];
+      for (const [rk, expRows, expCols] of rectExpectations) {
+        if (!(rk in pObj)) continue;
+        const entry = pObj[rk];
         const mVal = isPlainObject(entry) && 'value' in entry ? entry.value : entry;
         if (mVal === undefined || (Array.isArray(mVal) && mVal.length === 0)) continue;
-        if (!Array.isArray(mVal) || mVal.length > MAX_MATRIX_DIM) {
-          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid params.${rk} dimensions (max ${MAX_MATRIX_DIM}).`);
+        if (!Array.isArray(mVal) || mVal.length !== expRows) {
+          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} must have ${expRows} rows for N=${expectedN}.`);
           rectInvalid = true;
           break;
         }
         const cols = Array.isArray(mVal[0]) ? mVal[0].length : 0;
-        if (cols < 1 || cols > MAX_MATRIX_DIM) {
-          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): invalid params.${rk} column count (${cols}).`);
+        if (cols !== expCols) {
+          errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} must have ${expCols} columns for N=${expectedN} (got ${cols}).`);
           rectInvalid = true;
           break;
         }
         for (const row of mVal) {
-          if (!Array.isArray(row) || row.length !== cols) {
-            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} rows must have equal length ${cols}.`);
+          if (!Array.isArray(row) || row.length !== expCols) {
+            errors.push(`${pathLabel}.nodes[${i}] (${raw.id}): params.${rk} rows must have equal length ${expCols}.`);
             rectInvalid = true;
             break;
           }

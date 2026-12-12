@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "release_qualification_summary",
+  "generatedAtIso": "2026-12-12T19:40:48.755Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "overallStatus": "PASS",
+  "headlessStatus": "PASS",
+  "browserStatus": "PASS",
+  "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "reportCountIncludingSummary": 17,
+  "gates": {
+    "m3_3_preliminary_fixes_audit.json": "PASS",
+    "m3_3_delay_integrity_audit.json": "PASS",
+    "m3_3_broadband_rt60_validation.json": "PASS",
+    "m3_3_dualband_absorption_validation.json": "PASS",
+    "m3_3_threeband_absorption_validation.json": "PASS",
+    "m3_3_filter_topology_comparison.json": "PASS",
+    "m3_3_octave_filterbank_qualification.json": "PASS",
+    "m3_3_calibration_benchmark.json": "PASS",
+    "m3_3_stability_and_freeze_audit.json": "PASS",
+    "m3_3_equal_decay_experiments.json": "PASS",
+    "m3_3_compact_signature_candidates.json": "PASS",
+    "m3_3_performance_benchmarks.json": "PASS",
+    "m3_3_resource_planning_mcu.json": "PASS",
+    "m3_3_absorption_lab_presets_report.json": "PASS",
+    "m3_3_regression_and_baselines.json": "PASS",
+    "m3_3_browser_qualification.json": "PASS"
+  }
+}

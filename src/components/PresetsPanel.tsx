@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { PRESETS } from '../config/presets';
 import { DIFFUSION_LAB_PRESETS, DiffusionLabPreset } from '../config/diffusionPresets';
 import { STEREO_FDN_LAB_PRESETS, StereoFdnLabPreset } from '../config/stereoFdnPresets';
+import { ABSORPTION_LAB_PRESETS, AbsorptionLabPreset } from '../config/absorptionPresets';
 import { generateCpp } from '../utils/cppGenerator';
 import { audioEngine } from '../audio/AudioEngine';
 import {
@@ -40,7 +41,7 @@ export function PresetsPanel() {
   const [newPresetName, setNewPresetName] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'stereoFdnLab' | 'projects' | 'code'>('presets');
+  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'stereoFdnLab' | 'absorptionLab' | 'projects' | 'code'>('presets');
   const [projectStatus, setProjectStatus] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,7 +87,7 @@ export function PresetsPanel() {
     setPresetsOpen(false);
   };
 
-  const loadDiffusionLabPreset = (preset: DiffusionLabPreset | StereoFdnLabPreset) => {
+  const loadDiffusionLabPreset = (preset: DiffusionLabPreset | StereoFdnLabPreset | AbsorptionLabPreset) => {
     audioEngine.requestStateResetOnNextSync();
     if (runtimeEngine !== 'causal_topological_v1') {
       setRuntimeEngine('causal_topological_v1');
@@ -223,7 +224,7 @@ export function PresetsPanel() {
         className="fixed inset-0 bg-slate-950/70 z-40 transition-opacity"
         onClick={() => setPresetsOpen(false)}
       />
-      <div className="fixed inset-x-0 bottom-0 sm:top-0 sm:left-auto sm:right-0 sm:w-96 sm:h-full bg-slate-900 border-t sm:border-t-0 sm:border-l border-slate-700 sm:bottom-auto shadow-2xl z-50 flex flex-col transition-transform transform rounded-t-3xl sm:rounded-none max-h-[85vh] sm:max-h-full">
+      <div className="fixed inset-x-0 bottom-0 sm:top-0 sm:left-auto sm:right-0 sm:w-[420px] sm:h-full bg-slate-900 border-t sm:border-t-0 sm:border-l border-slate-700 sm:bottom-auto shadow-2xl z-50 flex flex-col transition-transform transform rounded-t-3xl sm:rounded-none max-h-[85vh] sm:max-h-full">
         <div className="flex justify-between items-center p-4 border-b border-slate-800">
           <div className="flex items-center space-x-2">
             <List className="text-slate-400" size={20} />
@@ -241,35 +242,42 @@ export function PresetsPanel() {
           <button
             onClick={() => setViewMode('presets')}
             data-testid="presets-tab-classic"
-            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'presets' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             Classic
           </button>
           <button
             onClick={() => setViewMode('diffusionLab')}
             data-testid="presets-tab-diffusion-lab"
-            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'diffusionLab' ? 'bg-indigo-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'diffusionLab' ? 'bg-indigo-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             Diffusion
           </button>
           <button
             onClick={() => setViewMode('stereoFdnLab')}
             data-testid="presets-tab-stereo-fdn"
-            className={`flex-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'stereoFdnLab' ? 'bg-cyan-600 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'stereoFdnLab' ? 'bg-cyan-600 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}
           >
-            Stereo FDN
+            FDN
+          </button>
+          <button
+            onClick={() => setViewMode('absorptionLab')}
+            data-testid="presets-tab-absorption-lab"
+            className={`flex-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'absorptionLab' ? 'bg-teal-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            Absorb
           </button>
           <button
             onClick={() => setViewMode('projects')}
             data-testid="presets-tab-projects"
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'projects' ? 'bg-emerald-600 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             <FolderKanban size={11} />
             <span>Projects</span>
           </button>
           <button
             onClick={() => setViewMode('code')}
-            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 text-[10px] font-semibold rounded-md transition-colors ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`flex-1 flex items-center justify-center space-x-1 py-1.5 px-1 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'code' ? 'bg-blue-600 outline outline-1 outline-blue-500 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
           >
             <Code2 size={11} />
             <span>C++</span>
@@ -277,7 +285,41 @@ export function PresetsPanel() {
         </div>
 
         <div className="px-4 pb-4 flex-1 overflow-y-auto min-h-0 space-y-6 flex flex-col">
-          {viewMode === 'stereoFdnLab' ? (
+          {viewMode === 'absorptionLab' ? (
+            <div className="space-y-3">
+              <div className="text-xs text-slate-400 leading-relaxed bg-teal-950/30 border border-teal-800/40 rounded-lg p-2.5">
+                <strong className="text-teal-200">Absorption Lab (M3.3 Experimental)</strong> — 8 causal-only
+                presets with per-line frequency-dependent loop absorption H_i(z) and calibrated RT60(f). Loading
+                automatically activates{' '}
+                <span className="font-mono text-emerald-300">causal_topological_v1</span>. Status:{' '}
+                <span className="font-mono text-amber-300">LISTENING_QUALIFICATION_PENDING</span>.
+              </div>
+              <div className="space-y-2">
+                {ABSORPTION_LAB_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    data-testid={`absorption-preset-${preset.id}`}
+                    onClick={() => loadDiffusionLabPreset(preset)}
+                    className="w-full text-left bg-slate-800/60 hover:bg-slate-800 border border-teal-900/50 hover:border-teal-500/60 p-3 rounded-xl transition-all group flex items-start space-x-3 cursor-pointer"
+                  >
+                    <div className="mt-0.5 bg-teal-500/15 p-1.5 rounded-lg text-teal-300 group-hover:bg-teal-500 group-hover:text-slate-950 transition-all">
+                      <Upload size={15} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-100 text-sm truncate">{preset.name}</span>
+                        <span className="text-[10px] font-mono text-teal-300 shrink-0 tabular-nums">
+                          N={preset.dimension} · T60={preset.targetRt60Sec}s
+                          {preset.memoryTargetKiB ? ` · ≤${preset.memoryTargetKiB}K` : ''}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5 leading-snug">{preset.description}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : viewMode === 'stereoFdnLab' ? (
             <div className="space-y-3">
               <div className="text-xs text-slate-400 leading-relaxed bg-cyan-950/30 border border-cyan-800/40 rounded-lg p-2.5">
                 <strong className="text-cyan-200">Stereo FDN Lab (M3.2 Experimental)</strong> — 7 causal-only True

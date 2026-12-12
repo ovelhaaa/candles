@@ -17,12 +17,18 @@ import {
   runEqualMemoryComparison,
 } from '../dsp/diffusion/diffusionDesigner';
 import {
+  FdnDesignerSpec,
   FdnEqualMemoryComparisonReport,
   FdnParameterSweepConfig,
   FdnParameterSweepResult,
   runFdnEqualMemoryComparison,
   runFdnParameterSweep,
 } from '../dsp/fdn/designer/fdnDesigner';
+import {
+  AbsorptionCalibrationResult,
+  calibrateFdnAbsorption,
+  CalibrationMode,
+} from '../dsp/absorption';
 import type { LabWorkerRequest, LabWorkerResponse } from './labExperimentWorker';
 
 export interface WorkerProgressInfo {
@@ -328,6 +334,79 @@ export class LabExperimentWorkerClient {
         type: 'FDN_SWEEP',
         requestId,
         config,
+      } satisfies LabWorkerRequest);
+    });
+  }
+
+  public async runAbsorptionCalibration(
+    spec: FdnDesignerSpec,
+    options: {
+      calibrationMode?: CalibrationMode;
+      measureOnly?: boolean;
+      maxIterations?: number;
+      timeoutMs?: number;
+      maxCaptureSec?: number;
+    } = {},
+    onProgress?: (p: WorkerProgressInfo) => void,
+  ): Promise<{ result: AbsorptionCalibrationResult; meta: LabWorkerExecutionMeta }> {
+    if (this.activeRequestId !== null) {
+      this.cancelActive();
+    }
+    const requestId = this.nextRequestId++;
+    this.activeRequestId = requestId;
+
+    const worker = this.ensureWorker();
+    if (!worker) {
+      const result = calibrateFdnAbsorption(spec, {
+        ...options,
+        onProgress: (p) =>
+          onProgress?.({ completed: p.iteration, total: p.maxIterations, label: p.phase }),
+      });
+      if (this.activeRequestId === requestId) this.activeRequestId = null;
+      return {
+        result,
+        meta: { executedInWorker: false, requestId, cancelled: result.cancelled },
+      };
+    }
+
+    return new Promise((resolve, reject) => {
+      this.activeReject = reject;
+      worker.onmessage = (ev: MessageEvent<LabWorkerResponse>) => {
+        const msg = ev.data;
+        if (!msg || msg.requestId !== requestId || this.activeRequestId !== requestId) return;
+
+        if (msg.type === 'PROGRESS') {
+          onProgress?.({ completed: msg.completed, total: msg.total, label: msg.label });
+        } else if (msg.type === 'ABSORPTION_CALIBRATE_RESULT') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          resolve({
+            result: msg.result,
+            meta: { executedInWorker: true, requestId, cancelled: msg.result.cancelled },
+          });
+        } else if (msg.type === 'ERROR') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          reject(new Error(msg.error));
+        }
+      };
+
+      worker.onerror = (err) => {
+        if (this.activeRequestId !== requestId) return;
+        this.activeRequestId = null;
+        this.activeReject = null;
+        reject(new Error(err.message || 'Lab worker error'));
+      };
+
+      worker.postMessage({
+        type: 'ABSORPTION_CALIBRATE',
+        requestId,
+        spec,
+        calibrationMode: options.calibrationMode,
+        measureOnly: options.measureOnly,
+        maxIterations: options.maxIterations,
+        timeoutMs: options.timeoutMs,
+        maxCaptureSec: options.maxCaptureSec,
       } satisfies LabWorkerRequest);
     });
   }

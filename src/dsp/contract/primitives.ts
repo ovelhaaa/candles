@@ -44,6 +44,17 @@ export interface MatrixParamSpec {
   allowEmpty?: boolean;
 }
 
+export interface NumberArrayParamSpec {
+  kind: 'number_array';
+  defaultValue: number[];
+  min?: number;
+  max?: number;
+  unit?: string;
+  cvModulatable: false;
+  structural?: boolean;
+  allowEmpty?: boolean;
+}
+
 export interface ExpressionParamSpec {
   kind: 'expression';
   defaultValue: string;
@@ -51,7 +62,7 @@ export interface ExpressionParamSpec {
   structural?: boolean;
 }
 
-export type ParamSpec = ScalarParamSpec | MatrixParamSpec | ExpressionParamSpec;
+export type ParamSpec = ScalarParamSpec | MatrixParamSpec | NumberArrayParamSpec | ExpressionParamSpec;
 
 export interface PrimitiveSpec {
   type: DspNodeType;
@@ -906,6 +917,15 @@ export const PRIMITIVE_SPECS: Record<DspNodeType, PrimitiveSpec> = {
       matrixB: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
       matrixC: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
       matrixD: { kind: 'matrix', size: 0, defaultValue: [], cvModulatable: false, structural: true, allowRectangular: true, allowEmpty: true },
+      customDelaysMs: { kind: 'number_array', defaultValue: [], min: 0.2, max: 2000, unit: 'ms', cvModulatable: false, structural: true, allowEmpty: true },
+      sizeScale: { kind: 'scalar', defaultValue: 1.0, min: 0.25, max: 4.0, unit: 'x', cvModulatable: false, structural: true },
+      absorptionMode: { kind: 'scalar', defaultValue: 0, min: 0, max: 3, cvModulatable: false, structural: true },
+      absorptionTopology: { kind: 'scalar', defaultValue: 0, min: 0, max: 2, cvModulatable: false, structural: true },
+      rt60Sec: { kind: 'scalar', defaultValue: 2.0, min: 0.05, max: 60.0, unit: 's', cvModulatable: false },
+      hfDecayRatio: { kind: 'scalar', defaultValue: 0.5, min: 0.05, max: 2.0, unit: 'ratio', cvModulatable: false },
+      lfDecayRatio: { kind: 'scalar', defaultValue: 1.0, min: 0.1, max: 2.5, unit: 'ratio', cvModulatable: false },
+      lfCrossoverHz: { kind: 'scalar', defaultValue: 250, min: 40, max: 2000, unit: 'Hz', cvModulatable: false },
+      hfCrossoverHz: { kind: 'scalar', defaultValue: 3500, min: 500, max: 16000, unit: 'Hz', cvModulatable: false },
     },
     hasDirectFeedthrough: (params) => {
       const dm = params.dryMix;

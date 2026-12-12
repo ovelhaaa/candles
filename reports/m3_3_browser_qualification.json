@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "browser_qualification",
+  "generatedAtIso": "2026-12-12T19:38:13.005Z",
+  "elapsedMs": 78903,
+  "ok": true,
+  "overallStatus": "PASS",
+  "routesVerified": [
+    "/",
+    "/candles/"
+  ],
+  "absorptionLabPresets": {
+    "listedPresetCount": 8,
+    "liveCausalWorkletChecks": {
+      "m33-compact-signature-candidate": {
+        "presetName": "Compact Signature Candidate",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.028926,
+        "faultCount": 0,
+        "memoryBytes": 27374
+      },
+      "m33-dark-ambient": {
+        "presetName": "Dark Ambient",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.692931,
+        "faultCount": 0,
+        "memoryBytes": 74262
+      }
+    },
+    "allAbsorptionLabAudioOk": true
+  },
+  "absorptionCalibrationDesigner": {
+    "rt60PlotVisible": true,
+    "perLinePlotVisible": true,
+    "stabilityCardVisible": true,
+    "advancedModeSelectorVisible": true,
+    "advancedTopologySelectorVisible": true,
+    "calibrationNonMutatingUntilApply": true,
+    "calibrationApplyBtnVisible": true,
+    "workerCalibrationRendered": true
+  },
+  "historicalM23M31M32BrowserGateOk": true,
+  "screenshots": [
+    "reports/screenshots/m3-3-presets-lab.png",
+    "reports/screenshots/m3-3-absorption-tab.png",
+    "reports/screenshots/m3-3-calibration-results.png"
+  ]
+}

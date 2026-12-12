@@ -244,12 +244,19 @@ export function computeNodeBufferRequirements(
       reason = `Flexible modAllpass: base(${baseMs.toFixed(1)}ms) + depth(${depthMs.toFixed(2)}ms) + headroom(${modulationMarginMs.toFixed(1)}ms)`;
     }
   } else if (node.type === 'stereoFdn') {
+    const customDelaysEntry = node.parameters.customDelaysMs;
+    const customDelaysMs =
+      customDelaysEntry && customDelaysEntry.kind === 'number_array' && customDelaysEntry.value.length > 0
+        ? customDelaysEntry.value
+        : undefined;
     const layout = resolveStereoFdnLayout(
       {
         dimension: getScalar(node.parameters, 'dimension', 4),
         delayStrategy: getScalar(node.parameters, 'delayStrategy', 2),
         minDelayMs: getScalar(node.parameters, 'minDelayMs', 11.3),
         maxDelayMs: getScalar(node.parameters, 'maxDelayMs', 37.9),
+        sizeScale: getScalar(node.parameters, 'sizeScale', 1.0),
+        customDelaysMs,
         seed: getScalar(node.parameters, 'seed', 1337),
       },
       sr,

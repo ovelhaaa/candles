@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "filter_topology_comparison",
+  "generatedAtIso": "2026-12-12T19:24:02.026Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "comparisonTarget": {
+    "mode": "THREE_BAND_RT60",
+    "rt60Sec": 2.2,
+    "lfDecayRatio": 1.25,
+    "hfDecayRatio": 0.45,
+    "lfCrossoverHz": 250,
+    "hfCrossoverHz": 3200
+  },
+  "topologies": [
+    {
+      "topology": "firstOrderShelf",
+      "allLinesStrictlyPassive": true,
+      "maxPoleRadius": 0.968208,
+      "maxLineGainAcrossAllFreqs": 0.966101,
+      "sufficientDissipationBound": 0.966101,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "opsPerSampleAbsorption": {
+        "mul": 24,
+        "addSub": 16,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 40
+      },
+      "totalAbsorptionOverheadBytes": 288,
+      "analyticalDesignRmsLogError": 0.03735,
+      "analyticalDesignMaxRelErrorPct": 5.47,
+      "measuredBands": [
+        {
+          "hz": 125,
+          "targetSec": 2.6268,
+          "measuredSec": 2.5241,
+          "relErrPct": -3.91
+        },
+        {
+          "hz": 250,
+          "targetSec": 2.4478,
+          "measuredSec": 2.4061,
+          "relErrPct": -1.7
+        },
+        {
+          "hz": 500,
+          "targetSec": 2.257,
+          "measuredSec": 2.2196,
+          "relErrPct": -1.66
+        },
+        {
+          "hz": 1000,
+          "targetSec": 2.0762,
+          "measuredSec": 1.9948,
+          "relErrPct": -3.92
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.764,
+          "measuredSec": 1.6675,
+          "relErrPct": -5.47
+        },
+        {
+          "hz": 4000,
+          "targetSec": 1.3531,
+          "measuredSec": 1.2921,
+          "relErrPct": -4.51
+        },
+        {
+          "hz": 8000,
+          "targetSec": 1.1055,
+          "measuredSec": 1.0765,
+          "relErrPct": -2.62
+        }
+      ]
+    },
+    {
+      "topology": "biquadShelf",
+      "allLinesStrictlyPassive": true,
+      "maxPoleRadius": 0.977272,
+      "maxLineGainAcrossAllFreqs": 0.966101,
+      "sufficientDissipationBound": 0.966101,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "opsPerSampleAbsorption": {
+        "mul": 40,
+        "addSub": 32,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 72
+      },
+      "totalAbsorptionOverheadBytes": 480,
+      "analyticalDesignRmsLogError": 0.04763,
+      "analyticalDesignMaxRelErrorPct": 8.43,
+      "measuredBands": [
+        {
+          "hz": 125,
+          "targetSec": 2.6268,
+          "measuredSec": 2.6055,
+          "relErrPct": -0.81
+        },
+        {
+          "hz": 250,
+          "targetSec": 2.4478,
+          "measuredSec": 2.4316,
+          "relErrPct": -0.66
+        },
+        {
+          "hz": 500,
+          "targetSec": 2.257,
+          "measuredSec": 2.2309,
+          "relErrPct": -1.16
+        },
+        {
+          "hz": 1000,
+          "targetSec": 2.0762,
+          "measuredSec": 2.1583,
+          "relErrPct": 3.95
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.764,
+          "measuredSec": 1.9127,
+          "relErrPct": 8.43
+        },
+        {
+          "hz": 4000,
+          "targetSec": 1.3531,
+          "measuredSec": 1.3136,
+          "relErrPct": -2.92
+        },
+        {
+          "hz": 8000,
+          "targetSec": 1.1055,
+          "measuredSec": 1.0186,
+          "relErrPct": -7.86
+        }
+      ]
+    },
+    {
+      "topology": "onePole",
+      "allLinesStrictlyPassive": true,
+      "maxPoleRadius": 0.968208,
+      "maxLineGainAcrossAllFreqs": 0.966101,
+      "sufficientDissipationBound": 0.966101,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "opsPerSampleAbsorption": {
+        "mul": 20,
+        "addSub": 12,
+        "transcendentalInAudioLoop": 0,
+        "totalFlopsPerSample": 32
+      },
+      "totalAbsorptionOverheadBytes": 256,
+      "analyticalDesignRmsLogError": 0.23317,
+      "analyticalDesignMaxRelErrorPct": 53.25,
+      "measuredBands": [
+        {
+          "hz": 125,
+          "targetSec": 2.6268,
+          "measuredSec": 2.5296,
+          "relErrPct": -3.7
+        },
+        {
+          "hz": 250,
+          "targetSec": 2.4478,
+          "measuredSec": 2.4276,
+          "relErrPct": -0.83
+        },
+        {
+          "hz": 500,
+          "targetSec": 2.257,
+          "measuredSec": 2.2876,
+          "relErrPct": 1.36
+        },
+        {
+          "hz": 1000,
+          "targetSec": 2.0762,
+          "measuredSec": 2.2089,
+          "relErrPct": 6.39
+        },
+        {
+          "hz": 2000,
+          "targetSec": 1.764,
+          "measuredSec": 2.145,
+          "relErrPct": 21.6
+        },
+        {
+          "hz": 4000,
+          "targetSec": 1.3531,
+          "measuredSec": 2.0048,
+          "relErrPct": 48.16
+        },
+        {
+          "hz": 8000,
+          "targetSec": 1.1055,
+          "measuredSec": 1.6942,
+          "relErrPct": 53.25
+        }
+      ]
+    }
+  ]
+}

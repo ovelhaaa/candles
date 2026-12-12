@@ -23,12 +23,18 @@ import {
 } from '../dsp/diffusion/diffusionDesigner';
 import { computeParetoFront } from '../dsp/diffusion/paretoAndColoration';
 import {
+  FdnDesignerSpec,
   FdnEqualMemoryComparisonReport,
   FdnParameterSweepConfig,
   FdnParameterSweepResult,
   runFdnEqualMemoryComparison,
   runFdnParameterSweep,
 } from '../dsp/fdn/designer/fdnDesigner';
+import {
+  AbsorptionCalibrationResult,
+  calibrateFdnAbsorption,
+  CalibrationMode,
+} from '../dsp/absorption';
 
 export type LabWorkerRequest =
   | {
@@ -52,6 +58,16 @@ export type LabWorkerRequest =
       type: 'FDN_SWEEP';
       requestId: number;
       config: FdnParameterSweepConfig;
+    }
+  | {
+      type: 'ABSORPTION_CALIBRATE';
+      requestId: number;
+      spec: FdnDesignerSpec;
+      calibrationMode?: CalibrationMode;
+      measureOnly?: boolean;
+      maxIterations?: number;
+      timeoutMs?: number;
+      maxCaptureSec?: number;
     }
   | {
       type: 'CANCEL';
@@ -87,6 +103,11 @@ export type LabWorkerResponse =
       type: 'FDN_SWEEP_RESULT';
       requestId: number;
       result: FdnParameterSweepResult;
+    }
+  | {
+      type: 'ABSORPTION_CALIBRATE_RESULT';
+      requestId: number;
+      result: AbsorptionCalibrationResult;
     }
   | {
       type: 'ERROR';
@@ -280,6 +301,33 @@ self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
       cancelledRequests.delete(msg.requestId);
       post({
         type: 'FDN_SWEEP_RESULT',
+        requestId: msg.requestId,
+        result,
+      });
+      return;
+    }
+
+    if (msg.type === 'ABSORPTION_CALIBRATE') {
+      const result = calibrateFdnAbsorption(msg.spec, {
+        calibrationMode: msg.calibrationMode,
+        measureOnly: msg.measureOnly,
+        maxIterations: msg.maxIterations,
+        timeoutMs: msg.timeoutMs,
+        maxCaptureSec: msg.maxCaptureSec,
+        onProgress: (p) => {
+          post({
+            type: 'PROGRESS',
+            requestId: msg.requestId,
+            completed: p.iteration,
+            total: p.maxIterations,
+            label: p.phase,
+          });
+        },
+        isCancelled: () => cancelledRequests.has(msg.requestId),
+      });
+      cancelledRequests.delete(msg.requestId);
+      post({
+        type: 'ABSORPTION_CALIBRATE_RESULT',
         requestId: msg.requestId,
         result,
       });

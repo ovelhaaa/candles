@@ -17,7 +17,9 @@ import {
   Sparkles,
   Scale,
   Waves,
+  Sliders,
 } from 'lucide-react';
+import { AbsorptionCalibrationTab } from './AbsorptionCalibrationTab';
 import { useStore } from '../store';
 import {
   evaluateFdnCandidate,
@@ -50,7 +52,7 @@ import { compileVisualGraph } from '../dsp/compiler';
 import { LabExperimentWorkerClient } from '../workers/labExperimentClient';
 import { MacroDef } from '../utils/macroUtils';
 
-type FdnTab = 'designer' | 'matrix' | 'energy' | 'experiments';
+type FdnTab = 'designer' | 'absorption' | 'matrix' | 'energy' | 'experiments';
 
 const DEFAULT_FDN_SPEC: FdnDesignerSpec = {
   id: 'fdn_designer_candidate',
@@ -647,14 +649,14 @@ export function FdnDesignerPanel() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-slate-100 tracking-tight">
-                True Stereo FDN &amp; Matrix Designer
+                True Stereo FDN &amp; Absorption Lab
               </h2>
               <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-sm border border-cyan-600/50 bg-cyan-950/60 text-cyan-300">
-                CAUSAL M3.2
+                CAUSAL M3.3
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Mono delay storage · Rectangular B/C · 10 matrix families · 2×2 Stereo Lab
+              Mono delay storage · Per-line H_i(z) absorption · RT60 calibration · 2×2 Stereo Lab
             </p>
           </div>
         </div>
@@ -673,6 +675,7 @@ export function FdnDesignerPanel() {
         {(
           [
             { id: 'designer', label: 'Designer & Stereo Lab', icon: Waves },
+            { id: 'absorption', label: 'Absorption & Calibration', icon: Sliders },
             { id: 'matrix', label: 'Matrix Inspector', icon: Grid3x3 },
             { id: 'energy', label: 'Energy Flow', icon: Activity },
             { id: 'experiments', label: 'Equal-Memory & Sweeps', icon: Scale },
@@ -1589,6 +1592,19 @@ export function FdnDesignerPanel() {
               )}
             </div>
           </div>
+        )}
+
+        {/* ================= TAB 5: ABSORPTION & CALIBRATION (M3.3) ================= */}
+        {activeTab === 'absorption' && (
+          <AbsorptionCalibrationTab
+            spec={spec}
+            candidate={candidate}
+            workerClient={workerClientRef.current}
+            onUpdateSpec={(patch) => updateSpec(patch)}
+            onEvaluateSpec={(nextSpec, msg) => evaluateAndSet(nextSpec, msg)}
+            onInsertToGraph={handleInsertIntoGraph}
+            onNotice={(n) => setNotice(n)}
+          />
         )}
       </div>
 

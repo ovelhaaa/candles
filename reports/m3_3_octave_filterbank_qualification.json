@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.3",
+  "reportType": "octave_filterbank_qualification",
+  "generatedAtIso": "2026-12-12T19:24:02.668Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox"
+  },
+  "status": "PASS",
+  "sampleRate": 48000,
+  "summary": {
+    "totalFixtureBands": 21,
+    "passedBands": 21,
+    "meanAbsRelErrorPct": 1.34,
+    "maxAbsRelErrorPct": 7.62
+  },
+  "entries": [
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 125,
+      "measuredRt60Sec": 0.6457,
+      "relativeErrorPct": 7.62,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 250,
+      "measuredRt60Sec": 0.6087,
+      "relativeErrorPct": 1.45,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 500,
+      "measuredRt60Sec": 0.6146,
+      "relativeErrorPct": 2.43,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 1000,
+      "measuredRt60Sec": 0.6136,
+      "relativeErrorPct": 2.27,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 2000,
+      "measuredRt60Sec": 0.599,
+      "relativeErrorPct": -0.17,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 4000,
+      "measuredRt60Sec": 0.6004,
+      "relativeErrorPct": 0.07,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_0.6s",
+      "targetRt60Sec": 0.6,
+      "centerFreqHz": 8000,
+      "measuredRt60Sec": 0.6044,
+      "relativeErrorPct": 0.73,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 125,
+      "measuredRt60Sec": 1.5572,
+      "relativeErrorPct": 3.81,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 250,
+      "measuredRt60Sec": 1.5257,
+      "relativeErrorPct": 1.71,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 500,
+      "measuredRt60Sec": 1.4783,
+      "relativeErrorPct": -1.45,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 1000,
+      "measuredRt60Sec": 1.4885,
+      "relativeErrorPct": -0.77,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 2000,
+      "measuredRt60Sec": 1.5015,
+      "relativeErrorPct": 0.1,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 4000,
+      "measuredRt60Sec": 1.4871,
+      "relativeErrorPct": -0.86,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_1.5s",
+      "targetRt60Sec": 1.5,
+      "centerFreqHz": 8000,
+      "measuredRt60Sec": 1.504,
+      "relativeErrorPct": 0.27,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 125,
+      "measuredRt60Sec": 2.9502,
+      "relativeErrorPct": -1.66,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 250,
+      "measuredRt60Sec": 3.0286,
+      "relativeErrorPct": 0.95,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 500,
+      "measuredRt60Sec": 3.0293,
+      "relativeErrorPct": 0.98,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 1000,
+      "measuredRt60Sec": 2.9963,
+      "relativeErrorPct": -0.12,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 2000,
+      "measuredRt60Sec": 2.9959,
+      "relativeErrorPct": -0.14,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 4000,
+      "measuredRt60Sec": 2.9889,
+      "relativeErrorPct": -0.37,
+      "status": "VALID",
+      "passed": true
+    },
+    {
+      "fixtureId": "synthetic_exp_noise_3.0s",
+      "targetRt60Sec": 3,
+      "centerFreqHz": 8000,
+      "measuredRt60Sec": 2.9968,
+      "relativeErrorPct": -0.11,
+      "status": "VALID",
+      "passed": true
+    }
+  ]
+}

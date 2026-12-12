@@ -310,8 +310,22 @@ export function validateGraphIR(
       const coeffs = v.coefficients;
       const mKind = v.matrixKind;
       const isStereoFdnMatrix = p.nodeType === 'stereoFdn';
+      let stereoFdnDimOk = true;
+      if (isStereoFdnMatrix && typeof rows === 'number' && typeof cols === 'number' && !(rows === 0 && cols === 0)) {
+        const dimSlot = ir.parameterSlots.find((s) => s.nodeId === p.nodeId && s.paramName === 'dimension');
+        const rawDim =
+          dimSlot && dimSlot.value.kind === 'scalar' && Number.isFinite(dimSlot.value.value)
+            ? Math.round(dimSlot.value.value)
+            : 4;
+        const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
+        if (p.paramName === 'matrixA' && (rows !== expectedN || cols !== expectedN)) stereoFdnDimOk = false;
+        if (p.paramName === 'matrixB' && (rows !== expectedN || cols !== 2)) stereoFdnDimOk = false;
+        if (p.paramName === 'matrixC' && (rows !== 2 || cols !== expectedN)) stereoFdnDimOk = false;
+        if (p.paramName === 'matrixD' && (rows !== 2 || cols !== 2)) stereoFdnDimOk = false;
+      }
       const validDimensions = isStereoFdnMatrix
-        ? typeof rows === 'number' &&
+        ? stereoFdnDimOk &&
+          typeof rows === 'number' &&
           typeof cols === 'number' &&
           Number.isInteger(rows) &&
           Number.isInteger(cols) &&
@@ -338,6 +352,45 @@ export function validateGraphIR(
               createCompilerDiagnostic(
                 'INVALID_PARAMETER_VALUE',
                 `Matrix ParameterSlot "${p.id}" contains non-finite coefficient at index ${idx}.`,
+              ),
+            );
+            break;
+          }
+        }
+      }
+    } else if (v.kind === 'number_array') {
+      const values = v.values;
+      if (!Array.isArray(values)) {
+        diagnostics.push(
+          createCompilerDiagnostic('INVALID_PARAMETER_VALUE', `Array ParameterSlot "${p.id}" missing values array.`),
+        );
+      } else {
+        if (p.nodeType === 'stereoFdn' && p.paramName === 'customDelaysMs' && values.length > 0) {
+          const dimSlot = ir.parameterSlots.find((s) => s.nodeId === p.nodeId && s.paramName === 'dimension');
+          const rawDim =
+            dimSlot && dimSlot.value.kind === 'scalar' && Number.isFinite(dimSlot.value.value)
+              ? Math.round(dimSlot.value.value)
+              : 4;
+          const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
+          if (values.length !== expectedN) {
+            diagnostics.push(
+              createCompilerDiagnostic(
+                'INVALID_PARAMETER_VALUE',
+                `stereoFdn customDelaysMs ParameterSlot "${p.id}" length (${values.length}) must equal N=${expectedN}.`,
+              ),
+            );
+          }
+        }
+        for (let idx = 0; idx < values.length; idx++) {
+          if (
+            typeof values[idx] !== 'number' ||
+            !Number.isFinite(values[idx]) ||
+            (p.paramName === 'customDelaysMs' && (values[idx] < 0.2 || values[idx] > 2000))
+          ) {
+            diagnostics.push(
+              createCompilerDiagnostic(
+                'INVALID_PARAMETER_VALUE',
+                `Array ParameterSlot "${p.id}" contains invalid value at index ${idx}.`,
               ),
             );
             break;
