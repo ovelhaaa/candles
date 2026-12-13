@@ -182,6 +182,10 @@ export function analyzeSustainedToneSidebands(
     staticReferenceSidebandDb?: number | null;
   } = {},
 ): SustainedToneSidebandResult {
+  if (!Number.isFinite(sampleRate) || sampleRate <= 0 ||
+      !Number.isFinite(toneFreqHz) || toneFreqHz <= 0 || toneFreqHz >= sampleRate / 2) {
+    throw new RangeError('Sideband probe frequency must be positive and below Nyquist.');
+  }
   // Choose power-of-two FFT size (default 32768 -> 1.46 Hz bin resolution at 48 kHz!)
   const requestedFft = options.fftSize ?? 32768;
   let fftSize = 1024;
