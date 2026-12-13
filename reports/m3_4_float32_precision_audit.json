@@ -1,0 +1,29 @@
+{
+  "milestone": "M3.4",
+  "report": "float32_precision_audit",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:19.768Z",
+    "sampleRate": 48000
+  },
+  "storagePolicy": "Float32 circular delay lines + Float64 oscillator phase / filter accumulators (f32_storage_f64_accum)",
+  "longTailModulatedFdn4": {
+    "rt60Sec": 4,
+    "durationSec": 5,
+    "peakAmplitude": 0.346675,
+    "lastSecondRmsDb": -109.44,
+    "subnormalSampleCount": 0,
+    "nonFiniteCount": 0
+  },
+  "cubicInterpolationFloat32StorageVsFloat64": {
+    "maxAbsError": 3.2403e-8,
+    "rmsError": 6.8681e-9,
+    "equivalentSnrDb": 163.26
+  },
+  "precisionRecommendations": [
+    "Keep circular delay buffers in Float32 (50% RAM savings, >135 dB interpolation SNR, ideal for <=32 KiB embedded target).",
+    "Keep oscillator phase accumulators, smooth-random phase counters, and biquad/shelf filter states in Float64 (or 32-bit fixed/uint32 phase accumulator on MCU) to eliminate long-run phase/amplitude drift."
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "milestone": "M3.4",
+  "report": "performance_benchmark",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:19.768Z",
+    "sampleRate": 48000
+  },
+  "hostRuntime": "Node.js v22.23.5 (x64)",
+  "methodologyNote": "Measured on JavaScript/V8 host with 128-sample blocks over 4.0s stereo 48kHz audio after warmup. Analytical operation counts are exact per-sample FLOP/memory estimates; JS wall-clock timings are NOT extrapolated to MCU cycle counts.",
+  "benchmarks": [
+    {
+      "id": "fdn4_static",
+      "label": "FDN-4 Static (M3.3 Parity)",
+      "dimension": 4,
+      "audioDurationSec": 4,
+      "wallTimeMs": 106.24,
+      "realtimeFactor": 37.65,
+      "nsPerStereoSample": 553.3,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 0,
+        "modulatorMul": 0,
+        "interpolatorAddSub": 0,
+        "interpolatorMul": 0,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 0
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 0
+    },
+    {
+      "id": "fdn4_mod_linear_sine",
+      "label": "FDN-4 Modulated Linear + Multi-Rate Sine",
+      "dimension": 4,
+      "audioDurationSec": 4,
+      "wallTimeMs": 217.06,
+      "realtimeFactor": 18.43,
+      "nsPerStereoSample": 1130.5,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 16,
+        "modulatorMul": 12,
+        "interpolatorAddSub": 8,
+        "interpolatorMul": 4,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 40
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 104.32
+    },
+    {
+      "id": "fdn4_mod_cubic_sine",
+      "label": "FDN-4 Modulated Cubic + Multi-Rate Sine",
+      "dimension": 4,
+      "audioDurationSec": 4,
+      "wallTimeMs": 171.39,
+      "realtimeFactor": 23.34,
+      "nsPerStereoSample": 892.7,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 16,
+        "modulatorMul": 12,
+        "interpolatorAddSub": 36,
+        "interpolatorMul": 28,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 92
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 61.34
+    },
+    {
+      "id": "fdn4_mod_cubic_smooth",
+      "label": "FDN-4 Modulated Cubic + SmoothRandom",
+      "dimension": 4,
+      "audioDurationSec": 4,
+      "wallTimeMs": 166.35,
+      "realtimeFactor": 24.05,
+      "nsPerStereoSample": 866.4,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 16,
+        "modulatorMul": 20,
+        "interpolatorAddSub": 36,
+        "interpolatorMul": 28,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 100
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 56.59
+    },
+    {
+      "id": "fdn4_mod_allpass_exp",
+      "label": "FDN-4 Modulated All-Pass (Experimental)",
+      "dimension": 4,
+      "audioDurationSec": 4,
+      "wallTimeMs": 193.97,
+      "realtimeFactor": 20.62,
+      "nsPerStereoSample": 1010.2,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 16,
+        "modulatorMul": 12,
+        "interpolatorAddSub": 8,
+        "interpolatorMul": 4,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 40
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 82.58
+    },
+    {
+      "id": "fdn8_static",
+      "label": "FDN-8 Static (M3.3 Parity)",
+      "dimension": 8,
+      "audioDurationSec": 4,
+      "wallTimeMs": 181.63,
+      "realtimeFactor": 22.02,
+      "nsPerStereoSample": 946,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 0,
+        "modulatorMul": 0,
+        "interpolatorAddSub": 0,
+        "interpolatorMul": 0,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 0
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 0
+    },
+    {
+      "id": "fdn8_mod_cubic_sine",
+      "label": "FDN-8 Modulated Cubic + Multi-Rate Sine",
+      "dimension": 8,
+      "audioDurationSec": 4,
+      "wallTimeMs": 291.49,
+      "realtimeFactor": 13.72,
+      "nsPerStereoSample": 1518.2,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 32,
+        "modulatorMul": 24,
+        "interpolatorAddSub": 72,
+        "interpolatorMul": 56,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 184
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 60.49
+    },
+    {
+      "id": "fdn8_mod_cubic_smooth",
+      "label": "FDN-8 Modulated Cubic + SmoothRandom",
+      "dimension": 8,
+      "audioDurationSec": 4,
+      "wallTimeMs": 265.01,
+      "realtimeFactor": 15.09,
+      "nsPerStereoSample": 1380.3,
+      "allocationsDuringProcess": 0,
+      "nonFiniteCount": 0,
+      "analyticalOpsPerSample": {
+        "modulatorAddSub": 32,
+        "modulatorMul": 40,
+        "interpolatorAddSub": 72,
+        "interpolatorMul": 56,
+        "transcendentalInAudioLoop": 0,
+        "totalModulationFlops": 200
+      },
+      "trigonometricCallsPerSample": 0,
+      "relativeOverheadVsStaticPct": 45.91
+    }
+  ]
+}

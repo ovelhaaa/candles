@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.1",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-12T19:38:13.005Z",
-  "elapsedMs": 78903,
+  "generatedAtIso": "2026-12-13T18:04:44.898Z",
+  "elapsedMs": 102686,
   "ok": true,
   "overallStatus": "PASS",
   "faviconChecks": {
@@ -33,7 +33,7 @@
         "presetName": "FDN-4 Diffusion Lab",
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
-        "observedPeak": 0.564945,
+        "observedPeak": 0.562329,
         "faultCount": 0,
         "memoryBytes": 150481
       }

@@ -88,8 +88,103 @@ export function computeSosMaxPoleRadius(sec: SosSectionCoeffs): number {
 }
 
 /**
- * Scans |H(e^{j\omega})| over a dense grid (including exact DC and Nyquist) to measure
- * DC gain, Nyquist gain, and exact peak magnitude for stability/passivity verification.
+ * M3.4.0-A: Computes the EXACT global maximum magnitude sup_{omega in [0, pi]} |H(e^{j*omega})|
+ * of a single 1st- or 2nd-order real SOS section analytically by solving the exact quadratic
+ * derivative equation d/dx |H(e^{j*acos(x)})|^2 = 0 on x = cos(omega) in [-1, 1].
+ *
+ * Never misses narrow resonant peaks between discrete frequency-grid samples!
+ */
+export function computeExactSosPeakMagnitude(
+  sec: SosSectionCoeffs,
+  sampleRate: number,
+): {
+  gainDc: number;
+  gainNyq: number;
+  peakMagnitude: number;
+  peakFreqHz: number;
+  stationaryOmegas: number[];
+} {
+  const { b0, b1, b2, a1, a2 } = sec;
+  const maxPole = computeSosMaxPoleRadius(sec);
+  if (
+    !Number.isFinite(b0) ||
+    !Number.isFinite(b1) ||
+    !Number.isFinite(b2) ||
+    !Number.isFinite(a1) ||
+    !Number.isFinite(a2) ||
+    maxPole >= 1.0
+  ) {
+    return {
+      gainDc: Number.POSITIVE_INFINITY,
+      gainNyq: Number.POSITIVE_INFINITY,
+      peakMagnitude: Number.POSITIVE_INFINITY,
+      peakFreqHz: 0,
+      stationaryOmegas: [],
+    };
+  }
+
+  // |N(e^{j*w})|^2 = N0 + N1*x + N2*x^2,  x = cos(w) in [-1, 1]
+  const n0 = (b0 - b2) * (b0 - b2) + b1 * b1;
+  const n1 = 2 * b1 * (b0 + b2);
+  const n2 = 4 * b0 * b2;
+
+  // |D(e^{j*w})|^2 = D0 + D1*x + D2*x^2
+  const d0 = (1 - a2) * (1 - a2) + a1 * a1;
+  const d1 = 2 * a1 * (1 + a2);
+  const d2 = 4 * a2;
+
+  const evalAtX = (x: number): number => {
+    const num = n0 + n1 * x + n2 * x * x;
+    const den = d0 + d1 * x + d2 * x * x;
+    if (den <= 1e-30) return Number.POSITIVE_INFINITY;
+    return Math.sqrt(Math.max(0, num / den));
+  };
+
+  const gainDc = evalAtX(1);
+  const gainNyq = evalAtX(-1);
+  let peakMagnitude = gainDc;
+  let peakFreqHz = 0;
+  if (gainNyq > peakMagnitude) {
+    peakMagnitude = gainNyq;
+    peakFreqHz = sampleRate * 0.5;
+  }
+
+  // Stationary points of N(x)/D(x): (N2*D1 - N1*D2)*x^2 + 2*(N2*D0 - N0*D2)*x + (N1*D0 - N0*D1) = 0
+  const A = n2 * d1 - n1 * d2;
+  const B = 2 * (n2 * d0 - n0 * d2);
+  const C = n1 * d0 - n0 * d1;
+
+  const stationaryOmegas: number[] = [];
+  const checkRoot = (x: number): void => {
+    if (!Number.isFinite(x) || x <= -1 + 1e-12 || x >= 1 - 1e-12) return;
+    const omega = Math.acos(Math.max(-1, Math.min(1, x)));
+    stationaryOmegas.push(omega);
+    const mag = evalAtX(x);
+    if (mag > peakMagnitude) {
+      peakMagnitude = mag;
+      peakFreqHz = (omega / Math.PI) * (sampleRate * 0.5);
+    }
+  };
+
+  if (Math.abs(A) <= 1e-18) {
+    if (Math.abs(B) > 1e-18) {
+      checkRoot(-C / B);
+    }
+  } else {
+    const disc = B * B - 4 * A * C;
+    if (disc >= 0) {
+      const sqrtDisc = Math.sqrt(disc);
+      checkRoot((-B + sqrtDisc) / (2 * A));
+      checkRoot((-B - sqrtDisc) / (2 * A));
+    }
+  }
+
+  return { gainDc, gainNyq, peakMagnitude, peakFreqHz, stationaryOmegas };
+}
+
+/**
+ * Scans |H(e^{j\omega})| over a dense grid PLUS exact analytical SOS stationary points,
+ * and computes a mathematically proven analytical upper bound on sup_omega |H_1(w) * H_2(w)|.
  */
 export function inspectCascadedSosResponse(
   sec1: SosSectionCoeffs,
@@ -100,6 +195,7 @@ export function inspectCascadedSosResponse(
   gainDc: number;
   gainNyq: number;
   peakMagnitude: number;
+  peakMagnitudeAnalyticalUpperBound: number;
   peakFreqHz: number;
   maxPoleRadius: number;
 } {
@@ -107,16 +203,38 @@ export function inspectCascadedSosResponse(
     ? Math.max(computeSosMaxPoleRadius(sec1), computeSosMaxPoleRadius(sec2))
     : computeSosMaxPoleRadius(sec1);
 
+  const exact1 = computeExactSosPeakMagnitude(sec1, sampleRate);
+  const exact2 = sec2 ? computeExactSosPeakMagnitude(sec2, sampleRate) : null;
+
+  // Rigorous analytical upper bound: sup |H1 * H2| <= (sup |H1|) * (sup |H2|)
+  const peakMagnitudeAnalyticalUpperBound = exact2
+    ? exact1.peakMagnitude * exact2.peakMagnitude
+    : exact1.peakMagnitude;
+
   let peakMagnitude = 0;
   let peakFreqHz = 0;
   let gainDc = 0;
   let gainNyq = 0;
 
+  if (!sec2) {
+    return {
+      gainDc: exact1.gainDc,
+      gainNyq: exact1.gainNyq,
+      peakMagnitude: exact1.peakMagnitude,
+      peakMagnitudeAnalyticalUpperBound: exact1.peakMagnitude,
+      peakFreqHz: exact1.peakFreqHz,
+      maxPoleRadius,
+    };
+  }
+
+  const evalOmega = (omega: number): number => {
+    return evaluateSosComplex(sec1, omega).mag * evaluateSosComplex(sec2, omega).mag;
+  };
+
   for (let k = 0; k <= gridPoints; k++) {
     const frac = k / gridPoints;
     const omega = frac * Math.PI;
-    const h1 = evaluateSosComplex(sec1, omega);
-    const mag = sec2 ? h1.mag * evaluateSosComplex(sec2, omega).mag : h1.mag;
+    const mag = evalOmega(omega);
     if (k === 0) gainDc = mag;
     if (k === gridPoints) gainNyq = mag;
     if (mag > peakMagnitude) {
@@ -125,7 +243,201 @@ export function inspectCascadedSosResponse(
     }
   }
 
-  return { gainDc, gainNyq, peakMagnitude, peakFreqHz, maxPoleRadius };
+  // Also check exact stationary frequencies of each individual section
+  for (const omega of exact1.stationaryOmegas) {
+    const mag = evalOmega(omega);
+    if (mag > peakMagnitude) {
+      peakMagnitude = mag;
+      peakFreqHz = (omega / Math.PI) * (sampleRate * 0.5);
+    }
+  }
+  if (exact2) {
+    for (const omega of exact2.stationaryOmegas) {
+      const mag = evalOmega(omega);
+      if (mag > peakMagnitude) {
+        peakMagnitude = mag;
+        peakFreqHz = (omega / Math.PI) * (sampleRate * 0.5);
+      }
+    }
+  }
+
+  return {
+    gainDc,
+    gainNyq,
+    peakMagnitude,
+    peakMagnitudeAnalyticalUpperBound,
+    peakFreqHz,
+    maxPoleRadius,
+  };
+}
+
+/**
+ * M3.4.0-C: Zero-allocation in-place writer for 1st-order exact DC/Nyquist shelving filter.
+ * Writes directly into pre-allocated SoA Float64Arrays at slot `idx` with ZERO heap allocations!
+ */
+export function writeFirstOrderShelfInto(
+  outB0: Float64Array,
+  outB1: Float64Array,
+  outB2: Float64Array,
+  outA1: Float64Array,
+  outA2: Float64Array,
+  idx: number,
+  gDc: number,
+  gNyq: number,
+  fcHz: number,
+  sampleRate: number,
+): void {
+  const gd = Math.max(1e-7, Math.min(10, gDc));
+  const gn = Math.max(1e-7, Math.min(10, gNyq));
+  const sr = Math.max(8000, sampleRate);
+  const fc = Math.max(20, Math.min(sr * 0.48, fcHz));
+
+  if (Math.abs(gd - gn) <= 1e-12 * Math.max(gd, gn)) {
+    outB0[idx] = gd;
+    outB1[idx] = 0;
+    outB2[idx] = 0;
+    outA1[idx] = 0;
+    outA2[idx] = 0;
+    return;
+  }
+
+  const K = Math.tan((Math.PI * fc) / sr);
+  const u = K * Math.sqrt(gn / gd);
+  const invDen = 1 / (u + 1);
+
+  outB0[idx] = (gd * u + gn) * invDen;
+  outB1[idx] = (gd * u - gn) * invDen;
+  outB2[idx] = 0;
+  outA1[idx] = (u - 1) * invDen;
+  outA2[idx] = 0;
+}
+
+/**
+ * M3.4.0-C: Zero-allocation in-place writer for 2nd-order Butterworth High-Shelf biquad (S = 1.0).
+ */
+export function writeBiquadHighShelfInto(
+  outB0: Float64Array,
+  outB1: Float64Array,
+  outB2: Float64Array,
+  outA1: Float64Array,
+  outA2: Float64Array,
+  idx: number,
+  gDc: number,
+  gNyq: number,
+  fcHz: number,
+  sampleRate: number,
+): void {
+  const gd = Math.max(1e-7, Math.min(10, gDc));
+  const gn = Math.max(1e-7, Math.min(10, gNyq));
+  const sr = Math.max(8000, sampleRate);
+  const fc = Math.max(20, Math.min(sr * 0.46, fcHz));
+
+  const ratio = gn / gd;
+  if (Math.abs(ratio - 1) <= 1e-9) {
+    outB0[idx] = gd;
+    outB1[idx] = 0;
+    outB2[idx] = 0;
+    outA1[idx] = 0;
+    outA2[idx] = 0;
+    return;
+  }
+
+  const A = Math.sqrt(ratio);
+  const w0 = (2 * Math.PI * fc) / sr;
+  const cosW0 = Math.cos(w0);
+  const sinW0 = Math.sin(w0);
+  const alpha = sinW0 * Math.SQRT1_2;
+  const twoSqrtAAlpha = 2 * Math.sqrt(A) * alpha;
+
+  const a0 = A + 1 - (A - 1) * cosW0 + twoSqrtAAlpha;
+  const invA0 = 1 / a0;
+
+  outB0[idx] = gd * (A * (A + 1 + (A - 1) * cosW0 + twoSqrtAAlpha)) * invA0;
+  outB1[idx] = gd * (-2 * A * (A - 1 + (A + 1) * cosW0)) * invA0;
+  outB2[idx] = gd * (A * (A + 1 + (A - 1) * cosW0 - twoSqrtAAlpha)) * invA0;
+  outA1[idx] = (2 * (A - 1 - (A + 1) * cosW0)) * invA0;
+  outA2[idx] = (A + 1 - (A - 1) * cosW0 - twoSqrtAAlpha) * invA0;
+}
+
+/**
+ * M3.4.0-C: Zero-allocation in-place writer for 2nd-order Butterworth Low-Shelf biquad (S = 1.0).
+ */
+export function writeBiquadLowShelfInto(
+  outB0: Float64Array,
+  outB1: Float64Array,
+  outB2: Float64Array,
+  outA1: Float64Array,
+  outA2: Float64Array,
+  idx: number,
+  gDc: number,
+  gNyq: number,
+  fcHz: number,
+  sampleRate: number,
+): void {
+  const gd = Math.max(1e-7, Math.min(10, gDc));
+  const gn = Math.max(1e-7, Math.min(10, gNyq));
+  const sr = Math.max(8000, sampleRate);
+  const fc = Math.max(20, Math.min(sr * 0.46, fcHz));
+
+  const ratio = gd / gn;
+  if (Math.abs(ratio - 1) <= 1e-9) {
+    outB0[idx] = gn;
+    outB1[idx] = 0;
+    outB2[idx] = 0;
+    outA1[idx] = 0;
+    outA2[idx] = 0;
+    return;
+  }
+
+  const A = Math.sqrt(ratio);
+  const w0 = (2 * Math.PI * fc) / sr;
+  const cosW0 = Math.cos(w0);
+  const sinW0 = Math.sin(w0);
+  const alpha = sinW0 * Math.SQRT1_2;
+  const twoSqrtAAlpha = 2 * Math.sqrt(A) * alpha;
+
+  const a0 = A + 1 + (A - 1) * cosW0 + twoSqrtAAlpha;
+  const invA0 = 1 / a0;
+
+  outB0[idx] = gn * (A * (A + 1 - (A - 1) * cosW0 + twoSqrtAAlpha)) * invA0;
+  outB1[idx] = gn * (2 * A * (A - 1 - (A + 1) * cosW0)) * invA0;
+  outB2[idx] = gn * (A * (A + 1 - (A - 1) * cosW0 - twoSqrtAAlpha)) * invA0;
+  outA1[idx] = (-2 * (A - 1 + (A + 1) * cosW0)) * invA0;
+  outA2[idx] = (A + 1 + (A - 1) * cosW0 - twoSqrtAAlpha) * invA0;
+}
+
+/**
+ * M3.4.0-C: Zero-allocation in-place writer for 1-pole low-pass absorption filter.
+ */
+export function writeOnePoleAbsorptionInto(
+  outB0: Float64Array,
+  outB1: Float64Array,
+  outB2: Float64Array,
+  outA1: Float64Array,
+  outA2: Float64Array,
+  idx: number,
+  gDc: number,
+  gNyq: number,
+): void {
+  const gd = Math.max(1e-7, Math.min(0.9999999, gDc));
+  const gn = Math.max(1e-7, Math.min(0.9999999, gNyq));
+
+  if (gn >= gd) {
+    outB0[idx] = gd;
+    outB1[idx] = 0;
+    outB2[idx] = 0;
+    outA1[idx] = 0;
+    outA2[idx] = 0;
+    return;
+  }
+
+  const r = gn / gd;
+  const p = Math.max(0, Math.min(0.992, (1 - r) / (1 + r)));
+  outB0[idx] = gd * (1 - p);
+  outB1[idx] = 0;
+  outB2[idx] = 0;
+  outA1[idx] = -p;
+  outA2[idx] = 0;
 }
 
 /**
@@ -326,7 +638,9 @@ export function designDualBandLineAbsorption(
     Number.isFinite(sec1.a1) &&
     Number.isFinite(sec1.a2);
   const strictlyPassive =
-    allFinite && resp.maxPoleRadius < 0.999999 && resp.peakMagnitude <= 1.0 + 1e-9;
+    allFinite &&
+    resp.maxPoleRadius < 0.999999 &&
+    resp.peakMagnitudeAnalyticalUpperBound <= 1.0 + 1e-9;
 
   if (!strictlyPassive) {
     warnings.push(
@@ -349,6 +663,7 @@ export function designDualBandLineAbsorption(
     actualGainDc: resp.gainDc,
     actualGainNyq: resp.gainNyq,
     peakMagnitude: resp.peakMagnitude,
+    peakMagnitudeAnalyticalUpperBound: resp.peakMagnitudeAnalyticalUpperBound,
     peakMagnitudeFreqHz: Number(resp.peakFreqHz.toFixed(1)),
     strictlyPassive,
     float32GainErrorDb: Number(qErr.gainErrorDb.toFixed(8)),

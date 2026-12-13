@@ -1,0 +1,71 @@
+{
+  "milestone": "M3.4",
+  "report": "smooth_random_comparison",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:30:16.424Z",
+    "sampleRate": 48000
+  },
+  "prngAlgorithm": "Mulberry32 / Xorshift32 seeded per-line deterministic uint32",
+  "curves": [
+    {
+      "curve": "linear",
+      "updateRateHz": 0.85,
+      "minValue": 0.146038,
+      "maxValue": 0.543505,
+      "strictlyBoundedInUnitInterval": true,
+      "peakVelocityUnitsPerSec": 0.5822,
+      "peakVelocityStepDiscontinuity": 0,
+      "interLineCorrelationL0L1": -1,
+      "highFreqEnergyAbove10HzDb": -45.34,
+      "mathRandomCalls": 0,
+      "deterministicBitExact": true
+    },
+    {
+      "curve": "smoothstep",
+      "updateRateHz": 0.85,
+      "minValue": 0.146038,
+      "maxValue": 0.570282,
+      "strictlyBoundedInUnitInterval": true,
+      "peakVelocityUnitsPerSec": 0.8734,
+      "peakVelocityStepDiscontinuity": 0.00006,
+      "interLineCorrelationL0L1": -0.98187,
+      "highFreqEnergyAbove10HzDb": -46.48,
+      "mathRandomCalls": 0,
+      "deterministicBitExact": true
+    },
+    {
+      "curve": "raisedCosine",
+      "updateRateHz": 0.85,
+      "minValue": 0.146038,
+      "maxValue": 0.573969,
+      "strictlyBoundedInUnitInterval": true,
+      "peakVelocityUnitsPerSec": 0.9146,
+      "peakVelocityStepDiscontinuity": 0.0014,
+      "interLineCorrelationL0L1": -0.97693,
+      "highFreqEnergyAbove10HzDb": -46.52,
+      "mathRandomCalls": 0,
+      "deterministicBitExact": true
+    },
+    {
+      "curve": "cubicHermite",
+      "updateRateHz": 0.85,
+      "minValue": 0.146038,
+      "maxValue": 0.589847,
+      "strictlyBoundedInUnitInterval": true,
+      "peakVelocityUnitsPerSec": 1.0917,
+      "peakVelocityStepDiscontinuity": 0.00006,
+      "interLineCorrelationL0L1": -0.95063,
+      "highFreqEnergyAbove10HzDb": -46.81,
+      "mathRandomCalls": 0,
+      "deterministicBitExact": true
+    }
+  ],
+  "recommendedDefault": "smoothstep",
+  "notes": [
+    "C1 smoothstep, raisedCosine, and C2 cubicHermite all maintain zero slope discontinuity at segment boundaries, suppressing >10 Hz modulation artifacts far better than linear ramps.",
+    "Zero calls to Math.random() anywhere in the DSP graph or executor."
+  ]
+}

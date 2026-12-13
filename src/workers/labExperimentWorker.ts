@@ -35,6 +35,52 @@ import {
   calibrateFdnAbsorption,
   CalibrationMode,
 } from '../dsp/absorption';
+import {
+  captureLtvEnsembleImpulseResponses,
+  LtvEnsembleReport,
+  runSustainedTonePitchBattery,
+  SustainedToneBatteryReport,
+} from '../dsp/modulation/ltvLab';
+import { resolveModulationPlan } from '../dsp/modulation/modulationPolicy';
+import { estimateModulationResources } from '../dsp/modulation/resourcePlanning';
+import { resolveStereoFdnLayout } from '../dsp/fdn/topology/stereoFdnLayout';
+import type { FractionalDelayInterpolator } from '../dsp/primitives/fractionalDelay';
+import type { ModulationModeName } from '../dsp/modulation/types';
+
+export interface ModulationAnalyzeResult {
+  staticEnsemble: LtvEnsembleReport;
+  modulatedEnsemble: LtvEnsembleReport;
+  sustainedToneBattery: SustainedToneBatteryReport;
+  elapsedMs: number;
+}
+
+export interface ModulationSweepEntry {
+  id: string;
+  label: string;
+  mode: ModulationModeName;
+  depthMs: number;
+  rateHz: number;
+  interpolation: FractionalDelayInterpolator;
+  t30MeanSec: number | null;
+  periodicityMean: number | null;
+  persistenceDb: number | null;
+  persistenceReductionDb: number | null;
+  maxSidebandRatioDb: number;
+  meanExcessSidebandDb: number | null;
+  analyticalPeakPitchCents: number;
+  extraDelayRamBytes: number;
+  extraFlopsPerSample: number;
+  totalDelayRamBytes: number;
+  isParetoOptimal: boolean;
+}
+
+export interface ModulationSweepResult {
+  cancelled: boolean;
+  completedCount: number;
+  totalPlanned: number;
+  entries: ModulationSweepEntry[];
+  elapsedMs: number;
+}
 
 export type LabWorkerRequest =
   | {
@@ -68,6 +114,23 @@ export type LabWorkerRequest =
       maxIterations?: number;
       timeoutMs?: number;
       maxCaptureSec?: number;
+    }
+  | {
+      type: 'MODULATION_ANALYZE';
+      requestId: number;
+      spec: FdnDesignerSpec;
+      ensembleSize?: number;
+      frequenciesHz?: number[];
+    }
+  | {
+      type: 'MODULATION_SWEEP';
+      requestId: number;
+      baseSpec: FdnDesignerSpec;
+      modes: ModulationModeName[];
+      depthsMs: number[];
+      ratesHz: number[];
+      interpolators: FractionalDelayInterpolator[];
+      maxPoints?: number;
     }
   | {
       type: 'CANCEL';
@@ -108,6 +171,16 @@ export type LabWorkerResponse =
       type: 'ABSORPTION_CALIBRATE_RESULT';
       requestId: number;
       result: AbsorptionCalibrationResult;
+    }
+  | {
+      type: 'MODULATION_ANALYZE_RESULT';
+      requestId: number;
+      result: ModulationAnalyzeResult;
+    }
+  | {
+      type: 'MODULATION_SWEEP_RESULT';
+      requestId: number;
+      result: ModulationSweepResult;
     }
   | {
       type: 'ERROR';
@@ -330,6 +403,219 @@ self.onmessage = (event: MessageEvent<LabWorkerRequest>) => {
         type: 'ABSORPTION_CALIBRATE_RESULT',
         requestId: msg.requestId,
         result,
+      });
+      return;
+    }
+
+    if (msg.type === 'MODULATION_ANALYZE') {
+      const t0 = performance.now();
+      const ensSize = Math.max(2, Math.min(4, msg.ensembleSize ?? 4));
+      const freqs = msg.frequenciesHz ?? [220, 440, 1000, 2000];
+      post({ type: 'PROGRESS', requestId: msg.requestId, completed: 0, total: 3, label: 'Capturing static LTI reference...' });
+      if (cancelledRequests.has(msg.requestId)) {
+        cancelledRequests.delete(msg.requestId);
+        return;
+      }
+      const staticSpec: FdnDesignerSpec = {
+        ...msg.spec,
+        modulationEnabled: false,
+        modulationMode: 'none',
+        modDepthMs: 0,
+        perLineDepthMs: undefined,
+      };
+      const staticEnsemble = captureLtvEnsembleImpulseResponses(staticSpec, {
+        ensembleSize: 1,
+        captureDurationSec: 1.5,
+      });
+      post({ type: 'PROGRESS', requestId: msg.requestId, completed: 1, total: 3, label: `Capturing ${ensSize}-phase LTV ensemble...` });
+      if (cancelledRequests.has(msg.requestId)) {
+        cancelledRequests.delete(msg.requestId);
+        return;
+      }
+      const modulatedEnsemble = captureLtvEnsembleImpulseResponses(msg.spec, {
+        ensembleSize: ensSize,
+        captureDurationSec: 1.5,
+        staticRefPersistence: staticEnsemble.spectralPersistence,
+      });
+      post({ type: 'PROGRESS', requestId: msg.requestId, completed: 2, total: 3, label: 'Measuring sustained-tone sidebands...' });
+      if (cancelledRequests.has(msg.requestId)) {
+        cancelledRequests.delete(msg.requestId);
+        return;
+      }
+      const sustainedToneBattery = runSustainedTonePitchBattery(msg.spec, {
+        frequenciesHz: freqs,
+        durationSec: 1.25,
+        warmupSec: 0.4,
+        compareWithStatic: true,
+      });
+      post({ type: 'PROGRESS', requestId: msg.requestId, completed: 3, total: 3, label: 'LTV analysis complete' });
+      const t1 = performance.now();
+      post({
+        type: 'MODULATION_ANALYZE_RESULT',
+        requestId: msg.requestId,
+        result: {
+          staticEnsemble,
+          modulatedEnsemble,
+          sustainedToneBattery,
+          elapsedMs: Number((t1 - t0).toFixed(2)),
+        },
+      });
+      return;
+    }
+
+    if (msg.type === 'MODULATION_SWEEP') {
+      const t0 = performance.now();
+      const maxPoints = Math.max(1, Math.min(24, msg.maxPoints ?? 12));
+      const combos: Array<{
+        mode: ModulationModeName;
+        depthMs: number;
+        rateHz: number;
+        interpolation: FractionalDelayInterpolator;
+      }> = [];
+      outerMod: for (const mode of msg.modes) {
+        for (const interpolation of msg.interpolators) {
+          for (const depthMs of msg.depthsMs) {
+            for (const rateHz of msg.ratesHz) {
+              if (combos.length >= maxPoints) break outerMod;
+              combos.push({ mode, depthMs, rateHz, interpolation });
+            }
+          }
+        }
+      }
+
+      const staticSpec: FdnDesignerSpec = {
+        ...msg.baseSpec,
+        modulationEnabled: false,
+        modulationMode: 'none',
+        modDepthMs: 0,
+        perLineDepthMs: undefined,
+      };
+      const staticRef = captureLtvEnsembleImpulseResponses(staticSpec, {
+        ensembleSize: 1,
+        captureDurationSec: 1.35,
+      });
+
+      const entries: ModulationSweepEntry[] = [];
+      let cancelled = false;
+      for (let i = 0; i < combos.length; i++) {
+        if (cancelledRequests.has(msg.requestId)) {
+          cancelled = true;
+          cancelledRequests.delete(msg.requestId);
+          break;
+        }
+        const c = combos[i];
+        const candSpec: FdnDesignerSpec = {
+          ...msg.baseSpec,
+          id: `mod_sweep_${i}`,
+          label: `${c.mode} | ${c.depthMs}ms @ ${c.rateHz}Hz | ${c.interpolation}`,
+          modulationEnabled: c.mode !== 'none' && c.depthMs > 0,
+          modulationMode: c.mode,
+          modDepthMs: c.depthMs,
+          modRateHz: c.rateHz,
+          modInterpolation: c.interpolation,
+        };
+        const ens = captureLtvEnsembleImpulseResponses(candSpec, {
+          ensembleSize: 2,
+          captureDurationSec: 1.35,
+          staticRefPersistence: staticRef.spectralPersistence,
+        });
+        const tones = runSustainedTonePitchBattery(candSpec, {
+          frequenciesHz: [440, 1000],
+          durationSec: 1.1,
+          warmupSec: 0.35,
+          compareWithStatic: true,
+        });
+        const layout = resolveStereoFdnLayout(
+          { ...candSpec, freeze: candSpec.freeze ? 1 : 0 },
+          candSpec.sampleRate,
+          candSpec.memoryProfile ?? 'compact',
+        );
+        const modPlan = resolveModulationPlan(
+          layout.dimension,
+          layout.effectiveDelaysSamples,
+          candSpec.sampleRate,
+          candSpec.memoryProfile ?? 'compact',
+          {
+            enabled: candSpec.modulationEnabled,
+            mode: c.mode,
+            depthMs: c.depthMs,
+            rateHz: c.rateHz,
+            rateSpread: candSpec.modRateSpread,
+            phaseMode: candSpec.modPhaseMode,
+            seed: candSpec.modSeed ?? candSpec.seed,
+            interpolation: c.interpolation,
+            safetyPolicy: candSpec.modulationSafetyPolicy,
+            activeLineMask: candSpec.modLineMask,
+            smoothRandomCurve: candSpec.modSmoothCurve,
+          },
+        );
+        const res = estimateModulationResources(modPlan);
+
+        entries.push({
+          id: candSpec.id,
+          label: candSpec.label,
+          mode: c.mode,
+          depthMs: c.depthMs,
+          rateHz: c.rateHz,
+          interpolation: c.interpolation,
+          t30MeanSec: ens.t30Stats.mean,
+          periodicityMean: ens.periodicityStats.mean,
+          persistenceDb: ens.spectralPersistence.spectralPeakPersistenceDb,
+          persistenceReductionDb: ens.spectralPersistence.persistenceReductionVsStaticDb,
+          maxSidebandRatioDb: tones.maxSidebandRatioDb,
+          meanExcessSidebandDb: tones.meanExcessSidebandDb,
+          analyticalPeakPitchCents: modPlan.estimatedPeakPitchCents,
+          extraDelayRamBytes: res.headroomBytes,
+          extraFlopsPerSample: res.opsPerSample.totalModulationFlops,
+          totalDelayRamBytes: ens.totalDelayMemoryBytes,
+          isParetoOptimal: false,
+        });
+
+        post({
+          type: 'PROGRESS',
+          requestId: msg.requestId,
+          completed: i + 1,
+          total: combos.length,
+          label: candSpec.label,
+        });
+      }
+
+      // Compute 3-objective Pareto front: maximize persistenceReductionDb, minimize maxSidebandRatioDb, minimize extraFlopsPerSample
+      for (let i = 0; i < entries.length; i++) {
+        const a = entries[i];
+        let dominated = false;
+        for (let j = 0; j < entries.length; j++) {
+          if (i === j) continue;
+          const b = entries[j];
+          const aRed = a.persistenceReductionDb ?? -99;
+          const bRed = b.persistenceReductionDb ?? -99;
+          const betterOrEq =
+            bRed >= aRed - 1e-6 &&
+            b.maxSidebandRatioDb <= a.maxSidebandRatioDb + 1e-6 &&
+            b.extraFlopsPerSample <= a.extraFlopsPerSample;
+          const strictlyBetter =
+            bRed > aRed + 1e-4 ||
+            b.maxSidebandRatioDb < a.maxSidebandRatioDb - 1e-4 ||
+            b.extraFlopsPerSample < a.extraFlopsPerSample;
+          if (betterOrEq && strictlyBetter) {
+            dominated = true;
+            break;
+          }
+        }
+        a.isParetoOptimal = !dominated;
+      }
+
+      const t1 = performance.now();
+      post({
+        type: 'MODULATION_SWEEP_RESULT',
+        requestId: msg.requestId,
+        result: {
+          cancelled,
+          completedCount: entries.length,
+          totalPlanned: combos.length,
+          entries,
+          elapsedMs: Number((t1 - t0).toFixed(2)),
+        },
       });
       return;
     }

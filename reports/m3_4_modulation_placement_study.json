@@ -1,0 +1,60 @@
+{
+  "milestone": "M3.4",
+  "report": "modulation_placement_study",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:39.969Z",
+    "sampleRate": 48000
+  },
+  "placements": [
+    {
+      "id": "static_none",
+      "label": "No Modulation (Static FDN)",
+      "broadbandT30Sec": 1.51484,
+      "mixingTimeMs": 378.75,
+      "meanStereoCorr": -0.18081,
+      "periodicityIndex": 0.4658,
+      "spectralPersistenceDb": 14.6831,
+      "persistenceReductionVsStaticDb": 0
+    },
+    {
+      "id": "tank_only_no_diffuser",
+      "label": "Tank Modulation Only (No Input Diffuser)",
+      "broadbandT30Sec": 1.680733,
+      "mixingTimeMs": 152.083333,
+      "meanStereoCorr": -0.04831,
+      "periodicityIndex": 0.279703,
+      "spectralPersistenceDb": 15.0815,
+      "persistenceReductionVsStaticDb": -0.3984
+    },
+    {
+      "id": "tank_plus_input_diffuser",
+      "label": "Static Input Diffuser + Modulated FDN Tank",
+      "broadbandT30Sec": 1.680733,
+      "mixingTimeMs": 152.083333,
+      "meanStereoCorr": -0.04831,
+      "periodicityIndex": 0.279703,
+      "spectralPersistenceDb": 15.0815,
+      "persistenceReductionVsStaticDb": -0.3984
+    }
+  ],
+  "modAllpassPrimitiveAudit": {
+    "sampleRate": 48000,
+    "staticClassification": "LTI",
+    "modulatedClassification": "LTV",
+    "staticParityMaxDiff": 0,
+    "staticParityBitExact": true,
+    "causalityVerified": true,
+    "modulatedPeakAbs": 0.65,
+    "modulatedNonFiniteCount": 0,
+    "modulatedFaultCount": 0,
+    "energyBoundedUnderModulation": true,
+    "passiveDecayRatio": 1.628e-13,
+    "passed": true,
+    "notes": [
+      "modAllpass verified causal with exact static allpass parity when modDepthMs = 0 (LTI) and bounded LTV energy under modulation (0.65 ms @ 0.7 Hz)."
+    ]
+  }
+}

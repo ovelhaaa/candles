@@ -233,6 +233,20 @@ function main() {
     runId,
   });
 
+  const m34Consolidated = consolidateMilestone({
+    milestone: 'M3.4',
+    schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_4_release_qualification.json',
+    browserFile: 'm3_4_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(
     path.resolve(outDir, 'm2_3_validation_report.json'),
@@ -254,6 +268,11 @@ function main() {
     JSON.stringify(m33Consolidated, null, 2) + '\n',
     'utf8',
   );
+  fs.writeFileSync(
+    path.resolve(outDir, 'm3_4_release_qualification.json'),
+    JSON.stringify(m34Consolidated, null, 2) + '\n',
+    'utf8',
+  );
 
   const summary = {
     consolidatedAt: new Date().toISOString(),
@@ -266,6 +285,7 @@ function main() {
       M3_1: { status: m31Consolidated.overallStatus, failedGates: m31Consolidated.failedGates, notRunGates: m31Consolidated.notRunGates },
       M3_2: { status: m32Consolidated.overallStatus, failedGates: m32Consolidated.failedGates, notRunGates: m32Consolidated.notRunGates },
       M3_3: { status: m33Consolidated.overallStatus, failedGates: m33Consolidated.failedGates, notRunGates: m33Consolidated.notRunGates },
+      M3_4: { status: m34Consolidated.overallStatus, failedGates: m34Consolidated.failedGates, notRunGates: m34Consolidated.notRunGates },
     },
   };
   console.log(JSON.stringify(summary, null, 2));
@@ -274,7 +294,8 @@ function main() {
     m23Consolidated.overallStatus !== 'PASS' ||
     m31Consolidated.overallStatus !== 'PASS' ||
     m32Consolidated.overallStatus !== 'PASS' ||
-    m33Consolidated.overallStatus !== 'PASS'
+    m33Consolidated.overallStatus !== 'PASS' ||
+    m34Consolidated.overallStatus !== 'PASS'
   ) {
     process.exitCode = 1;
   }

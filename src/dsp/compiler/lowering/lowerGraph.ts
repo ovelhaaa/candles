@@ -373,7 +373,14 @@ function buildTypedIRParameterValue(
   if (val.kind === 'number_array') {
     const arr = Array.isArray(val.value) ? val.value : [];
     const values: number[] = [];
-    if (node.type === 'stereoFdn' && paramName === 'customDelaysMs' && arr.length > 0) {
+    const stereoFdnPerLineArrays = new Set([
+      'customDelaysMs',
+      'perLineDepthMs',
+      'perLineRateHz',
+      'perLinePhaseNorm',
+      'perLineSeeds',
+    ]);
+    if (node.type === 'stereoFdn' && stereoFdnPerLineArrays.has(paramName) && arr.length > 0) {
       const dimParam = node.parameters.dimension;
       const rawDim = dimParam && dimParam.kind === 'scalar' && Number.isFinite(dimParam.value) ? Math.round(dimParam.value) : 4;
       const expectedN = rawDim <= 2 ? 2 : rawDim >= 8 ? 8 : 4;
@@ -381,7 +388,7 @@ function buildTypedIRParameterValue(
         diagnostics.push(
           createCompilerDiagnostic(
             'INVALID_PARAMETER_VALUE',
-            `stereoFdn "${node.id}.customDelaysMs" length (${arr.length}) does not match dimension N=${expectedN}.`,
+            `stereoFdn "${node.id}.${paramName}" length (${arr.length}) does not match dimension N=${expectedN}.`,
             { nodeIds: [node.id] },
           ),
         );
@@ -389,7 +396,13 @@ function buildTypedIRParameterValue(
     }
     for (let idx = 0; idx < arr.length; idx++) {
       const v = arr[idx];
-      if (typeof v !== 'number' || !Number.isFinite(v) || (paramName === 'customDelaysMs' && (v < 0.2 || v > 2000))) {
+      const outOfBounds =
+        (paramName === 'customDelaysMs' && (v < 0.2 || v > 2000)) ||
+        (paramName === 'perLineDepthMs' && (v < 0 || v > 8.0)) ||
+        (paramName === 'perLineRateHz' && (v < 0.02 || v > 12.0)) ||
+        (paramName === 'perLinePhaseNorm' && (v < 0 || v > 1.0)) ||
+        (paramName === 'perLineSeeds' && v < 1);
+      if (typeof v !== 'number' || !Number.isFinite(v) || outOfBounds) {
         diagnostics.push(
           createCompilerDiagnostic(
             'INVALID_PARAMETER_VALUE',

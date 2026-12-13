@@ -365,7 +365,14 @@ export function validateGraphIR(
           createCompilerDiagnostic('INVALID_PARAMETER_VALUE', `Array ParameterSlot "${p.id}" missing values array.`),
         );
       } else {
-        if (p.nodeType === 'stereoFdn' && p.paramName === 'customDelaysMs' && values.length > 0) {
+        const stereoFdnPerLineArrays = new Set([
+          'customDelaysMs',
+          'perLineDepthMs',
+          'perLineRateHz',
+          'perLinePhaseNorm',
+          'perLineSeeds',
+        ]);
+        if (p.nodeType === 'stereoFdn' && stereoFdnPerLineArrays.has(p.paramName) && values.length > 0) {
           const dimSlot = ir.parameterSlots.find((s) => s.nodeId === p.nodeId && s.paramName === 'dimension');
           const rawDim =
             dimSlot && dimSlot.value.kind === 'scalar' && Number.isFinite(dimSlot.value.value)
@@ -376,17 +383,19 @@ export function validateGraphIR(
             diagnostics.push(
               createCompilerDiagnostic(
                 'INVALID_PARAMETER_VALUE',
-                `stereoFdn customDelaysMs ParameterSlot "${p.id}" length (${values.length}) must equal N=${expectedN}.`,
+                `stereoFdn ${p.paramName} ParameterSlot "${p.id}" length (${values.length}) must equal N=${expectedN}.`,
               ),
             );
           }
         }
         for (let idx = 0; idx < values.length; idx++) {
-          if (
-            typeof values[idx] !== 'number' ||
-            !Number.isFinite(values[idx]) ||
-            (p.paramName === 'customDelaysMs' && (values[idx] < 0.2 || values[idx] > 2000))
-          ) {
+          const outOfBounds =
+            (p.paramName === 'customDelaysMs' && (values[idx] < 0.2 || values[idx] > 2000)) ||
+            (p.paramName === 'perLineDepthMs' && (values[idx] < 0 || values[idx] > 8.0)) ||
+            (p.paramName === 'perLineRateHz' && (values[idx] < 0.02 || values[idx] > 12.0)) ||
+            (p.paramName === 'perLinePhaseNorm' && (values[idx] < 0 || values[idx] > 1.0)) ||
+            (p.paramName === 'perLineSeeds' && values[idx] < 1);
+          if (typeof values[idx] !== 'number' || !Number.isFinite(values[idx]) || outOfBounds) {
             diagnostics.push(
               createCompilerDiagnostic(
                 'INVALID_PARAMETER_VALUE',

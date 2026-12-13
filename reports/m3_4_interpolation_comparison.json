@@ -1,0 +1,592 @@
+{
+  "milestone": "M3.4",
+  "report": "interpolation_comparison",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:30:16.424Z",
+    "sampleRate": 48000
+  },
+  "staticWorstCaseSummary": [
+    {
+      "interpolator": "integer",
+      "spec": {
+        "id": "integer",
+        "index": 0,
+        "label": "Integer (Reference)",
+        "minCausalDelaySamples": 1,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 1,
+        "bufferGuardSamples": 2,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 0,
+          "addSub": 1,
+          "total": 1
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": false,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "Exact static integer delay z^{-m}. Unit magnitude; step discontinuities if modulated."
+      },
+      "worstCasePeakMagnitude": 1,
+      "worstCaseOvershoot": 0,
+      "worstCaseAttenuationDbAt8kHz": 0,
+      "worstCaseAttenuationDbAt12kHz": 0,
+      "worstCaseAttenuationDbAt16kHz": 0,
+      "worstCaseGroupDelayErrBelow10kHz": 0.5
+    },
+    {
+      "interpolator": "linear",
+      "spec": {
+        "id": "linear",
+        "index": 1,
+        "label": "Linear (2-pt)",
+        "minCausalDelaySamples": 1,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 1,
+        "bufferGuardSamples": 3,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 1,
+          "addSub": 2,
+          "total": 3
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": true,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "Convex combination (1-a)x[n-d0] + a*x[n-d0-1]: proven |H(w)| <= 1 for all w, a in [0,1]. Attenuates HF."
+      },
+      "worstCasePeakMagnitude": 1,
+      "worstCaseOvershoot": 0,
+      "worstCaseAttenuationDbAt8kHz": -1.2494,
+      "worstCaseAttenuationDbAt12kHz": -3.0103,
+      "worstCaseAttenuationDbAt16kHz": -6.0206,
+      "worstCaseGroupDelayErrBelow10kHz": 0.09623
+    },
+    {
+      "interpolator": "cubic",
+      "spec": {
+        "id": "cubic",
+        "index": 2,
+        "label": "Cubic Hermite / Catmull-Rom (4-pt)",
+        "minCausalDelaySamples": 2,
+        "negStencilMarginSamples": 1,
+        "posStencilMarginSamples": 2,
+        "bufferGuardSamples": 4,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 7,
+          "addSub": 9,
+          "total": 16
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": true,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "4-point Catmull-Rom over [d0-1, d0, d0+1, d0+2] requiring d >= 2.0. Low HF loss; static |H(w)| <= 1.0000."
+      },
+      "worstCasePeakMagnitude": 1,
+      "worstCaseOvershoot": 0,
+      "worstCaseAttenuationDbAt8kHz": -0.2263,
+      "worstCaseAttenuationDbAt12kHz": -1.0721,
+      "worstCaseAttenuationDbAt16kHz": -3.2545,
+      "worstCaseGroupDelayErrBelow10kHz": 0.09623
+    },
+    {
+      "interpolator": "allpassExperimental",
+      "spec": {
+        "id": "allpassExperimental",
+        "index": 3,
+        "label": "1st-Order Thiran All-Pass (Experimental)",
+        "minCausalDelaySamples": 2,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 2,
+        "bufferGuardSamples": 4,
+        "stateful": true,
+        "stateFloatsPerLine": 2,
+        "flopsPerSample": {
+          "mul": 1,
+          "addSub": 2,
+          "total": 3
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": false,
+        "isExperimental": true,
+        "experimentalTag": "ALLPASS_FRACTIONAL_DELAY_EXPERIMENTAL",
+        "passivityNote": "LTI magnitude is identically 1.0, but time-varying pole eta[n] and integer-tap hops can inject transient energy in LTV loops. Experimental only."
+      },
+      "worstCasePeakMagnitude": 1,
+      "worstCaseOvershoot": 0,
+      "worstCaseAttenuationDbAt8kHz": 0,
+      "worstCaseAttenuationDbAt12kHz": 0,
+      "worstCaseAttenuationDbAt16kHz": 0,
+      "worstCaseGroupDelayErrBelow10kHz": 0.19247
+    }
+  ],
+  "perFractionalDelayAnalysis": {
+    "integer": [
+      {
+        "frac": 0,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.1,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.1
+      },
+      {
+        "frac": 0.25,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.25
+      },
+      {
+        "frac": 0.35,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.35
+      },
+      {
+        "frac": 0.5,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.5
+      },
+      {
+        "frac": 0.75,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.25
+      },
+      {
+        "frac": 0.9,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.1
+      }
+    ],
+    "linear": [
+      {
+        "frac": 0,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.1,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.8,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.106,
+        "attenuationDbAt8kHz": -0.4096,
+        "attenuationDbAt12kHz": -0.8619,
+        "attenuationDbAt16kHz": -1.3668,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.06158
+      },
+      {
+        "frac": 0.25,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.5,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.2239,
+        "attenuationDbAt8kHz": -0.9018,
+        "attenuationDbAt12kHz": -2.0412,
+        "attenuationDbAt16kHz": -3.5902,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.09623
+      },
+      {
+        "frac": 0.35,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.3,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.2732,
+        "attenuationDbAt8kHz": -1.121,
+        "attenuationDbAt12kHz": -2.636,
+        "attenuationDbAt16kHz": -4.9826,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.07633
+      },
+      {
+        "frac": 0.5,
+        "peakMagnitude": 1,
+        "minMagnitude": 0,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.3011,
+        "attenuationDbAt8kHz": -1.2494,
+        "attenuationDbAt12kHz": -3.0103,
+        "attenuationDbAt16kHz": -6.0206,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.75,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.5,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.2239,
+        "attenuationDbAt8kHz": -0.9018,
+        "attenuationDbAt12kHz": -2.0412,
+        "attenuationDbAt16kHz": -3.5902,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.09623
+      },
+      {
+        "frac": 0.9,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.8,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.106,
+        "attenuationDbAt8kHz": -0.4096,
+        "attenuationDbAt12kHz": -0.8619,
+        "attenuationDbAt16kHz": -1.3668,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.06158
+      }
+    ],
+    "cubic": [
+      {
+        "frac": 0,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.1,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.944,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.0019,
+        "attenuationDbAt8kHz": -0.0273,
+        "attenuationDbAt12kHz": -0.1133,
+        "attenuationDbAt16kHz": -0.2669,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.06158
+      },
+      {
+        "frac": 0.25,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.6875,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.0084,
+        "attenuationDbAt8kHz": -0.1234,
+        "attenuationDbAt12kHz": -0.5485,
+        "attenuationDbAt16kHz": -1.4375,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.09623
+      },
+      {
+        "frac": 0.35,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.4365,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.0124,
+        "attenuationDbAt8kHz": -0.1853,
+        "attenuationDbAt12kHz": -0.8556,
+        "attenuationDbAt16kHz": -2.4324,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.07633
+      },
+      {
+        "frac": 0.5,
+        "peakMagnitude": 1,
+        "minMagnitude": 0,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.015,
+        "attenuationDbAt8kHz": -0.2263,
+        "attenuationDbAt12kHz": -1.0721,
+        "attenuationDbAt16kHz": -3.2545,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.75,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.6875,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.0084,
+        "attenuationDbAt8kHz": -0.1234,
+        "attenuationDbAt12kHz": -0.5485,
+        "attenuationDbAt16kHz": -1.4375,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.09623
+      },
+      {
+        "frac": 0.9,
+        "peakMagnitude": 1,
+        "minMagnitude": 0.944,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": -0.0019,
+        "attenuationDbAt8kHz": -0.0273,
+        "attenuationDbAt12kHz": -0.1133,
+        "attenuationDbAt16kHz": -0.2669,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.06158
+      }
+    ],
+    "allpassExperimental": [
+      {
+        "frac": 0,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0
+      },
+      {
+        "frac": 0.1,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.07943
+      },
+      {
+        "frac": 0.25,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.1331
+      },
+      {
+        "frac": 0.35,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.16867
+      },
+      {
+        "frac": 0.5,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.19247
+      },
+      {
+        "frac": 0.75,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.14513
+      },
+      {
+        "frac": 0.9,
+        "peakMagnitude": 1,
+        "minMagnitude": 1,
+        "maxOvershoot": 0,
+        "attenuationDbAt4kHz": 0,
+        "attenuationDbAt8kHz": 0,
+        "attenuationDbAt12kHz": 0,
+        "attenuationDbAt16kHz": 0,
+        "maxGroupDelayErrorSamplesBelow10kHz": 0.06817
+      }
+    ]
+  },
+  "fdnBroadbandModulatedComparison": [
+    {
+      "interpolator": "integer",
+      "spec": {
+        "id": "integer",
+        "index": 0,
+        "label": "Integer (Reference)",
+        "minCausalDelaySamples": 1,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 1,
+        "bufferGuardSamples": 2,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 0,
+          "addSub": 1,
+          "total": 1
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": false,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "Exact static integer delay z^{-m}. Unit magnitude; step discontinuities if modulated."
+      },
+      "broadbandT30Sec": 2.197775,
+      "t30_1kHzSec": 2.2073,
+      "t30_4kHzSec": 2.2112,
+      "t30_8kHzSec": 2.208,
+      "hfDecayDeltaAt8kHzPct": 0.44,
+      "spectralPersistenceDb": 8.7114,
+      "persistenceReductionVsStaticDb": 0.2087,
+      "nonFiniteCount": 0
+    },
+    {
+      "interpolator": "linear",
+      "spec": {
+        "id": "linear",
+        "index": 1,
+        "label": "Linear (2-pt)",
+        "minCausalDelaySamples": 1,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 1,
+        "bufferGuardSamples": 3,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 1,
+          "addSub": 2,
+          "total": 3
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": true,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "Convex combination (1-a)x[n-d0] + a*x[n-d0-1]: proven |H(w)| <= 1 for all w, a in [0,1]. Attenuates HF."
+      },
+      "broadbandT30Sec": 1.93703,
+      "t30_1kHzSec": 2.1074,
+      "t30_4kHzSec": 1.60865,
+      "t30_8kHzSec": 1.11915,
+      "hfDecayDeltaAt8kHzPct": -49.09,
+      "spectralPersistenceDb": 12.7594,
+      "persistenceReductionVsStaticDb": -3.8393,
+      "nonFiniteCount": 0
+    },
+    {
+      "interpolator": "cubic",
+      "spec": {
+        "id": "cubic",
+        "index": 2,
+        "label": "Cubic Hermite / Catmull-Rom (4-pt)",
+        "minCausalDelaySamples": 2,
+        "negStencilMarginSamples": 1,
+        "posStencilMarginSamples": 2,
+        "bufferGuardSamples": 4,
+        "stateful": false,
+        "stateFloatsPerLine": 0,
+        "flopsPerSample": {
+          "mul": 7,
+          "addSub": 9,
+          "total": 16
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": true,
+        "isExperimental": false,
+        "experimentalTag": null,
+        "passivityNote": "4-point Catmull-Rom over [d0-1, d0, d0+1, d0+2] requiring d >= 2.0. Low HF loss; static |H(w)| <= 1.0000."
+      },
+      "broadbandT30Sec": 2.070585,
+      "t30_1kHzSec": 2.1777,
+      "t30_4kHzSec": 2.1414,
+      "t30_8kHzSec": 1.84155,
+      "hfDecayDeltaAt8kHzPct": -16.23,
+      "spectralPersistenceDb": 8.3751,
+      "persistenceReductionVsStaticDb": 0.545,
+      "nonFiniteCount": 0
+    },
+    {
+      "interpolator": "allpassExperimental",
+      "spec": {
+        "id": "allpassExperimental",
+        "index": 3,
+        "label": "1st-Order Thiran All-Pass (Experimental)",
+        "minCausalDelaySamples": 2,
+        "negStencilMarginSamples": 0,
+        "posStencilMarginSamples": 2,
+        "bufferGuardSamples": 4,
+        "stateful": true,
+        "stateFloatsPerLine": 2,
+        "flopsPerSample": {
+          "mul": 1,
+          "addSub": 2,
+          "total": 3
+        },
+        "maxStaticMagnitudeGain": 1,
+        "staticLtiPassiveProven": true,
+        "recommendedForModulatedFdn": false,
+        "isExperimental": true,
+        "experimentalTag": "ALLPASS_FRACTIONAL_DELAY_EXPERIMENTAL",
+        "passivityNote": "LTI magnitude is identically 1.0, but time-varying pole eta[n] and integer-tap hops can inject transient energy in LTV loops. Experimental only."
+      },
+      "broadbandT30Sec": 2.21269,
+      "t30_1kHzSec": 2.19585,
+      "t30_4kHzSec": 2.2073,
+      "t30_8kHzSec": 2.20485,
+      "hfDecayDeltaAt8kHzPct": 0.29,
+      "spectralPersistenceDb": 8.2844,
+      "persistenceReductionVsStaticDb": 0.6357,
+      "nonFiniteCount": 0
+    }
+  ],
+  "staticReferenceBroadbandT30Sec": 2.19837,
+  "staticReference8kHzT30Sec": 2.1984,
+  "policyNote": "Linear interpolation introduces measurable HF droop at 8-12 kHz (strictly passive <= 0 dB); Cubic Catmull-Rom reduces HF loss sharply while staying strictly causal (d >= 2.0 samples). Candles NEVER compensates interpolation HF loss with feedback gains > 1."
+}

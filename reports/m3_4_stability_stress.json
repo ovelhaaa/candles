@@ -1,0 +1,76 @@
+{
+  "milestone": "M3.4",
+  "report": "stability_stress",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T18:06:48.552Z",
+    "sampleRate": 48000
+  },
+  "totalCases": 6,
+  "passedCases": 6,
+  "allPassed": true,
+  "cases": [
+    {
+      "id": "fdn4_cubic_multiRate_5s_impulse",
+      "durationSec": 5,
+      "signal": "impulse",
+      "limiterEnabled": false,
+      "peakAmplitude": 0.46612,
+      "finalSecondRmsDb": -140.24,
+      "nonFiniteCount": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn4_linear_smoothRandom_15s_noise",
+      "durationSec": 15,
+      "signal": "noise",
+      "limiterEnabled": false,
+      "peakAmplitude": 0.34947,
+      "finalSecondRmsDb": -240,
+      "nonFiniteCount": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn4_cubic_smoothRandom_30s_antiphase",
+      "durationSec": 30,
+      "signal": "antiphase",
+      "limiterEnabled": false,
+      "peakAmplitude": 1.07117,
+      "finalSecondRmsDb": -240,
+      "nonFiniteCount": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn4_cubic_multiRate_60s_sine",
+      "durationSec": 60,
+      "signal": "sine",
+      "limiterEnabled": false,
+      "peakAmplitude": 1.58928,
+      "finalSecondRmsDb": -240,
+      "nonFiniteCount": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn8_cubic_multiRate_30s_noise",
+      "durationSec": 30,
+      "signal": "noise",
+      "limiterEnabled": false,
+      "peakAmplitude": 0.30959,
+      "finalSecondRmsDb": -240,
+      "nonFiniteCount": 0,
+      "passed": true
+    },
+    {
+      "id": "fdn4_creative_deep_15s_sine",
+      "durationSec": 15,
+      "signal": "sine",
+      "limiterEnabled": false,
+      "peakAmplitude": 0.70437,
+      "finalSecondRmsDb": -240,
+      "nonFiniteCount": 0,
+      "passed": true
+    }
+  ]
+}

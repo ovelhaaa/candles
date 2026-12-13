@@ -642,6 +642,61 @@ export const PARAMETER_POLICIES: Record<string, Record<string, ParameterPolicyRu
       safeMin: 0.25, safeMax: 4.0, uiSmoothing: 'none', smoothingMs: 0,
       outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
     },
+    modulationEnabled: {
+      paramName: 'modulationEnabled', unit: 'flag', defaultValue: 0, nominalMin: 0, nominalMax: 1,
+      safeMin: 0, safeMax: 1, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modulationMode: {
+      paramName: 'modulationMode', unit: 'enum', defaultValue: 0, nominalMin: 0, nominalMax: 3,
+      safeMin: 0, safeMax: 3, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modDepthMs: {
+      paramName: 'modDepthMs', unit: 'ms', defaultValue: 0, nominalMin: 0, nominalMax: 4.0,
+      safeMin: 0, safeMax: 8.0, uiSmoothing: 'exponential', smoothingMs: 10,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    modRateHz: {
+      paramName: 'modRateHz', unit: 'Hz', defaultValue: 0.45, nominalMin: 0.02, nominalMax: 6.0,
+      safeMin: 0.02, safeMax: 12.0, uiSmoothing: 'exponential', smoothingMs: 8,
+      outOfRangePolicy: 'clamp-with-diagnostic', nonFinitePolicy: 'fallback-default',
+    },
+    modRateSpread: {
+      paramName: 'modRateSpread', unit: 'ratio', defaultValue: 0.25, nominalMin: 0, nominalMax: 0.85,
+      safeMin: 0, safeMax: 0.85, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modPhaseMode: {
+      paramName: 'modPhaseMode', unit: 'enum', defaultValue: 1, nominalMin: 0, nominalMax: 5,
+      safeMin: 0, safeMax: 5, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modSeed: {
+      paramName: 'modSeed', unit: 'seed', defaultValue: 1337, nominalMin: 1, nominalMax: 999999,
+      safeMin: 1, safeMax: 999999, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modInterpolation: {
+      paramName: 'modInterpolation', unit: 'enum', defaultValue: 2, nominalMin: 0, nominalMax: 3,
+      safeMin: 0, safeMax: 3, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modulationSafetyPolicy: {
+      paramName: 'modulationSafetyPolicy', unit: 'enum', defaultValue: 1, nominalMin: 0, nominalMax: 2,
+      safeMin: 0, safeMax: 2, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modLineMask: {
+      paramName: 'modLineMask', unit: 'mask', defaultValue: 0, nominalMin: 0, nominalMax: 255,
+      safeMin: 0, safeMax: 255, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
+    modSmoothCurve: {
+      paramName: 'modSmoothCurve', unit: 'enum', defaultValue: 0, nominalMin: 0, nominalMax: 3,
+      safeMin: 0, safeMax: 3, uiSmoothing: 'none', smoothingMs: 0,
+      outOfRangePolicy: 'clamp', nonFinitePolicy: 'fallback-default',
+    },
   },
 };
 

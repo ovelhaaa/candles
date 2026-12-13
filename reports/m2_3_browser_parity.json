@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M2.3",
   "reportType": "browser_verification",
-  "generatedAtIso": "2026-12-12T19:38:13.005Z",
-  "elapsedMs": 78903,
+  "generatedAtIso": "2026-12-13T18:04:44.898Z",
+  "elapsedMs": 102686,
   "playwrightRuntime": {
     "driver": "playwright_node_api",
     "executableSource": "system_fallback",
@@ -33,7 +33,7 @@
         "faultCount": 0
       },
       "4x4 FDN Reverb": {
-        "observedPeak": 0.768946,
+        "observedPeak": 0.783837,
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
         "faultCount": 0
@@ -45,7 +45,7 @@
         "faultCount": 0
       },
       "Giant Space (FDN-8)": {
-        "observedPeak": 0.745955,
+        "observedPeak": 0.751769,
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
         "faultCount": 0
@@ -71,13 +71,13 @@
   },
   "checks": {
     "publicRoot": {
-      "url": "http://127.0.0.1:45195/",
+      "url": "http://127.0.0.1:37517/",
       "publicBridgeHidden": true,
       "pageErrors": [],
       "consoleErrors": []
     },
     "githubPagesSubpath": {
-      "url": "http://127.0.0.1:45195/candles/",
+      "url": "http://127.0.0.1:37517/candles/",
       "workerAnalysisOk": true,
       "causalWorkletOk": true,
       "failedRequests": [],

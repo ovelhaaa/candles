@@ -18,6 +18,19 @@ export type AbsorptionStabilityClass =
   | 'EXPANSIVE_OR_UNSTABLE'
   | 'INVALID_COEFFICIENTS';
 
+/**
+ * M3.4.0-A: Explicit mathematical evidence tier distinguishing proven analytical bounds
+ * from numerical estimates and sampled frequency-grid checks.
+ */
+export type StabilityEvidenceTier =
+  | 'CERTIFIED_UNDER_STATED_ASSUMPTIONS'
+  | 'CONSERVATIVELY_BOUNDED'
+  | 'CHECKED_ON_GRID_ONLY'
+  | 'EMPIRICALLY_TESTED'
+  | 'POTENTIALLY_EXPANSIVE'
+  | 'UNVERIFIED'
+  | 'INVALID';
+
 export type FreezeEligibilityStatus =
   | 'FREEZE_SUPPORTED'
   | 'FREEZE_REQUIRES_ATTENUATION'
@@ -92,8 +105,10 @@ export interface PerLineAbsorptionCoeffs {
   actualGainDc: number;
   /** Measured magnitude at Nyquist (fs/2) */
   actualGainNyq: number;
-  /** Maximum magnitude |H_i(e^{j\omega})| over dense frequency grid */
+  /** Maximum magnitude |H_i(e^{j\omega})| including exact analytical SOS stationary points */
   peakMagnitude: number;
+  /** Proven analytical upper bound on sup_omega |H_i(e^{j\omega})| (product of exact section peaks) */
+  peakMagnitudeAnalyticalUpperBound?: number;
   /** Frequency where peakMagnitude occurred (Hz) */
   peakMagnitudeFreqHz: number;
   /** True if all coefficients are finite, poles < 1, and peakMagnitude <= 1 + eps */
@@ -109,6 +124,8 @@ export interface FdnAbsorptionDesign {
   spec: AbsorptionTargetSpec;
   lines: PerLineAbsorptionCoeffs[];
   maxLineGainAcrossAllFreqs: number;
+  /** M3.4.0-A: Rigorous analytical upper bound on max_{i,omega} |H_i(e^{j\omega})| */
+  maxLineGainAnalyticalUpperBound?: number;
   maxPoleRadiusOverall: number;
   allFinite: boolean;
   allPolesInsideUnitCircle: boolean;
@@ -118,22 +135,39 @@ export interface FdnAbsorptionDesign {
 
 export interface AbsorptionStabilityReport {
   stabilityClass: AbsorptionStabilityClass;
+  /** M3.4.0-A: Honest evidence tier separating analytical proof from grid checks & estimates */
+  evidenceTier: StabilityEvidenceTier;
+  /** Stated assumptions under which the bound holds (e.g. LTI, integer delay, Float64 exact arithmetic) */
+  assumptions: string[];
   freezeEligibility: FreezeEligibilityStatus;
   freezePolicyReason: string;
   matrixADiagnostics: SquareMatrixDiagnostics;
+  /** Power-iteration / numerical estimate of sigma_max(A) (diagnostic lower bound) */
   sigmaMaxA: number;
+  /** M3.4.0-A: Rigorous mathematically proven upper bound on sigma_max(A) */
+  sigmaMaxAUpperBound: number;
+  /** Method that yielded the tightest proven upper bound on sigma_max(A) */
+  sigmaMaxBoundMethod: 'ORTHOGONAL_DEFECT' | 'JACOBI_GERSHGORIN_CERTIFIED' | 'HOLDER_L1_LINF' | 'FROBENIUS' | 'INVALID';
   spectralRadiusA: number;
   maxPerLineFilterGain: number;
-  /** Exact upper bound: sigma_max(A) * max_{i,f} |H_i(f)| */
+  /** M3.4.0-A: Rigorous analytical upper bound on max_{i,omega} |H_i(e^{j\omega})| */
+  maxPerLineFilterGainUpperBound: number;
+  /** Rigorous sufficient upper bound: sigmaMaxAUpperBound * maxPerLineFilterGainUpperBound */
   sufficientDissipationBound: number;
-  /** Tighter per-frequency matrix 2-norm: sup_f ||A * diag(H_i(f))||_2 */
+  /** Tighter per-frequency matrix 2-norm sampled on finite grid (NOT an analytical upper bound!) */
   maxFrequencyLoopNorm2: number;
   maxFrequencyLoopNorm2FreqHz: number;
   /** Maximum spectral radius of A * diag(H_i(f)) across evaluated grid */
   maxFrequencySpectralRadius: number;
   allPolesInsideUnitCircle: boolean;
   maxPoleRadius: number;
+  /**
+   * M3.4.0-A: TRUE ONLY when proven passive via rigorous analytical upper bounds
+   * (`GUARANTEED_PASSIVE_SUFFICIENT`). NEVER true for grid-only checks (`PASSIVE_AT_CHECKED_GRID`)!
+   */
   isGuaranteedPassive: boolean;
+  /** True when the finite frequency grid check passed (< 1), even if sufficient upper bound >= 1 */
+  isPassiveAtCheckedGrid: boolean;
   warnings: string[];
 }
 
@@ -179,7 +213,22 @@ export interface AbsorptionCalibrationIteration {
   rmsLogError: number;
   maxAbsRelErrorPct: number;
   validBandCount: number;
+  /** M3.4.0-F: Band retention integrity for this candidate */
+  retainedBaselineBands?: number;
+  lostBaselineBands?: number[];
+  accepted?: boolean;
   elapsedMs: number;
+}
+
+export interface CalibrationBandIntegrity {
+  originallyValidBandsHz: number[];
+  finalValidBandsHz: number[];
+  retainedValidBandsHz: number[];
+  lostBandsHz: number[];
+  recoveredBandsHz: number[];
+  coverageRatio: number;
+  requiredRegionsCovered: boolean;
+  maxBandRelErrorWithinTol: boolean;
 }
 
 export interface AbsorptionCalibrationResult {
@@ -200,6 +249,8 @@ export interface AbsorptionCalibrationResult {
   afterRmsLogError: number | null;
   beforeMaxRelErrorPct: number | null;
   afterMaxRelErrorPct: number | null;
+  /** M3.4.0-F: Explicit band retention & region coverage audit */
+  bandIntegrity?: CalibrationBandIntegrity;
   iterations: AbsorptionCalibrationIteration[];
   iterationCount: number;
   cancelled: boolean;

@@ -36,14 +36,29 @@ import {
   AbsorptionStabilityClass,
   analyzeAbsorptionStability,
   computePerLineBroadbandGain,
-  designBiquadHighShelfSos,
-  designBiquadLowShelfSos,
   designFdnAbsorption,
-  designFirstOrderShelfSos,
-  designOnePoleAbsorptionSos,
   FreezeEligibilityStatus,
   rt60ToDissipationRate,
 } from '../../absorption';
+import {
+  writeBiquadHighShelfInto,
+  writeBiquadLowShelfInto,
+  writeFirstOrderShelfInto,
+  writeOnePoleAbsorptionInto,
+} from '../../absorption/shelving';
+import type { StereoFdnExtractionTapPosition } from '../../fdn/analysis/transferMatrix';
+import {
+  getInterpolatorSpec,
+  FractionalDelayInterpolator,
+} from '../../primitives/fractionalDelay';
+import {
+  initSmoothRandomLineState,
+  SMOOTH_RANDOM_CURVE_INDEX,
+} from '../../modulation/smoothRandom';
+import type {
+  ModulationFreezePolicy,
+  ModulationModeName,
+} from '../../modulation/types';
 import { MemoryProfile } from '../../memory/bufferPolicy';
 import { computeBiquadCoeffsInto, computeOnePoleHpfAlpha, computeOnePoleLpfAlpha } from '../../primitives/filters';
 import { DelayInterpolationMode } from '../../primitives/interpolation';
@@ -157,6 +172,18 @@ export interface StereoFdnRuntimeData {
   freezePolicyReason: string;
   stabilityClass: AbsorptionStabilityClass;
   sufficientDissipationBound: number;
+  /** M3.4.0-A/B/D: Pre-computed provable matrix bounds & tap convention for O(1) runtime guard */
+  sigmaMaxAUpperBound: number;
+  spectralRadiusA: number;
+  minLineDelaySamples: number;
+  minAllocatedHeadroomSamples: number;
+  minCausalMarginSamples: number;
+  extractionTapPosition: StereoFdnExtractionTapPosition;
+  /** M3.4.0-E: Bounded O(1)-per-sample distributed Energy Flow resync cursors & read RMS */
+  resyncLineIdx: number;
+  resyncSamplePos: number;
+  resyncLineAccum: number;
+  lineReadSumSq: Float64Array;
   /** M3.3.29: Coherent dissipation-rate smoothing for absorption hot-updates (control-rate sub-blocks) */
   absUpdateStride: number;
   absUpdateCountdown: number;
@@ -172,6 +199,86 @@ export interface StereoFdnRuntimeData {
   targetLfHz: number;
   smoothHfHz: number;
   targetHfHz: number;
+  /** M3.4: Contiguous SoA modulation runtime state (0-length TypedArrays when static for 0 byte overhead) */
+  modEnabled: number;
+  modIsStaticFastPath: number;
+  modModeIndex: number; // 0=none, 1=sine, 2=multiRateSine, 3=smoothRandom
+  modModeName: ModulationModeName;
+  modInterpIndex: number; // 0=integer, 1=linear, 2=cubic, 3=allpassExperimental
+  modInterpName: FractionalDelayInterpolator;
+  modSmoothCurveIndex: number;
+  modFreezePolicy: ModulationFreezePolicy;
+  modFreezeRampingToStatic: number;
+  modBaseRateHz: number;
+  modBaseDepthMs: number;
+  modRateSpread: number;
+  modDepthSmoothCoeff: number;
+  modLineActive: Uint8Array;
+  modPhase: Float64Array;
+  modInitialPhaseNorm: Float64Array;
+  modPhaseInc: Float64Array;
+  modDepthTargetSamples: Float64Array;
+  modDepthCurrSamples: Float64Array;
+  modInitialDepthSamples: Float64Array;
+  modLineDepthRatios: Float64Array;
+  modLineRateMultipliers: Float64Array;
+  modLineSeeds: Uint32Array;
+  modPrngState: Uint32Array;
+  modStartVal: Float64Array;
+  modTargetVal: Float64Array;
+  modStepPos: Float64Array;
+  modStepInc: Float64Array;
+  modAllpassXPrev: Float64Array;
+  modAllpassYPrev: Float64Array;
+  modInstDelaySamples: Float64Array;
+  modLineMinCausal: Float64Array;
+  modLineMaxDelay: Float64Array;
+}
+
+/**
+ * Resets all M3.4 per-line modulation state deterministically to its exact t = 0 trajectory
+ * (used at preparePlan, reset, panic, and fault recovery — ZERO Math.random()).
+ */
+export function resetStereoFdnModulationState(
+  sfdn: StereoFdnRuntimeData,
+  sampleRate: number,
+): void {
+  const dim = sfdn.dimension;
+  sfdn.modFreezeRampingToStatic = 0;
+  if (sfdn.modEnabled === 0 || sfdn.modPhase.length < dim) {
+    sfdn.modIsStaticFastPath = 1;
+    return;
+  }
+  const invSr = 1.0 / Math.max(8000, sampleRate);
+  let anyActive = false;
+  for (let i = 0; i < dim; i++) {
+    const p0 = sfdn.modInitialPhaseNorm[i];
+    sfdn.modPhase[i] = p0;
+    const rateHz = sfdn.modBaseRateHz * sfdn.modLineRateMultipliers[i];
+    sfdn.modPhaseInc[i] = rateHz * invSr;
+    sfdn.modStepInc[i] = rateHz * invSr;
+    const d0 = sfdn.modInitialDepthSamples[i];
+    sfdn.modDepthTargetSamples[i] = d0;
+    sfdn.modDepthCurrSamples[i] = d0;
+    sfdn.modInstDelaySamples[i] = sfdn.lineDelays[i];
+    sfdn.modAllpassXPrev[i] = 0;
+    sfdn.modAllpassYPrev[i] = 0;
+    if (sfdn.modModeIndex === 3) {
+      initSmoothRandomLineState(
+        sfdn.modPrngState,
+        sfdn.modStartVal,
+        sfdn.modTargetVal,
+        sfdn.modStepPos,
+        i,
+        sfdn.modLineSeeds[i],
+        p0,
+      );
+    }
+    if (sfdn.modLineActive[i] === 1 && d0 > 0) {
+      anyActive = true;
+    }
+  }
+  sfdn.modIsStaticFastPath = anyActive ? 0 : 1;
 }
 
 export interface NodeStateRuntime {
@@ -286,6 +393,16 @@ export interface NodeRuntimeDescriptor {
   pLfDecayRatio: number;
   pLfCrossoverHz: number;
   pHfCrossoverHz: number;
+  /** M3.4 Modulation fast param indices */
+  pModulationEnabled: number;
+  pModulationMode: number;
+  pModRateSpread: number;
+  pModPhaseMode: number;
+  pModSeed: number;
+  pModInterpolation: number;
+  pModulationSafetyPolicy: number;
+  pModLineMask: number;
+  pModSmoothCurve: number;
   /** Fixed CV signal slot indices by role (-1 if unconnected) */
   cvDelayMs: number;
   cvFeedback: number;
@@ -608,22 +725,49 @@ export function recomputeStereoFdnAbsorptionCoeffs(
       const gDc = computePerLineBroadbandGain(m, sr, tMid);
       const gNyq = computePerLineBroadbandGain(m, sr, tHf);
       sfdn.absG[i] = gDc;
-      const sec =
-        topo === 1
-          ? designBiquadHighShelfSos(gDc, gNyq, fcHf, sr)
-          : topo === 2
-            ? designOnePoleAbsorptionSos(gDc, gNyq).sos
-            : designFirstOrderShelfSos(gDc, gNyq, fcHf, sr);
-      sfdn.s1_b0[i] = sec.b0;
-      sfdn.s1_b1[i] = sec.b1;
-      sfdn.s1_b2[i] = sec.b2;
-      sfdn.s1_a1[i] = sec.a1;
-      sfdn.s1_a2[i] = sec.a2;
+      if (topo === 1) {
+        writeBiquadHighShelfInto(
+          sfdn.s1_b0,
+          sfdn.s1_b1,
+          sfdn.s1_b2,
+          sfdn.s1_a1,
+          sfdn.s1_a2,
+          i,
+          gDc,
+          gNyq,
+          fcHf,
+          sr,
+        );
+      } else if (topo === 2) {
+        writeOnePoleAbsorptionInto(
+          sfdn.s1_b0,
+          sfdn.s1_b1,
+          sfdn.s1_b2,
+          sfdn.s1_a1,
+          sfdn.s1_a2,
+          i,
+          gDc,
+          gNyq,
+        );
+      } else {
+        writeFirstOrderShelfInto(
+          sfdn.s1_b0,
+          sfdn.s1_b1,
+          sfdn.s1_b2,
+          sfdn.s1_a1,
+          sfdn.s1_a2,
+          i,
+          gDc,
+          gNyq,
+          fcHf,
+          sr,
+        );
+      }
     }
     return;
   }
 
-  // modeIdx === 3 (THREE_BAND_RT60)
+  // modeIdx === 3 (THREE_BAND_RT60) — M3.4.0-C: ZERO heap allocations in control-rate updates!
   sfdn.sectionCount = 2;
   for (let i = 0; i < dim; i++) {
     const m = sfdn.lineDelays[i];
@@ -631,26 +775,80 @@ export function recomputeStereoFdnAbsorptionCoeffs(
     const gMid = computePerLineBroadbandGain(m, sr, tMid);
     const gHf = computePerLineBroadbandGain(m, sr, tHf);
     sfdn.absG[i] = gMid;
-    const sec1 =
-      topo === 1
-        ? designBiquadLowShelfSos(gLf, gMid, fcLf, sr)
-        : designFirstOrderShelfSos(gLf, gMid, fcLf, sr);
-    const sec2 =
-      topo === 1
-        ? designBiquadHighShelfSos(1.0, gHf / gMid, fcHf, sr)
-        : topo === 2
-          ? designOnePoleAbsorptionSos(1.0, Math.min(0.9999999, gHf / gMid)).sos
-          : designFirstOrderShelfSos(1.0, gHf / gMid, fcHf, sr);
-    sfdn.s1_b0[i] = sec1.b0;
-    sfdn.s1_b1[i] = sec1.b1;
-    sfdn.s1_b2[i] = sec1.b2;
-    sfdn.s1_a1[i] = sec1.a1;
-    sfdn.s1_a2[i] = sec1.a2;
-    sfdn.s2_b0[i] = sec2.b0;
-    sfdn.s2_b1[i] = sec2.b1;
-    sfdn.s2_b2[i] = sec2.b2;
-    sfdn.s2_a1[i] = sec2.a1;
-    sfdn.s2_a2[i] = sec2.a2;
+    if (topo === 1) {
+      writeBiquadLowShelfInto(
+        sfdn.s1_b0,
+        sfdn.s1_b1,
+        sfdn.s1_b2,
+        sfdn.s1_a1,
+        sfdn.s1_a2,
+        i,
+        gLf,
+        gMid,
+        fcLf,
+        sr,
+      );
+      writeBiquadHighShelfInto(
+        sfdn.s2_b0,
+        sfdn.s2_b1,
+        sfdn.s2_b2,
+        sfdn.s2_a1,
+        sfdn.s2_a2,
+        i,
+        1.0,
+        gHf / gMid,
+        fcHf,
+        sr,
+      );
+    } else if (topo === 2) {
+      writeFirstOrderShelfInto(
+        sfdn.s1_b0,
+        sfdn.s1_b1,
+        sfdn.s1_b2,
+        sfdn.s1_a1,
+        sfdn.s1_a2,
+        i,
+        gLf,
+        gMid,
+        fcLf,
+        sr,
+      );
+      writeOnePoleAbsorptionInto(
+        sfdn.s2_b0,
+        sfdn.s2_b1,
+        sfdn.s2_b2,
+        sfdn.s2_a1,
+        sfdn.s2_a2,
+        i,
+        1.0,
+        Math.min(0.9999999, gHf / gMid),
+      );
+    } else {
+      writeFirstOrderShelfInto(
+        sfdn.s1_b0,
+        sfdn.s1_b1,
+        sfdn.s1_b2,
+        sfdn.s1_a1,
+        sfdn.s1_a2,
+        i,
+        gLf,
+        gMid,
+        fcLf,
+        sr,
+      );
+      writeFirstOrderShelfInto(
+        sfdn.s2_b0,
+        sfdn.s2_b1,
+        sfdn.s2_b2,
+        sfdn.s2_a1,
+        sfdn.s2_a2,
+        i,
+        1.0,
+        gHf / gMid,
+        fcHf,
+        sr,
+      );
+    }
   }
 }
 
@@ -1060,6 +1258,10 @@ export function prepareCausalPlan(
       matrixD?: RectangularMatrixData;
     } | null = null;
     let rawCustomDelaysMs: number[] | undefined;
+    let rawPerLineDepthMs: number[] | undefined;
+    let rawPerLineRateHz: number[] | undefined;
+    let rawPerLinePhaseNorm: number[] | undefined;
+    let rawPerLineSeeds: number[] | undefined;
 
     for (let i = 0; i < nodeParams.length; i++) {
       const pSlot = nodeParams[i];
@@ -1073,8 +1275,12 @@ export function prepareCausalPlan(
         paramTargets[i] = pSlot.value.value;
         paramCurr[i] = pSlot.value.value;
       } else if (pSlot.value.kind === 'number_array') {
-        if (res.nodeType === 'stereoFdn' && pSlot.paramName === 'customDelaysMs' && pSlot.value.values.length > 0) {
-          rawCustomDelaysMs = [...pSlot.value.values];
+        if (res.nodeType === 'stereoFdn' && pSlot.value.values.length > 0) {
+          if (pSlot.paramName === 'customDelaysMs') rawCustomDelaysMs = [...pSlot.value.values];
+          else if (pSlot.paramName === 'perLineDepthMs') rawPerLineDepthMs = [...pSlot.value.values];
+          else if (pSlot.paramName === 'perLineRateHz') rawPerLineRateHz = [...pSlot.value.values];
+          else if (pSlot.paramName === 'perLinePhaseNorm') rawPerLinePhaseNorm = [...pSlot.value.values];
+          else if (pSlot.paramName === 'perLineSeeds') rawPerLineSeeds = [...pSlot.value.values];
         }
       } else if (pSlot.value.kind === 'matrix') {
         if (res.nodeType === 'stereoFdn') {
@@ -1206,6 +1412,21 @@ export function prepareCausalPlan(
           lfDecayRatio: getScalar('lfDecayRatio', 1.1),
           lfCrossoverHz: getScalar('lfCrossoverHz', 250),
           hfCrossoverHz: getScalar('hfCrossoverHz', 3500),
+          modulationEnabled: getScalar('modulationEnabled', 0),
+          modulationMode: getScalar('modulationMode', 0),
+          modDepthMs: getScalar('modDepthMs', 0),
+          modRateHz: getScalar('modRateHz', 0.45),
+          modRateSpread: getScalar('modRateSpread', 0.25),
+          modPhaseMode: getScalar('modPhaseMode', 1),
+          modSeed: getScalar('modSeed', 1337),
+          modInterpolation: getScalar('modInterpolation', 2),
+          modulationSafetyPolicy: getScalar('modulationSafetyPolicy', 1),
+          modLineMask: getScalar('modLineMask', 0),
+          modSmoothCurve: getScalar('modSmoothCurve', 0),
+          perLineDepthMs: rawPerLineDepthMs,
+          perLineRateHz: rawPerLineRateHz,
+          perLinePhaseNorm: rawPerLinePhaseNorm,
+          perLineSeeds: rawPerLineSeeds,
           customDelaysMs: rawCustomDelaysMs,
           matrixA: rawStereoFdnMatrices?.matrixA,
           matrixB: rawStereoFdnMatrices?.matrixB,
@@ -1223,13 +1444,25 @@ export function prepareCausalPlan(
       const linePtrs = new Int32Array(dim);
       const delaysMs = new Float64Array(dim);
       let cursor = 0;
+      let minLineDelaySamples = Number.POSITIVE_INFINITY;
+      let minAllocatedHeadroomSamples = Number.POSITIVE_INFINITY;
       for (let i = 0; i < dim; i++) {
         lineOffsets[i] = cursor;
         lineCaps[i] = layout.capacitiesSamples[i];
         lineDelays[i] = layout.effectiveDelaysSamples[i];
         delaysMs[i] = layout.delaysMs[i];
         cursor += layout.capacitiesSamples[i];
+        if (layout.effectiveDelaysSamples[i] < minLineDelaySamples) {
+          minLineDelaySamples = layout.effectiveDelaysSamples[i];
+        }
+        const availHeadroom = layout.capacitiesSamples[i] - layout.effectiveDelaysSamples[i] - layout.guardSamples[i];
+        if (availHeadroom < minAllocatedHeadroomSamples) {
+          minAllocatedHeadroomSamples = availHeadroom;
+        }
       }
+      if (!Number.isFinite(minLineDelaySamples)) minLineDelaySamples = 8;
+      if (!Number.isFinite(minAllocatedHeadroomSamples)) minAllocatedHeadroomSamples = 0;
+
       const stF64 = states[stateIdx].f64;
       const hasCustomD = Boolean(rawStereoFdnMatrices?.matrixD);
       const absModeIdx = layout.absorptionModeIndex;
@@ -1249,6 +1482,64 @@ export function prepareCausalPlan(
       const absSmoothCoeff = enableParamSmoothing
         ? computeSmoothingCoeff(12, sampleRate)
         : 1.0;
+
+      const modPlan = layout.modulationPlan;
+      const interpSpec = getInterpolatorSpec(modPlan.interpolation);
+      const minCausalDelay = Math.max(2, interpSpec.minCausalDelaySamples);
+      const minCausalMarginSamples = Math.max(0, minLineDelaySamples - minCausalDelay - 1);
+      const hasModArrays = !modPlan.isStaticBitExact;
+      const modArrLen = hasModArrays ? dim : 0;
+      const modDepthSmoothCoeff = enableParamSmoothing
+        ? computeSmoothingCoeff(10, sampleRate)
+        : 1.0;
+
+      const modLineActive = new Uint8Array(modArrLen);
+      const modPhase = new Float64Array(modArrLen);
+      const modInitialPhaseNorm = new Float64Array(modArrLen);
+      const modPhaseInc = new Float64Array(modArrLen);
+      const modDepthTargetSamples = new Float64Array(modArrLen);
+      const modDepthCurrSamples = new Float64Array(modArrLen);
+      const modInitialDepthSamples = new Float64Array(modArrLen);
+      const modLineDepthRatios = new Float64Array(modArrLen);
+      const modLineRateMultipliers = new Float64Array(modArrLen);
+      const modLineSeeds = new Uint32Array(modArrLen);
+      const modPrngState = new Uint32Array(modArrLen);
+      const modStartVal = new Float64Array(modArrLen);
+      const modTargetVal = new Float64Array(modArrLen);
+      const modStepPos = new Float64Array(modArrLen);
+      const modStepInc = new Float64Array(modArrLen);
+      const modAllpassXPrev = new Float64Array(modArrLen);
+      const modAllpassYPrev = new Float64Array(modArrLen);
+      const modInstDelaySamples = new Float64Array(modArrLen);
+      const modLineMinCausal = new Float64Array(modArrLen);
+      const modLineMaxDelay = new Float64Array(modArrLen);
+
+      const modBaseRateHz = Math.max(0.02, getScalar('modRateHz', 0.45));
+      const modBaseDepthMs = Math.max(0, getScalar('modDepthMs', 0));
+      const modRateSpread = Math.max(0, Math.min(0.85, getScalar('modRateSpread', 0.25)));
+      const baseDepthSamples = modBaseDepthMs * (sampleRate / 1000);
+
+      if (hasModArrays) {
+        for (let i = 0; i < dim; i++) {
+          const ln = modPlan.lines[i];
+          modLineActive[i] = ln.active ? 1 : 0;
+          modInitialPhaseNorm[i] = ln.initialPhaseNorm;
+          modInitialDepthSamples[i] = ln.active ? ln.depthSamples : 0;
+          modLineDepthRatios[i] =
+            ln.active && baseDepthSamples > 1e-9
+              ? ln.depthSamples / baseDepthSamples
+              : ln.active
+                ? 1.0
+                : 0.0;
+          modLineRateMultipliers[i] = ln.rateHz / modBaseRateHz;
+          modLineSeeds[i] = ln.seed >>> 0;
+          modLineMinCausal[i] = minCausalDelay;
+          modLineMaxDelay[i] = Math.max(
+            minCausalDelay,
+            lineCaps[i] - Math.max(2, interpSpec.posStencilMarginSamples + 1),
+          );
+        }
+      }
 
       stereoFdn = {
         dimension: dim,
@@ -1298,6 +1589,16 @@ export function prepareCausalPlan(
         freezePolicyReason: initialStability.freezePolicyReason,
         stabilityClass: initialStability.stabilityClass,
         sufficientDissipationBound: initialStability.sufficientDissipationBound,
+        sigmaMaxAUpperBound: initialStability.sigmaMaxAUpperBound,
+        spectralRadiusA: initialStability.spectralRadiusA,
+        minLineDelaySamples,
+        minAllocatedHeadroomSamples,
+        minCausalMarginSamples,
+        extractionTapPosition: layout.extractionTapPosition,
+        resyncLineIdx: 0,
+        resyncSamplePos: 0,
+        resyncLineAccum: 0,
+        lineReadSumSq: new Float64Array(dim),
         absUpdateStride: 32,
         absUpdateCountdown: 32,
         absSmoothingActive: 0,
@@ -1312,7 +1613,41 @@ export function prepareCausalPlan(
         targetLfHz: layout.lfCrossoverHz,
         smoothHfHz: layout.hfCrossoverHz,
         targetHfHz: layout.hfCrossoverHz,
+        modEnabled: hasModArrays ? 1 : 0,
+        modIsStaticFastPath: hasModArrays ? 0 : 1,
+        modModeIndex: modPlan.modeIndex,
+        modModeName: modPlan.mode,
+        modInterpIndex: modPlan.interpolationIndex,
+        modInterpName: modPlan.interpolation,
+        modSmoothCurveIndex: SMOOTH_RANDOM_CURVE_INDEX[modPlan.smoothRandomCurve] ?? 0,
+        modFreezePolicy: modPlan.freezePolicy,
+        modFreezeRampingToStatic: 0,
+        modBaseRateHz,
+        modBaseDepthMs,
+        modRateSpread,
+        modDepthSmoothCoeff,
+        modLineActive,
+        modPhase,
+        modInitialPhaseNorm,
+        modPhaseInc,
+        modDepthTargetSamples,
+        modDepthCurrSamples,
+        modInitialDepthSamples,
+        modLineDepthRatios,
+        modLineRateMultipliers,
+        modLineSeeds,
+        modPrngState,
+        modStartVal,
+        modTargetVal,
+        modStepPos,
+        modStepInc,
+        modAllpassXPrev,
+        modAllpassYPrev,
+        modInstDelaySamples,
+        modLineMinCausal,
+        modLineMaxDelay,
       };
+      resetStereoFdnModulationState(stereoFdn, sampleRate);
       if (absModeIdx >= 1) {
         recomputeStereoFdnAbsorptionCoeffs(
           stereoFdn,
@@ -1325,10 +1660,29 @@ export function prepareCausalPlan(
         );
       }
       // Account for absorption state & coefficient arrays in scalarStateBytes
+      // (Exact byte parity with M3.3 when static; honest accounting of modulation SoA arrays when active!)
       scalarStateBytes +=
         stereoFdn.absG.byteLength * 15 +
         stereoFdn.lineStoredEnergy.byteLength +
         stereoFdn.rawDelayed.byteLength;
+      if (hasModArrays) {
+        scalarStateBytes +=
+          modLineActive.byteLength +
+          modPhase.byteLength +
+          modPhaseInc.byteLength +
+          modDepthTargetSamples.byteLength +
+          modDepthCurrSamples.byteLength +
+          modLineDepthRatios.byteLength +
+          modLineRateMultipliers.byteLength +
+          modPrngState.byteLength +
+          modStartVal.byteLength +
+          modTargetVal.byteLength +
+          modStepPos.byteLength +
+          modStepInc.byteLength +
+          modAllpassXPrev.byteLength +
+          modAllpassYPrev.byteLength +
+          modInstDelaySamples.byteLength;
+      }
     }
 
     // Check if filter has dynamic modulation (in-2 connected or CV on cutoff/freq/q/gain)
@@ -1437,6 +1791,15 @@ export function prepareCausalPlan(
       pLfDecayRatio: pIdx('lfDecayRatio'),
       pLfCrossoverHz: pIdx('lfCrossoverHz'),
       pHfCrossoverHz: pIdx('hfCrossoverHz'),
+      pModulationEnabled: pIdx('modulationEnabled'),
+      pModulationMode: pIdx('modulationMode'),
+      pModRateSpread: pIdx('modRateSpread'),
+      pModPhaseMode: pIdx('modPhaseMode'),
+      pModSeed: pIdx('modSeed'),
+      pModInterpolation: pIdx('modInterpolation'),
+      pModulationSafetyPolicy: pIdx('modulationSafetyPolicy'),
+      pModLineMask: pIdx('modLineMask'),
+      pModSmoothCurve: pIdx('modSmoothCurve'),
       cvDelayMs: cvIdx('delayMs'),
       cvFeedback: cvIdx('feedback'),
       cvDamping: cvIdx('damping'),

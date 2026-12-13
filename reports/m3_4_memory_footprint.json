@@ -1,0 +1,163 @@
+{
+  "milestone": "M3.4",
+  "report": "memory_footprint",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:19.768Z",
+    "sampleRate": 48000
+  },
+  "staticZeroOverheadProof": {
+    "staticTotalTypedArrayBytes": 15853,
+    "modDepthZeroTotalTypedArrayBytes": 15853,
+    "deltaBytes": 0,
+    "zeroByteStaticParityVerified": true
+  },
+  "architectureComparisonsCompact": [
+    {
+      "id": "fdn4_static",
+      "label": "FDN-4 Static (M3.3 Parity)",
+      "delayBufferBytes": 13736,
+      "delayBufferKiB": 13.41,
+      "scalarStateBytes": 928,
+      "totalTypedArrayBytes": 15853,
+      "totalTypedArrayKiB": 15.48
+    },
+    {
+      "id": "fdn4_mod_linear_sine",
+      "label": "FDN-4 Modulated Linear + Multi-Rate Sine",
+      "delayBufferBytes": 14120,
+      "delayBufferKiB": 13.79,
+      "scalarStateBytes": 1364,
+      "totalTypedArrayBytes": 16673,
+      "totalTypedArrayKiB": 16.28
+    },
+    {
+      "id": "fdn4_mod_cubic_sine",
+      "label": "FDN-4 Modulated Cubic + Multi-Rate Sine",
+      "delayBufferBytes": 14120,
+      "delayBufferKiB": 13.79,
+      "scalarStateBytes": 1364,
+      "totalTypedArrayBytes": 16673,
+      "totalTypedArrayKiB": 16.28
+    },
+    {
+      "id": "fdn4_mod_cubic_smooth",
+      "label": "FDN-4 Modulated Cubic + SmoothRandom",
+      "delayBufferBytes": 14168,
+      "delayBufferKiB": 13.84,
+      "scalarStateBytes": 1364,
+      "totalTypedArrayBytes": 16721,
+      "totalTypedArrayKiB": 16.33
+    },
+    {
+      "id": "fdn4_mod_allpass_exp",
+      "label": "FDN-4 Modulated All-Pass (Experimental)",
+      "delayBufferBytes": 14120,
+      "delayBufferKiB": 13.79,
+      "scalarStateBytes": 1364,
+      "totalTypedArrayBytes": 16673,
+      "totalTypedArrayKiB": 16.28
+    },
+    {
+      "id": "fdn8_static",
+      "label": "FDN-8 Static (M3.3 Parity)",
+      "delayBufferBytes": 27120,
+      "delayBufferKiB": 26.48,
+      "scalarStateBytes": 1472,
+      "totalTypedArrayBytes": 29781,
+      "totalTypedArrayKiB": 29.08
+    },
+    {
+      "id": "fdn8_mod_cubic_sine",
+      "label": "FDN-8 Modulated Cubic + Multi-Rate Sine",
+      "delayBufferBytes": 27952,
+      "delayBufferKiB": 27.3,
+      "scalarStateBytes": 2344,
+      "totalTypedArrayBytes": 31485,
+      "totalTypedArrayKiB": 30.75
+    },
+    {
+      "id": "fdn8_mod_cubic_smooth",
+      "label": "FDN-8 Modulated Cubic + SmoothRandom",
+      "delayBufferBytes": 28112,
+      "delayBufferKiB": 27.45,
+      "scalarStateBytes": 2344,
+      "totalTypedArrayBytes": 31645,
+      "totalTypedArrayKiB": 30.9
+    }
+  ],
+  "modulationLabPresetsCompact": [
+    {
+      "presetId": "m34-compact-signature-organic",
+      "name": "Compact Signature Organic",
+      "delayBufferBytes": 22032,
+      "delayBufferKiB": 21.52,
+      "scalarStateBytes": 1828,
+      "totalTypedArrayBytes": 25513,
+      "totalTypedArrayKiB": 24.92,
+      "within32KiBDelayBudget": true
+    },
+    {
+      "presetId": "m34-compact-signature-drift",
+      "name": "Compact Signature Drift",
+      "delayBufferBytes": 22112,
+      "delayBufferKiB": 21.59,
+      "scalarStateBytes": 1828,
+      "totalTypedArrayBytes": 25593,
+      "totalTypedArrayKiB": 24.99,
+      "within32KiBDelayBudget": true
+    },
+    {
+      "presetId": "m34-compact-signature-eco",
+      "name": "Compact Signature Eco",
+      "delayBufferBytes": 21896,
+      "delayBufferKiB": 21.38,
+      "scalarStateBytes": 1828,
+      "totalTypedArrayBytes": 25377,
+      "totalTypedArrayKiB": 24.78,
+      "within32KiBDelayBudget": true
+    },
+    {
+      "presetId": "m34-living-velvet",
+      "name": "Living Velvet",
+      "delayBufferBytes": 26768,
+      "delayBufferKiB": 26.14,
+      "scalarStateBytes": 1596,
+      "totalTypedArrayBytes": 29785,
+      "totalTypedArrayKiB": 29.09,
+      "within32KiBDelayBudget": true
+    },
+    {
+      "presetId": "m34-slow-bloom",
+      "name": "Slow Bloom",
+      "delayBufferBytes": 37288,
+      "delayBufferKiB": 36.41,
+      "scalarStateBytes": 1596,
+      "totalTypedArrayBytes": 40305,
+      "totalTypedArrayKiB": 39.36,
+      "within32KiBDelayBudget": false
+    },
+    {
+      "presetId": "m34-dark-drift",
+      "name": "Dark Drift",
+      "delayBufferBytes": 29656,
+      "delayBufferKiB": 28.96,
+      "scalarStateBytes": 1596,
+      "totalTypedArrayBytes": 32673,
+      "totalTypedArrayKiB": 31.91,
+      "within32KiBDelayBudget": true
+    },
+    {
+      "presetId": "m34-modulation-lab",
+      "name": "Modulation Laboratory",
+      "delayBufferBytes": 18088,
+      "delayBufferKiB": 17.66,
+      "scalarStateBytes": 1364,
+      "totalTypedArrayBytes": 20641,
+      "totalTypedArrayKiB": 20.16,
+      "within32KiBDelayBudget": true
+    }
+  ]
+}

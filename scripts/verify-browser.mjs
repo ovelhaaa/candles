@@ -1168,6 +1168,134 @@ async function main() {
       calibrationResultsText.length > 20 &&
       calibrationApplyBtnVisible;
 
+    // ------------------------------------------------------------------
+    // 4k. M3.4 Advanced Modulation & Fractional Delay Browser Qualification
+    // ------------------------------------------------------------------
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-modulation-lab"]', { timeout: 6000 });
+    await page.locator('[data-testid="presets-tab-modulation-lab"]').click();
+    await page.waitForTimeout(200);
+
+    const modLabPresetCount = await page.locator('[data-testid^="modulation-preset-"]').count();
+    const modLabPendingVisible = await page.locator('text=LISTENING_QUALIFICATION_PENDING').first().isVisible();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-4-mod-presets.png') });
+
+    // Load 3 representative M3.4 LTV presets & verify real Causal AudioWorklet audio + 0 faults
+    const modPresetChecks = {};
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.resumeContext();
+    });
+    for (const presetId of [
+      'm34-compact-signature-organic',
+      'm34-compact-signature-drift',
+      'm34-compact-signature-eco',
+    ]) {
+      const btn = page.locator(`[data-testid="modulation-preset-${presetId}"]`);
+      if (!(await btn.isVisible().catch(() => false))) {
+        await page.locator('button[title="Presets"]').click();
+        await page.waitForSelector('[data-testid="presets-tab-modulation-lab"]', { timeout: 6000 });
+        await page.locator('[data-testid="presets-tab-modulation-lab"]').click();
+        await page.waitForTimeout(150);
+      }
+      await btn.click();
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const check = await page.evaluate(async () => {
+        const { audioEngine, useStore } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(320);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          presetName: useStore.getState().currentPresetName,
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          observedPeak: Number(observedPeak.toFixed(6)),
+          faultCount: diag?.performance?.faultCount ?? status.performance?.faultCount ?? 0,
+          memoryBytes: diag?.performance?.memoryBytes ?? status.performance?.memoryBytes ?? 0,
+        };
+      });
+      modPresetChecks[presetId] = check;
+    }
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+    });
+
+    const allModLabAudioOk = Object.values(modPresetChecks).every(
+      (c) => c.activeEngine === 'causal_topological_v1' && c.runtimeState === 'ACTIVE' && c.observedPeak > 0 && c.faultCount === 0,
+    );
+
+    // Open FDN Designer -> Modulation tab
+    await page.locator('[data-testid="topbar-fdn-button"]').click();
+    await page.waitForSelector('[data-testid="fdn-designer-panel"]', { timeout: 8000 });
+    await page.locator('[data-testid="fdn-tab-modulation"]').click();
+    await page.waitForSelector('[data-testid="modulation-designer-tab"]', { timeout: 5000 });
+    await page.waitForTimeout(220);
+
+    // Activate Organic character so trajectory preview & pitch metrics populate
+    await page.locator('[data-testid="mod-char-organic"]').click();
+    await page.waitForTimeout(180);
+
+    const modTrajectoryVisible = await page.locator('[data-testid="mod-trajectory-inspector"]').isVisible();
+    const modTrajectoryBadgeText = (await page.locator('[data-testid="mod-trajectory-source-badge"]').textContent()) || '';
+    const modResourcesCardVisible = await page.locator('[data-testid="mod-resources-safety-card"]').isVisible();
+
+    // Verify ALLPASS_FRACTIONAL_DELAY_EXPERIMENTAL warning banner appears on opt-in
+    await page.locator('[data-testid="mod-interp-select"]').first().selectOption('allpassExperimental');
+    await page.waitForTimeout(150);
+    const allpassBannerVisible = await page.locator('[data-testid="mod-allpass-experimental-banner"]').isVisible();
+    await page.locator('[data-testid="mod-interp-select"]').first().selectOption('cubic');
+    await page.waitForTimeout(150);
+
+    // Run off-main-thread Worker LTV Analysis
+    await page.locator('[data-testid="mod-run-analyze-btn"]').click();
+    await page.waitForSelector('[data-testid="mod-analyze-results"]', { timeout: 45000 });
+    await page.waitForTimeout(220);
+    const modAnalyzeResultsVisible = await page.locator('[data-testid="mod-analyze-results"]').isVisible();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-4-mod-designer.png') });
+
+    // Run off-main-thread Worker 12-pt Pareto Sweep
+    await page.locator('[data-testid="mod-run-sweep-btn"]').click();
+    await page.waitForSelector('[data-testid="mod-sweep-table"]', { timeout: 60000 });
+    await page.waitForTimeout(220);
+    const modSweepRowCount = await page.locator('[data-testid="mod-sweep-table"] tbody tr').count();
+    await page.locator('[data-testid="mod-sweep-results"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-4-mod-sweep.png') });
+
+    // Explicitly apply candidate to canvas
+    await page.locator('[data-testid="mod-apply-canvas-btn"]').click();
+    await page.waitForTimeout(200);
+    const modApplyBtnWorked = await page.evaluate(() => {
+      const nodes = window.__candlesRuntime.useStore.getState().nodes;
+      return nodes.some((n) => n.type === 'stereoFdn' && Number(n.data?.params?.modulationEnabled?.value ?? 0) === 1);
+    });
+
+    await page.locator('[data-testid="fdn-designer-close"]').click();
+    await page.waitForTimeout(150);
+
+    const m34BrowserOk =
+      modLabPresetCount === 7 &&
+      modLabPendingVisible &&
+      allModLabAudioOk &&
+      modTrajectoryVisible &&
+      modTrajectoryBadgeText.includes('THEORETICAL') &&
+      modResourcesCardVisible &&
+      allpassBannerVisible &&
+      modAnalyzeResultsVisible &&
+      modSweepRowCount >= 4 &&
+      modApplyBtnWorked;
+
     await ctx.close();
 
     const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -1224,7 +1352,8 @@ async function main() {
       compilerInspectorOk &&
       m31BrowserOk &&
       m32BrowserOk &&
-      m33BrowserOk;
+      m33BrowserOk &&
+      m34BrowserOk;
 
     const report = {
       schemaVersion: 1,
@@ -1447,19 +1576,53 @@ async function main() {
       ],
     };
 
+    const m34BrowserReport = {
+      schemaVersion: 1,
+      milestone: 'M3.4',
+      reportType: 'browser_qualification',
+      generatedAtIso: startedAt,
+      elapsedMs: Date.now() - t0,
+      ok: m34BrowserOk && ok,
+      overallStatus: m34BrowserOk && ok ? 'PASS' : 'FAIL',
+      routesVerified: ['/', '/candles/'],
+      listeningQualificationStatus: 'LISTENING_QUALIFICATION_PENDING',
+      modulationLabPresets: {
+        listedPresetCount: modLabPresetCount,
+        listeningPendingBadgeVisible: modLabPendingVisible,
+        liveCausalWorkletChecks: modPresetChecks,
+        allModLabAudioOk,
+      },
+      modulationDesigner: {
+        trajectoryVisible: modTrajectoryVisible,
+        trajectoryBadgeText: modTrajectoryBadgeText.trim(),
+        resourcesSafetyCardVisible: modResourcesCardVisible,
+        allpassExperimentalBannerVerified: allpassBannerVisible,
+        workerAnalyzeResultsVisible: modAnalyzeResultsVisible,
+        workerSweepRowCount: modSweepRowCount,
+        applyToCanvasOk: modApplyBtnWorked,
+      },
+      historicalM23M31M32M33BrowserGateOk: ok && m31BrowserOk && m32BrowserOk && m33BrowserOk,
+      screenshots: [
+        'reports/screenshots/m3-4-mod-presets.png',
+        'reports/screenshots/m3-4-mod-designer.png',
+        'reports/screenshots/m3-4-mod-sweep.png',
+      ],
+    };
+
     fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_1_browser_qualification.json'), JSON.stringify(m31BrowserReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_2_browser_qualification.json'), JSON.stringify(m32BrowserReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_3_browser_qualification.json'), JSON.stringify(m33BrowserReport, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m33BrowserOk, m33BrowserReport }, null, 2));
+    fs.writeFileSync(path.resolve(cwd, 'reports/m3_4_browser_qualification.json'), JSON.stringify(m34BrowserReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m33BrowserOk, m34BrowserOk, m34BrowserReport }, null, 2));
 
-    if (!ok || !m31BrowserOk || !m32BrowserOk || !m33BrowserOk) {
-      console.error('M2.3 / M3.1 / M3.2 / M3.3 browser qualification FAILED.');
+    if (!ok || !m31BrowserOk || !m32BrowserOk || !m33BrowserOk || !m34BrowserOk) {
+      console.error('M2.3 / M3.1 / M3.2 / M3.3 / M3.4 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M2.3 + M3.1 + M3.2 + M3.3 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 + M3.1 + M3.2 + M3.3 + M3.4 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

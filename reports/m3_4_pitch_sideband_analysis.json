@@ -1,0 +1,769 @@
+{
+  "milestone": "M3.4",
+  "report": "pitch_sideband_analysis",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:39.969Z",
+    "sampleRate": 48000
+  },
+  "testFrequenciesHz": [
+    220,
+    440,
+    1000,
+    2000
+  ],
+  "regimes": [
+    {
+      "label": "Static (0 ms)",
+      "mode": "none",
+      "depthMs": 0,
+      "rateHz": 0.45,
+      "analyticalPeakPitchCents": 0,
+      "analyticalRmsVelocity": 0,
+      "analyticalRegime": "STATIC",
+      "meanExcessSidebandDb": 0,
+      "maxExcessSidebandDb": 0,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 0
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 0
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 0
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 0
+        }
+      ]
+    },
+    {
+      "label": "Subtle (0.25 ms @ 0.35 Hz)",
+      "mode": "multiRateSine",
+      "depthMs": 0.25,
+      "rateHz": 0.35,
+      "analyticalPeakPitchCents": 1.1096,
+      "analyticalRmsVelocity": 0.0003923,
+      "analyticalRegime": "SUBTLE_INVISIBLE",
+      "meanExcessSidebandDb": 6.1353,
+      "maxExcessSidebandDb": 20.608,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -26.251,
+            "sidebandToCarrierDb": -12.386,
+            "peakSidebandSpurDb": -18.094,
+            "peakSidebandOffsetHz": -14.648,
+            "spectralSpreadHz": 3.4328,
+            "equivalentSpreadCents": 26.805,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 6.281
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -9.297,
+            "sidebandToCarrierDb": -37.273,
+            "peakSidebandSpurDb": -43.014,
+            "peakSidebandOffsetHz": -10.254,
+            "spectralSpreadHz": 0.2835,
+            "equivalentSpreadCents": 1.1151,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 12.99
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -10.936,
+            "sidebandToCarrierDb": -31.218,
+            "peakSidebandSpurDb": -36.668,
+            "peakSidebandOffsetHz": 8.789,
+            "spectralSpreadHz": 0.6953,
+            "equivalentSpreadCents": 1.2033,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": -15.338
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -12.997,
+            "sidebandToCarrierDb": -6.526,
+            "peakSidebandSpurDb": -7.711,
+            "peakSidebandOffsetHz": -7.324,
+            "spectralSpreadHz": 3.4104,
+            "equivalentSpreadCents": 2.9495,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 20.608
+        }
+      ]
+    },
+    {
+      "label": "Organic Sine (0.45 ms @ 0.45 Hz)",
+      "mode": "multiRateSine",
+      "depthMs": 0.45,
+      "rateHz": 0.45,
+      "analyticalPeakPitchCents": 2.5691,
+      "analyticalRmsVelocity": 0.0009079,
+      "analyticalRegime": "SUBTLE_INVISIBLE",
+      "meanExcessSidebandDb": 14.5427,
+      "maxExcessSidebandDb": 24.328,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -34.984,
+            "sidebandToCarrierDb": -2.552,
+            "peakSidebandSpurDb": -8.124,
+            "peakSidebandOffsetHz": -16.113,
+            "spectralSpreadHz": 9.2259,
+            "equivalentSpreadCents": 71.12,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 16.115
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -17.621,
+            "sidebandToCarrierDb": -25.935,
+            "peakSidebandSpurDb": -32.529,
+            "peakSidebandOffsetHz": 7.324,
+            "spectralSpreadHz": 0.977,
+            "equivalentSpreadCents": 3.84,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 24.328
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -13.264,
+            "sidebandToCarrierDb": -21.672,
+            "peakSidebandSpurDb": -25.765,
+            "peakSidebandOffsetHz": -7.324,
+            "spectralSpreadHz": 1.2043,
+            "equivalentSpreadCents": 2.0836,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": -5.792
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -12.608,
+            "sidebandToCarrierDb": -3.614,
+            "peakSidebandSpurDb": -13.249,
+            "peakSidebandOffsetHz": 7.324,
+            "spectralSpreadHz": 12.8226,
+            "equivalentSpreadCents": 11.0641,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 23.52
+        }
+      ]
+    },
+    {
+      "label": "Organic Drift (0.55 ms @ 0.55 Hz)",
+      "mode": "smoothRandom",
+      "depthMs": 0.55,
+      "rateHz": 0.55,
+      "analyticalPeakPitchCents": 1.832,
+      "analyticalRmsVelocity": 0.000273,
+      "analyticalRegime": "SUBTLE_INVISIBLE",
+      "meanExcessSidebandDb": -0.3787,
+      "maxExcessSidebandDb": 15.737,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -18.587,
+            "sidebandToCarrierDb": -19.966,
+            "peakSidebandSpurDb": -27.371,
+            "peakSidebandOffsetHz": 10.254,
+            "spectralSpreadHz": 1.1916,
+            "equivalentSpreadCents": 9.3516,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": -1.299
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -12.052,
+            "sidebandToCarrierDb": -34.526,
+            "peakSidebandSpurDb": -43.086,
+            "peakSidebandOffsetHz": 19.043,
+            "spectralSpreadHz": 0.4781,
+            "equivalentSpreadCents": 1.8803,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 15.737
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -15.413,
+            "sidebandToCarrierDb": -27.36,
+            "peakSidebandSpurDb": -32.882,
+            "peakSidebandOffsetHz": 19.043,
+            "spectralSpreadHz": 1.3374,
+            "equivalentSpreadCents": 2.3138,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": -11.48
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -13.202,
+            "sidebandToCarrierDb": -31.607,
+            "peakSidebandSpurDb": -37.84,
+            "peakSidebandOffsetHz": -7.324,
+            "spectralSpreadHz": 0.9016,
+            "equivalentSpreadCents": 0.7802,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": -4.473
+        }
+      ]
+    },
+    {
+      "label": "Lush (0.95 ms @ 0.65 Hz)",
+      "mode": "multiRateSine",
+      "depthMs": 0.95,
+      "rateHz": 0.65,
+      "analyticalPeakPitchCents": 7.8461,
+      "analyticalRmsVelocity": 0.0027685,
+      "analyticalRegime": "ORGANIC_WARM",
+      "meanExcessSidebandDb": 20.3682,
+      "maxExcessSidebandDb": 28.452,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -26.431,
+            "sidebandToCarrierDb": -1.324,
+            "peakSidebandSpurDb": -4.621,
+            "peakSidebandOffsetHz": -8.789,
+            "spectralSpreadHz": 6.5004,
+            "equivalentSpreadCents": 50.4124,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 17.343
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -11.23,
+            "sidebandToCarrierDb": -21.811,
+            "peakSidebandSpurDb": -26.913,
+            "peakSidebandOffsetHz": -7.324,
+            "spectralSpreadHz": 1.5642,
+            "equivalentSpreadCents": 6.1435,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 28.452
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -16.428,
+            "sidebandToCarrierDb": -4.133,
+            "peakSidebandSpurDb": -8.382,
+            "peakSidebandOffsetHz": 7.324,
+            "spectralSpreadHz": 9.1006,
+            "equivalentSpreadCents": 15.6839,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 11.747
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -5.291,
+            "sidebandToCarrierDb": -3.203,
+            "peakSidebandSpurDb": -10.2,
+            "peakSidebandOffsetHz": -10.254,
+            "spectralSpreadHz": 9.4304,
+            "equivalentSpreadCents": 8.144,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 23.931
+        }
+      ]
+    },
+    {
+      "label": "Creative Chorus (1.80 ms @ 0.90 Hz)",
+      "mode": "multiRateSine",
+      "depthMs": 1.8,
+      "rateHz": 0.9,
+      "analyticalPeakPitchCents": 20.6603,
+      "analyticalRmsVelocity": 0.0072632,
+      "analyticalRegime": "NOTICEABLE_MOTION",
+      "meanExcessSidebandDb": 25.7662,
+      "maxExcessSidebandDb": 45.298,
+      "perFrequency": [
+        {
+          "freqHz": 220,
+          "modulated": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -10.908,
+            "sidebandToCarrierDb": -10.278,
+            "peakSidebandSpurDb": -17.29,
+            "peakSidebandOffsetHz": 7.324,
+            "spectralSpreadHz": 3.3736,
+            "equivalentSpreadCents": 26.3458,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 220,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -20.54,
+            "sidebandToCarrierDb": -18.667,
+            "peakSidebandSpurDb": -25.178,
+            "peakSidebandOffsetHz": -13.184,
+            "spectralSpreadHz": 1.5005,
+            "equivalentSpreadCents": 11.7675,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 8.389
+        },
+        {
+          "freqHz": 440,
+          "modulated": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -9.338,
+            "sidebandToCarrierDb": -4.965,
+            "peakSidebandSpurDb": -15.354,
+            "peakSidebandOffsetHz": 13.184,
+            "spectralSpreadHz": 8.5294,
+            "equivalentSpreadCents": 33.2389,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 440,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": 1.966,
+            "sidebandToCarrierDb": -50.263,
+            "peakSidebandSpurDb": -57.49,
+            "peakSidebandOffsetHz": -24.902,
+            "spectralSpreadHz": 0.072,
+            "equivalentSpreadCents": 0.2831,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 45.298
+        },
+        {
+          "freqHz": 1000,
+          "modulated": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -5.688,
+            "sidebandToCarrierDb": -0.89,
+            "peakSidebandSpurDb": -12.63,
+            "peakSidebandOffsetHz": -10.254,
+            "spectralSpreadHz": 16.8332,
+            "equivalentSpreadCents": 28.8997,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 1000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -28.758,
+            "sidebandToCarrierDb": -15.88,
+            "peakSidebandSpurDb": -22.512,
+            "peakSidebandOffsetHz": 21.973,
+            "spectralSpreadHz": 4.8332,
+            "equivalentSpreadCents": 8.3473,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 14.99
+        },
+        {
+          "freqHz": 2000,
+          "modulated": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -14.913,
+            "sidebandToCarrierDb": 7.254,
+            "peakSidebandSpurDb": -4.387,
+            "peakSidebandOffsetHz": -11.719,
+            "spectralSpreadHz": 32.892,
+            "equivalentSpreadCents": 28.2403,
+            "excessSidebandVsStaticDb": null
+          },
+          "staticRef": {
+            "toneFreqHz": 2000,
+            "sampleRate": 48000,
+            "fftSize": 32768,
+            "carrierLevelDb": -23.908,
+            "sidebandToCarrierDb": -27.134,
+            "peakSidebandSpurDb": -35.816,
+            "peakSidebandOffsetHz": -36.621,
+            "spectralSpreadHz": 2.5174,
+            "equivalentSpreadCents": 2.1778,
+            "excessSidebandVsStaticDb": null
+          },
+          "excessSidebandRatioDb": 34.388
+        }
+      ]
+    }
+  ]
+}

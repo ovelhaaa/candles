@@ -1,0 +1,366 @@
+{
+  "milestone": "M3.4",
+  "report": "delay_length_experiments",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:30:24.754Z",
+    "sampleRate": 48000
+  },
+  "equalMemoryFdn4Study": {
+    "baseSpecId": "compact_sig_delay_study",
+    "sampleRate": 48000,
+    "targetBudgetSamples": 3402,
+    "candidates": [
+      {
+        "candidateId": "baseline-m33",
+        "label": "M3.3 Baseline (Log-Prime)",
+        "delaysSamples": [
+          467,
+          661,
+          947,
+          1327
+        ],
+        "delaysMs": [
+          9.7292,
+          13.7708,
+          19.7292,
+          27.6458
+        ],
+        "totalDelaySamples": 3402,
+        "monoDelayBytes": 13608,
+        "collisions": {
+          "delaysSamples": [
+            467,
+            661,
+            947,
+            1327
+          ],
+          "delaysMs": [
+            9.7292,
+            13.7708,
+            19.7292,
+            27.6458
+          ],
+          "totalDelaySamples": 3402,
+          "monoDelayBytes": 13608,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 1.115,
+          "echoCollisionIndex": 0,
+          "delaySpanRatio": 2.8415
+        },
+        "staticT30Sec": 1.5141,
+        "staticMixingTimeMs": 378.75,
+        "staticPeriodicityIndex": 0.4658,
+        "staticPersistenceDb": 14.6831,
+        "modulatedT30Sec": 1.673065,
+        "modulatedMixingTimeMs": 181.875,
+        "modulatedPeriodicityIndex": 0.27115,
+        "modulatedPersistenceDb": 15.0815,
+        "modulatedSidebandExcessDb": 9.268,
+        "compositeScore": 0.53401
+      },
+      {
+        "candidateId": "sqrt-prime-dispersion",
+        "label": "Square-Root Prime Dispersion",
+        "delaysSamples": [
+          509,
+          743,
+          947,
+          1201
+        ],
+        "delaysMs": [
+          10.6042,
+          15.4792,
+          19.7292,
+          25.0208
+        ],
+        "totalDelaySamples": 3400,
+        "monoDelayBytes": 13600,
+        "collisions": {
+          "delaysSamples": [
+            509,
+            743,
+            947,
+            1201
+          ],
+          "delaysMs": [
+            10.6042,
+            15.4792,
+            19.7292,
+            25.0208
+          ],
+          "totalDelaySamples": 3400,
+          "monoDelayBytes": 13600,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 0.9305,
+          "echoCollisionIndex": 0.0303,
+          "delaySpanRatio": 2.3595
+        },
+        "staticT30Sec": 1.53807,
+        "staticMixingTimeMs": 442.5,
+        "staticPeriodicityIndex": 0.46324,
+        "staticPersistenceDb": 15.8382,
+        "modulatedT30Sec": 1.680225,
+        "modulatedMixingTimeMs": 153.75,
+        "modulatedPeriodicityIndex": 0.234935,
+        "modulatedPersistenceDb": 16.0422,
+        "modulatedSidebandExcessDb": 7.537,
+        "compositeScore": 0.53174
+      },
+      {
+        "candidateId": "asymmetric-prime-cluster",
+        "label": "Asymmetric Prime Cluster (1 short + 3 long)",
+        "delaysSamples": [
+          449,
+          821,
+          1009,
+          1123
+        ],
+        "delaysMs": [
+          9.3542,
+          17.1042,
+          21.0208,
+          23.3958
+        ],
+        "totalDelaySamples": 3402,
+        "monoDelayBytes": 13608,
+        "collisions": {
+          "delaysSamples": [
+            449,
+            821,
+            1009,
+            1123
+          ],
+          "delaysMs": [
+            9.3542,
+            17.1042,
+            21.0208,
+            23.3958
+          ],
+          "totalDelaySamples": 3402,
+          "monoDelayBytes": 13608,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 1.5841,
+          "echoCollisionIndex": 0,
+          "delaySpanRatio": 2.5011
+        },
+        "staticT30Sec": 1.54252,
+        "staticMixingTimeMs": 401.25,
+        "staticPeriodicityIndex": 0.46701,
+        "staticPersistenceDb": 15.1345,
+        "modulatedT30Sec": 1.696575,
+        "modulatedMixingTimeMs": 147.5,
+        "modulatedPeriodicityIndex": 0.266625,
+        "modulatedPersistenceDb": 15.7326,
+        "modulatedSidebandExcessDb": 1.587,
+        "compositeScore": 0.51243
+      },
+      {
+        "candidateId": "wide-prime-irrational",
+        "label": "Wide Irrational Prime Spread",
+        "delaysSamples": [
+          409,
+          673,
+          991,
+          1327
+        ],
+        "delaysMs": [
+          8.5208,
+          14.0208,
+          20.6458,
+          27.6458
+        ],
+        "totalDelaySamples": 3400,
+        "monoDelayBytes": 13600,
+        "collisions": {
+          "delaysSamples": [
+            409,
+            673,
+            991,
+            1327
+          ],
+          "delaysMs": [
+            8.5208,
+            14.0208,
+            20.6458,
+            27.6458
+          ],
+          "totalDelaySamples": 3400,
+          "monoDelayBytes": 13600,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 1.9343,
+          "echoCollisionIndex": 0.0303,
+          "delaySpanRatio": 3.2445
+        },
+        "staticT30Sec": 1.53833,
+        "staticMixingTimeMs": 441.25,
+        "staticPeriodicityIndex": 0.46934,
+        "staticPersistenceDb": 15.4372,
+        "modulatedT30Sec": 1.68832,
+        "modulatedMixingTimeMs": 141.875,
+        "modulatedPeriodicityIndex": 0.28556,
+        "modulatedPersistenceDb": 15.752,
+        "modulatedSidebandExcessDb": -6.628,
+        "compositeScore": 0.47887
+      },
+      {
+        "candidateId": "tight-low-collision",
+        "label": "Tight Low-Collision Primes",
+        "delaysSamples": [
+          587,
+          761,
+          941,
+          1117
+        ],
+        "delaysMs": [
+          12.2292,
+          15.8542,
+          19.6042,
+          23.2708
+        ],
+        "totalDelaySamples": 3406,
+        "monoDelayBytes": 13624,
+        "collisions": {
+          "delaysSamples": [
+            587,
+            761,
+            941,
+            1117
+          ],
+          "delaysMs": [
+            12.2292,
+            15.8542,
+            19.6042,
+            23.2708
+          ],
+          "totalDelaySamples": 3406,
+          "monoDelayBytes": 13624,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 0.9356,
+          "echoCollisionIndex": 0.18182,
+          "delaySpanRatio": 1.9029
+        },
+        "staticT30Sec": 1.52547,
+        "staticMixingTimeMs": 390,
+        "staticPeriodicityIndex": 0.4566,
+        "staticPersistenceDb": 15.565,
+        "modulatedT30Sec": 1.698205,
+        "modulatedMixingTimeMs": 156.875,
+        "modulatedPeriodicityIndex": 0.22431,
+        "modulatedPersistenceDb": 15.1669,
+        "modulatedSidebandExcessDb": 25.1695,
+        "compositeScore": 0.47459
+      },
+      {
+        "candidateId": "golden-prime-spread",
+        "label": "Golden-Ratio Coprime Spread",
+        "delaysSamples": [
+          479,
+          733,
+          983,
+          1213
+        ],
+        "delaysMs": [
+          9.9792,
+          15.2708,
+          20.4792,
+          25.2708
+        ],
+        "totalDelaySamples": 3408,
+        "monoDelayBytes": 13632,
+        "collisions": {
+          "delaysSamples": [
+            479,
+            733,
+            983,
+            1213
+          ],
+          "delaysMs": [
+            9.9792,
+            15.2708,
+            20.4792,
+            25.2708
+          ],
+          "totalDelaySamples": 3408,
+          "monoDelayBytes": 13632,
+          "maxPairwiseGcd": 1,
+          "coprimePairRatio": 1,
+          "nearMultiplePenalty": 2.5448,
+          "echoCollisionIndex": 0.15152,
+          "delaySpanRatio": 2.5324
+        },
+        "staticT30Sec": 1.56003,
+        "staticMixingTimeMs": 458.75,
+        "staticPeriodicityIndex": 0.47081,
+        "staticPersistenceDb": 15.0641,
+        "modulatedT30Sec": 1.69162,
+        "modulatedMixingTimeMs": 195,
+        "modulatedPeriodicityIndex": 0.26244,
+        "modulatedPersistenceDb": 15.0883,
+        "modulatedSidebandExcessDb": 15.047,
+        "compositeScore": 0.42882
+      }
+    ],
+    "bestCandidateId": "baseline-m33",
+    "notes": [
+      "All delay vectors preserve equal mono sample budget (~targetBudgetSamples) with Hadamard A and identical input diffuser.",
+      "Composite score rewards lower late-tail periodicity, lower resonant peak persistence, faster mixing time, and fewer low-order echo collisions."
+    ]
+  },
+  "diagnosticContrast": {
+    "pathologicalCommensurateVector": {
+      "delaysSamples": [
+        500,
+        1000,
+        1500,
+        2000
+      ],
+      "delaysMs": [
+        10.4167,
+        20.8333,
+        31.25,
+        41.6667
+      ],
+      "totalDelaySamples": 5000,
+      "monoDelayBytes": 20000,
+      "maxPairwiseGcd": 1000,
+      "coprimePairRatio": 0,
+      "nearMultiplePenalty": 6,
+      "echoCollisionIndex": 0.66667,
+      "delaySpanRatio": 4
+    },
+    "primeCoprimeVector": {
+      "delaysSamples": [
+        467,
+        631,
+        919,
+        1361
+      ],
+      "delaysMs": [
+        9.7292,
+        13.1458,
+        19.1458,
+        28.3542
+      ],
+      "totalDelaySamples": 3378,
+      "monoDelayBytes": 13512,
+      "maxPairwiseGcd": 1,
+      "coprimePairRatio": 1,
+      "nearMultiplePenalty": 1.2748,
+      "echoCollisionIndex": 0,
+      "delaySpanRatio": 2.9143
+    }
+  },
+  "conclusions": [
+    "All equal-memory FDN-4 delay vectors share the same ~21-22 KiB delay RAM footprint while exhibiting distinct low-order echo collision indices and periodicity scores.",
+    "Pathological integer-multiple delay lengths ([500, 1000, 1500, 2000]) produce drastically higher echo collision and near-multiple penalties than mutually coprime prime-oriented lengths.",
+    "Combining prime-oriented coprime delay vectors with subtle modulation (0.40-0.55 ms) yields the lowest spectral peak persistence without requiring larger delay RAM."
+  ]
+}

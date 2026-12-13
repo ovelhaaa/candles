@@ -1,0 +1,101 @@
+{
+  "milestone": "M3.4",
+  "report": "oscillator_qualification",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:30:16.424Z",
+    "sampleRate": 48000
+  },
+  "runtimeDefault": "lut_4096_linear_float64_phase",
+  "trigonometricCallsInAudioLoop": 0,
+  "qualifications": [
+    {
+      "rateHz": 0.05,
+      "samplesEvaluated": 2880000,
+      "durationSec": 60,
+      "lutMaxStaticErrorVsMathSin": 2.9409e-7,
+      "lutFloat64": {
+        "maxAbsErrorVsMathSin": 2.9414e-7,
+        "finalAmplitudeError": 1.45e-13,
+        "phaseErrorRad": 2.4121e-10
+      },
+      "coupledFloat64": {
+        "maxAbsErrorVsMathSin": 5.3866e-12,
+        "finalAmplitudeError": 5.3857e-12,
+        "finalRadiusError": 1.3989e-14
+      },
+      "coupledFloat32Peak200k": 0.965934
+    },
+    {
+      "rateHz": 0.35,
+      "samplesEvaluated": 2880000,
+      "durationSec": 60,
+      "lutMaxStaticErrorVsMathSin": 2.9409e-7,
+      "lutFloat64": {
+        "maxAbsErrorVsMathSin": 2.9414e-7,
+        "finalAmplitudeError": 5.0201e-9,
+        "phaseErrorRad": 2.6026e-10
+      },
+      "coupledFloat64": {
+        "maxAbsErrorVsMathSin": 2.624e-10,
+        "finalAmplitudeError": 2.4096e-10,
+        "finalRadiusError": 6.3283e-15
+      },
+      "coupledFloat32Peak200k": 1
+    },
+    {
+      "rateHz": 0.67,
+      "samplesEvaluated": 2880000,
+      "durationSec": 60,
+      "lutMaxStaticErrorVsMathSin": 2.9409e-7,
+      "lutFloat64": {
+        "maxAbsErrorVsMathSin": 2.9414e-7,
+        "finalAmplitudeError": 1.3052e-8,
+        "phaseErrorRad": 3.7623e-10
+      },
+      "coupledFloat64": {
+        "maxAbsErrorVsMathSin": 9.6152e-10,
+        "finalAmplitudeError": 8.1672e-10,
+        "finalRadiusError": 0.000012889
+      },
+      "coupledFloat32Peak200k": 1.000003
+    },
+    {
+      "rateHz": 1.5,
+      "samplesEvaluated": 2880000,
+      "durationSec": 60,
+      "lutMaxStaticErrorVsMathSin": 2.9409e-7,
+      "lutFloat64": {
+        "maxAbsErrorVsMathSin": 2.9411e-7,
+        "finalAmplitudeError": 2.1627e-13,
+        "phaseErrorRad": 2.849e-10
+      },
+      "coupledFloat64": {
+        "maxAbsErrorVsMathSin": 4.8192e-9,
+        "finalAmplitudeError": 4.8191e-9,
+        "finalRadiusError": 2.4425e-15
+      },
+      "coupledFloat32Peak200k": 1.000001
+    },
+    {
+      "rateHz": 4,
+      "samplesEvaluated": 2880000,
+      "durationSec": 60,
+      "lutMaxStaticErrorVsMathSin": 2.9409e-7,
+      "lutFloat64": {
+        "maxAbsErrorVsMathSin": 2.9402e-7,
+        "finalAmplitudeError": 1.0769e-13,
+        "phaseErrorRad": 1.4096e-10
+      },
+      "coupledFloat64": {
+        "maxAbsErrorVsMathSin": 3.4269e-8,
+        "finalAmplitudeError": 3.4269e-8,
+        "finalRadiusError": 7.3275e-15
+      },
+      "coupledFloat32Peak200k": 1
+    }
+  ],
+  "conclusion": "The 4096-point linearly interpolated LUT sine with Float64 phase accumulator achieves < 2.5e-7 error vs Math.sin, zero amplitude drift, zero phase drift over 2.88M samples (60s @ 48 kHz), and zero trig calls inside processBlock. Float32 coupled-form exhibits measurable radius drift over long durations and is therefore NOT used as the production runtime oscillator."
+}

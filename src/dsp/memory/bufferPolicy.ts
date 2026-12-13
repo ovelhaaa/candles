@@ -249,6 +249,11 @@ export function computeNodeBufferRequirements(
       customDelaysEntry && customDelaysEntry.kind === 'number_array' && customDelaysEntry.value.length > 0
         ? customDelaysEntry.value
         : undefined;
+    const perLineDepthEntry = node.parameters.perLineDepthMs;
+    const perLineDepthMs =
+      perLineDepthEntry && perLineDepthEntry.kind === 'number_array' && perLineDepthEntry.value.length > 0
+        ? perLineDepthEntry.value
+        : undefined;
     const layout = resolveStereoFdnLayout(
       {
         dimension: getScalar(node.parameters, 'dimension', 4),
@@ -258,6 +263,18 @@ export function computeNodeBufferRequirements(
         sizeScale: getScalar(node.parameters, 'sizeScale', 1.0),
         customDelaysMs,
         seed: getScalar(node.parameters, 'seed', 1337),
+        modulationEnabled: getScalar(node.parameters, 'modulationEnabled', 0),
+        modulationMode: getScalar(node.parameters, 'modulationMode', 0),
+        modDepthMs: getScalar(node.parameters, 'modDepthMs', 0),
+        modRateHz: getScalar(node.parameters, 'modRateHz', 0.45),
+        modRateSpread: getScalar(node.parameters, 'modRateSpread', 0.25),
+        modPhaseMode: getScalar(node.parameters, 'modPhaseMode', 1),
+        modSeed: getScalar(node.parameters, 'modSeed', 1337),
+        modInterpolation: getScalar(node.parameters, 'modInterpolation', 2),
+        modulationSafetyPolicy: getScalar(node.parameters, 'modulationSafetyPolicy', 1),
+        modLineMask: getScalar(node.parameters, 'modLineMask', 0),
+        modSmoothCurve: getScalar(node.parameters, 'modSmoothCurve', 0),
+        perLineDepthMs,
       },
       sr,
       profile,
@@ -266,12 +283,15 @@ export function computeNodeBufferRequirements(
     const capacitySamples = layout.totalDelayBufferSamples;
     const allocatedBytes = layout.monoDelayBytes; // exact 4 * sum(c_i)
     const totalDelayMs = layout.delaysMs.reduce((acc, v) => acc + v, 0);
+    const totalModHeadroomMs = Number(
+      ((layout.modulationMarginSamples.reduce((a, b) => a + b, 0) / sr) * 1000).toFixed(2),
+    );
     return {
       nodeId: node.id,
       nodeType: node.type,
       channels,
       requestedDelayMs: Number(totalDelayMs.toFixed(2)),
-      modulationMarginMs: 0,
+      modulationMarginMs: layout.modulationPlan.isStaticBitExact ? 0 : totalModHeadroomMs,
       requiredSamples: layout.delaysSamples.reduce((acc, v) => acc + v, 0),
       interpolationGuardSamples: layout.capacitiesSamples.reduce(
         (acc, c, idx) => acc + Math.max(0, c - layout.delaysSamples[idx]),
@@ -280,7 +300,7 @@ export function computeNodeBufferRequirements(
       capacitySamples,
       allocatedBytes,
       profile,
-      reason: `${profile} stereoFdn (N=${layout.dimension}): ${layout.dimension} mono Float32 delay lines (${capacitySamples} samples total, ${allocatedBytes} B; saves ${layout.savingsBytes} B vs stereo-duplicated lines)`,
+      reason: `${profile} stereoFdn (N=${layout.dimension}, mod=${layout.modulationPlan.mode}/${layout.modulationPlan.interpolation}): ${layout.dimension} mono Float32 delay lines (${capacitySamples} samples total, ${allocatedBytes} B; saves ${layout.savingsBytes} B vs stereo-duplicated lines)`,
     };
   } else {
     return null;

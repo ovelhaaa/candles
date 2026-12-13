@@ -149,6 +149,16 @@ function findTimeVaryingDerivedNodes(graph: DspGraph, nodeMap: Map<string, DspNo
       const rate = effectiveScalar(n, 'modRateHz', 0.55);
       const depth = effectiveScalar(n, 'modDepthMs', 0.65);
       if (Math.abs(rate) > 0 && Math.abs(depth) > 0) seeds.push(n.id);
+    } else if (n.type === 'stereoFdn') {
+      const modEn = effectiveScalar(n, 'modulationEnabled', 0);
+      const modMode = effectiveScalar(n, 'modulationMode', 0);
+      const modDepth = effectiveScalar(n, 'modDepthMs', 0);
+      const perLine = n.parameters.perLineDepthMs;
+      const anyPerLineDepth =
+        perLine && perLine.kind === 'number_array' && perLine.value.some((v) => Number.isFinite(v) && Math.abs(v) > 0);
+      if (modEn >= 0.5 && Math.round(modMode) > 0 && (Math.abs(modDepth) > 0 || anyPerLineDepth)) {
+        seeds.push(n.id);
+      }
     }
   }
 
@@ -690,7 +700,30 @@ export function classifyDspSystemStatic(graph: DspGraph): SystemClassification {
       case 'multitap':
       case 'fdn4':
       case 'fdn8':
-      case 'stereoFdn':
+      case 'stereoFdn': {
+        const modEn = getScalar(node, 'modulationEnabled', 0);
+        const modMode = Math.round(getScalar(node, 'modulationMode', 0));
+        let modDepth = getScalar(node, 'modDepthMs', 0);
+        for (const edge of incoming) {
+          const src = nodeMap.get(edge.sourceNodeId);
+          if (!src || src.bypassed || src.type !== 'knob') continue;
+          if (edge.targetPortId === 'param-modDepthMs') modDepth += getScalar(src, 'value', 0);
+        }
+        const perLine = node.parameters.perLineDepthMs;
+        const anyPerLineDepth =
+          perLine &&
+          perLine.kind === 'number_array' &&
+          perLine.value.some((v) => Number.isFinite(v) && Math.abs(v) > 0);
+        if (modEn >= 0.5 && modMode > 0 && (Math.abs(modDepth) > 0 || anyPerLineDepth)) {
+          activeTimeVaryingNodes.push(
+            `${node.id} (stereoFdn internal modulation mode=${modMode}, depth=${modDepth.toFixed(3)}ms)`,
+          );
+          reasons.push(
+            `Active '${node.id}' (stereoFdn) modulates internal FDN delay lines over time (LTV).`,
+          );
+        }
+        break;
+      }
       case 'knob':
       case 'oscilloscope':
       case 'spectrum':

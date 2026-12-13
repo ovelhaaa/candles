@@ -39,6 +39,29 @@ import {
   EXTRACTION_FAMILY_INDEX,
 } from '../extraction/extractionMatrix';
 import { computeMonoFdnDelayMemory } from '../monoDelayLine';
+import type { StereoFdnExtractionTapPosition } from '../analysis/transferMatrix';
+import type { FractionalDelayInterpolator } from '../../primitives/fractionalDelay';
+import { resolveInterpolatorName } from '../../primitives/fractionalDelay';
+import {
+  resolveModulationModeName,
+  resolveModulationPhaseModeName,
+  resolveModulationPlan,
+  resolveModulationSafetyPolicyName,
+} from '../../modulation/modulationPolicy';
+import type {
+  ModulationModeName,
+  ModulationPhaseModeName,
+  ModulationSafetyPolicyName,
+  ResolvedModulationPlan,
+  SmoothRandomCurveName,
+} from '../../modulation/types';
+
+export const SMOOTH_CURVE_INDEX: SmoothRandomCurveName[] = [
+  'smoothstep',
+  'raisedCosine',
+  'cubicHermite',
+  'linear',
+];
 
 export const FDN_SPARSE_MODE_INDEX: SparseOrthogonalMode[] = [
   'permutationRotation',
@@ -122,6 +145,10 @@ export interface StereoFdnResolvedLayout {
   lfDecayRatio: number;
   lfCrossoverHz: number;
   hfCrossoverHz: number;
+  /** M3.4.0-D: Explicit extraction tap convention */
+  extractionTapPosition: StereoFdnExtractionTapPosition;
+  /** M3.4: Resolved per-line modulation plan & causal headroom */
+  modulationPlan: ResolvedModulationPlan;
   matrixFamily: FeedbackMatrixFamily;
   sparseMode: SparseOrthogonalMode;
   injectionFamily: InjectionFamily;
@@ -159,6 +186,22 @@ export interface StereoFdnRawParams {
   lfDecayRatio?: number;
   lfCrossoverHz?: number;
   hfCrossoverHz?: number;
+  /** M3.4 internal per-line modulation parameters (default OFF preserves M3.2/M3.3 100% bit-exact!) */
+  modulationEnabled?: number | boolean;
+  modulationMode?: number | ModulationModeName;
+  modDepthMs?: number;
+  modRateHz?: number;
+  modRateSpread?: number;
+  modPhaseMode?: number | ModulationPhaseModeName;
+  modSeed?: number;
+  modInterpolation?: number | FractionalDelayInterpolator;
+  modulationSafetyPolicy?: number | ModulationSafetyPolicyName;
+  modLineMask?: number;
+  modSmoothCurve?: number | SmoothRandomCurveName;
+  perLineDepthMs?: number[];
+  perLineRateHz?: number[];
+  perLinePhaseNorm?: number[];
+  perLineSeeds?: number[];
   /** Optional explicit custom delays in ms (strict length N; invalid input throws, zero silent fallback) */
   customDelaysMs?: number[];
   /** Optional explicit rectangular matrices preserved verbatim (strict dimensions & finiteness) */
@@ -330,11 +373,98 @@ export function resolveStereoFdnLayout(
   const delaysSamples = [...effectiveDelaysSamples];
   const delaysMs = effectiveDelaysSamples.map((s) => Number(((s / sr) * 1000).toFixed(4)));
 
-  // Capacity policy: strictly separated into effective delay + guard + modulation/headroom margin
-  const guardSamples = effectiveDelaysSamples.map(() => (memoryProfile === 'compact' ? 8 : 16));
-  const modulationMarginSamples = effectiveDelaysSamples.map((d) =>
-    memoryProfile === 'compact' ? 0 : Math.max(0, Math.ceil(d * 1.35) - d),
+  // M3.4: Strict modulation parameter validation (reject invalid values explicitly — zero silent fallback!)
+  if (raw.modDepthMs !== undefined && (!Number.isFinite(raw.modDepthMs) || raw.modDepthMs < 0 || raw.modDepthMs > 20)) {
+    throw new Error(`INVALID_STEREO_FDN_MODULATION: modDepthMs (${String(raw.modDepthMs)}) must be finite in [0, 20] ms.`);
+  }
+  if (raw.modRateHz !== undefined && (!Number.isFinite(raw.modRateHz) || raw.modRateHz <= 0 || raw.modRateHz > 20)) {
+    throw new Error(`INVALID_STEREO_FDN_MODULATION: modRateHz (${String(raw.modRateHz)}) must be finite in (0, 20] Hz.`);
+  }
+  if (raw.modSeed !== undefined && (!Number.isFinite(raw.modSeed) || raw.modSeed < 1)) {
+    throw new Error(`INVALID_STEREO_FDN_MODULATION: modSeed (${String(raw.modSeed)}) must be a finite integer >= 1.`);
+  }
+  if (
+    typeof raw.modInterpolation === 'number' &&
+    (!Number.isFinite(raw.modInterpolation) || raw.modInterpolation < 0 || raw.modInterpolation > 3)
+  ) {
+    throw new Error(`INVALID_STEREO_FDN_MODULATION: modInterpolation (${String(raw.modInterpolation)}) out of valid range [0..3].`);
+  }
+  for (const [arrName, arrVal] of [
+    ['perLineDepthMs', raw.perLineDepthMs],
+    ['perLineRateHz', raw.perLineRateHz],
+    ['perLinePhaseNorm', raw.perLinePhaseNorm],
+    ['perLineSeeds', raw.perLineSeeds],
+  ] as const) {
+    if (arrVal !== undefined && arrVal.length > 0) {
+      if (!Array.isArray(arrVal) || arrVal.length !== dimension) {
+        throw new Error(
+          `INVALID_STEREO_FDN_MODULATION: ${arrName} length (${Array.isArray(arrVal) ? arrVal.length : 'non-array'}) must equal dimension N=${dimension}.`,
+        );
+      }
+      for (let i = 0; i < arrVal.length; i++) {
+        if (typeof arrVal[i] !== 'number' || !Number.isFinite(arrVal[i])) {
+          throw new Error(`INVALID_STEREO_FDN_MODULATION: ${arrName}[${i}] must be finite.`);
+        }
+      }
+    }
+  }
+
+  // M3.4: Resolve per-line modulation plan strictly around nominal effectiveDelaysSamples (m_i)
+  const modEnabledRaw =
+    typeof raw.modulationEnabled === 'boolean'
+      ? raw.modulationEnabled
+      : Boolean(raw.modulationEnabled && raw.modulationEnabled >= 0.5);
+  const modMode = resolveModulationModeName(raw.modulationMode, 'none');
+  const modInterp = resolveInterpolatorName(raw.modInterpolation, 'cubic');
+  const modPhaseMode = resolveModulationPhaseModeName(raw.modPhaseMode, 'quadrature');
+  const modSafetyPolicy = resolveModulationSafetyPolicyName(
+    raw.modulationSafetyPolicy,
+    'balancedMusical',
   );
+  const modSmoothCurve = resolveEnum<SmoothRandomCurveName>(
+    raw.modSmoothCurve,
+    SMOOTH_CURVE_INDEX,
+    'smoothstep',
+  );
+  const modulationPlan = resolveModulationPlan(
+    dimension,
+    effectiveDelaysSamples,
+    sr,
+    memoryProfile,
+    {
+      enabled: modEnabledRaw,
+      mode: modMode,
+      depthMs: raw.modDepthMs ?? 0,
+      rateHz: raw.modRateHz ?? 0.45,
+      rateSpread: raw.modRateSpread ?? 0.25,
+      phaseMode: modPhaseMode,
+      seed: raw.modSeed ?? seed,
+      interpolation: modInterp,
+      safetyPolicy: modSafetyPolicy,
+      smoothRandomCurve: modSmoothCurve,
+      activeLineMask: raw.modLineMask,
+      perLineDepthMs: raw.perLineDepthMs && raw.perLineDepthMs.length > 0 ? raw.perLineDepthMs : undefined,
+      perLineRateHz: raw.perLineRateHz && raw.perLineRateHz.length > 0 ? raw.perLineRateHz : undefined,
+      perLinePhaseNorm:
+        raw.perLinePhaseNorm && raw.perLinePhaseNorm.length > 0 ? raw.perLinePhaseNorm : undefined,
+      perLineSeeds: raw.perLineSeeds && raw.perLineSeeds.length > 0 ? raw.perLineSeeds : undefined,
+    },
+  );
+
+  // Capacity policy: strictly separated into effective delay + guard + modulation/headroom margin.
+  // CRITICAL BIT-EXACT INVARIANT: When modulation is disabled/zero, preserves exact M3.2/M3.3 capacities!
+  const guardSamples = effectiveDelaysSamples.map((_, i) =>
+    modulationPlan.isStaticBitExact
+      ? memoryProfile === 'compact'
+        ? 8
+        : 16
+      : Math.max(memoryProfile === 'compact' ? 8 : 16, modulationPlan.guardSamplesPerLine[i] + 4),
+  );
+  const modulationMarginSamples = effectiveDelaysSamples.map((d, i) => {
+    const flexBase = memoryProfile === 'compact' ? 0 : Math.max(0, Math.ceil(d * 1.35) - d);
+    if (modulationPlan.isStaticBitExact) return flexBase;
+    return Math.max(flexBase, modulationPlan.headroomSamplesPerLine[i]);
+  });
   const capacitiesSamples = effectiveDelaysSamples.map(
     (d, i) => d + guardSamples[i] + modulationMarginSamples[i],
   );
@@ -496,6 +626,9 @@ export function resolveStereoFdnLayout(
     lfDecayRatio,
     lfCrossoverHz,
     hfCrossoverHz,
+    extractionTapPosition:
+      absorptionModeIndex === 0 ? 'POST_ABSORPTION_TAP' : 'PRE_ABSORPTION_TAP',
+    modulationPlan,
     matrixFamily: effectiveMatrixFamily,
     sparseMode,
     injectionFamily: customB ? 'custom' : injectionFamily,

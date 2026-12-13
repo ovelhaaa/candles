@@ -409,6 +409,70 @@ export function calibrateFdnAbsorption(
     },
   ];
 
+  const baselineValidSet = new Set(
+    initial.bands.filter((b) => b.validForCalibration).map((b) => b.centerFreqHz),
+  );
+  const originallyValidBandsHz = Array.from(baselineValidSet).sort((a, b) => a - b);
+
+  const computeBandIntegrity = (
+    bands: OctaveBandCalibrationPoint[],
+    maxRelTolPct: number,
+  ) => {
+    const finalValidBandsHz = bands
+      .filter((b) => b.validForCalibration)
+      .map((b) => b.centerFreqHz)
+      .sort((a, b) => a - b);
+    const finalSet = new Set(finalValidBandsHz);
+    const retainedValidBandsHz = originallyValidBandsHz.filter((f) => finalSet.has(f));
+    const lostBandsHz = originallyValidBandsHz.filter((f) => !finalSet.has(f));
+    const recoveredBandsHz = finalValidBandsHz.filter((f) => !baselineValidSet.has(f));
+    const coverageRatio = bands.length > 0 ? finalValidBandsHz.length / bands.length : 0;
+
+    let requiredRegionsCovered = finalValidBandsHz.length >= 1;
+    if (calibrationMode === 'dualBand') {
+      const hasLowMid = finalValidBandsHz.some(
+        (f) => f <= Math.max(1000, targetSpec.hfCrossoverHz * 0.65),
+      );
+      const hasHigh = finalValidBandsHz.some(
+        (f) => f >= Math.min(4000, targetSpec.hfCrossoverHz * 0.75),
+      );
+      requiredRegionsCovered = finalValidBandsHz.length >= 4 && hasLowMid && hasHigh;
+    } else if (calibrationMode === 'threeBand') {
+      const hasLf = finalValidBandsHz.some(
+        (f) => f <= Math.max(250, targetSpec.lfCrossoverHz * 1.25),
+      );
+      const hasMid = finalValidBandsHz.some(
+        (f) =>
+          f > Math.max(250, targetSpec.lfCrossoverHz * 1.1) &&
+          f < Math.min(4000, targetSpec.hfCrossoverHz * 0.9),
+      );
+      const hasHf = finalValidBandsHz.some(
+        (f) => f >= Math.min(4000, targetSpec.hfCrossoverHz * 0.75),
+      );
+      requiredRegionsCovered = finalValidBandsHz.length >= 4 && hasLf && hasMid && hasHf;
+    }
+
+    const validRelErrors = bands
+      .filter((b) => b.validForCalibration && b.relativeErrorPct !== null)
+      .map((b) => Math.abs(b.relativeErrorPct!));
+    const maxRel = validRelErrors.length > 0 ? Math.max(...validRelErrors) : Number.POSITIVE_INFINITY;
+    const maxBandRelErrorWithinTol =
+      calibrationMode === 'broadband'
+        ? true
+        : Number.isFinite(maxRel) && maxRel <= maxRelTolPct;
+
+    return {
+      originallyValidBandsHz,
+      finalValidBandsHz,
+      retainedValidBandsHz,
+      lostBandsHz,
+      recoveredBandsHz,
+      coverageRatio: Number(coverageRatio.toFixed(4)),
+      requiredRegionsCovered,
+      maxBandRelErrorWithinTol,
+    };
+  };
+
   if (options.measureOnly) {
     return {
       status: 'MEASURED',
@@ -426,6 +490,7 @@ export function calibrateFdnAbsorption(
       afterRmsLogError: initial.rmsLogError,
       beforeMaxRelErrorPct: initial.maxAbsRelErrorPct,
       afterMaxRelErrorPct: initial.maxAbsRelErrorPct,
+      bandIntegrity: computeBandIntegrity(initial.bands, 18),
       iterations,
       iterationCount: 0,
       cancelled: false,
@@ -449,6 +514,7 @@ export function calibrateFdnAbsorption(
   let cancelled = false;
 
   const targetRmsTol = calibrationMode === 'broadband' ? 0.035 : 0.055;
+  const maxBandRelTolPct = calibrationMode === 'broadband' ? 12 : 18;
 
   for (let iter = 1; iter <= hardMaxIterations; iter++) {
     if (options.isCancelled?.()) {
@@ -463,7 +529,14 @@ export function calibrateFdnAbsorption(
       );
       break;
     }
-    if (bestMeas.rmsLogError !== null && bestMeas.rmsLogError <= targetRmsTol) {
+    const bestIntegrityNow = computeBandIntegrity(bestMeas.bands, maxBandRelTolPct);
+    if (
+      bestMeas.rmsLogError !== null &&
+      bestMeas.rmsLogError <= targetRmsTol &&
+      bestIntegrityNow.requiredRegionsCovered &&
+      bestIntegrityNow.maxBandRelErrorWithinTol &&
+      bestIntegrityNow.lostBandsHz.length === 0
+    ) {
       break;
     }
 
@@ -481,7 +554,6 @@ export function calibrateFdnAbsorption(
     );
 
     if (calibrationMode === 'broadband') {
-      // Estimate multiplicative correction from broadband or geometric mean of valid octave bands
       let ratio = 1.0;
       if (currentMeas.broadbandRt60Sec !== null && currentMeas.broadbandRt60Sec > 1e-4) {
         ratio = targetSpec.rt60Sec / currentMeas.broadbandRt60Sec;
@@ -517,7 +589,6 @@ export function calibrateFdnAbsorption(
         const meanLogHf =
           high.reduce((acc, b) => acc + Math.log(b.targetRt60Sec / b.measuredRt60Sec!), 0) /
           high.length;
-        // Relative correction for HF vs Mid shift
         hfRatioCorr = Math.exp(meanLogHf) / Math.max(0.25, midRatio);
       }
 
@@ -528,7 +599,6 @@ export function calibrateFdnAbsorption(
         clamp(currentSpec.hfDecayRatio * Math.pow(hfRatioCorr, stepDamping), 0.06, 1.95).toFixed(4),
       );
     } else {
-      // Three-band calibration: separate LF, MID, HF valid octave subsets
       const lfBands = validBands.filter((b) => b.centerFreqHz <= Math.max(250, targetSpec.lfCrossoverHz * 1.15));
       const midBands = validBands.filter(
         (b) =>
@@ -583,6 +653,24 @@ export function calibrateFdnAbsorption(
       continue;
     }
 
+    // M3.4.0-F: Comparable-band integrity guard — NEVER prefer an iteration that dropped a hard band
+    const candIntegrity = computeBandIntegrity(candMeas.bands, maxBandRelTolPct);
+    const bestIntegrity = computeBandIntegrity(bestMeas.bands, maxBandRelTolPct);
+    const droppedHardBand =
+      candIntegrity.lostBandsHz.length > bestIntegrity.lostBandsHz.length ||
+      candMeas.validBandCount < bestMeas.validBandCount;
+
+    let strictlyBetterOnComparableSet = false;
+    if (!droppedHardBand) {
+      if (bestMeas.rmsLogError === null) {
+        strictlyBetterOnComparableSet = true;
+      } else if (candMeas.validBandCount > bestMeas.validBandCount) {
+        strictlyBetterOnComparableSet = candMeas.rmsLogError <= bestMeas.rmsLogError * 1.12;
+      } else {
+        strictlyBetterOnComparableSet = candMeas.rmsLogError < bestMeas.rmsLogError;
+      }
+    }
+
     iterations.push({
       iteration: iter,
       params: {
@@ -594,40 +682,62 @@ export function calibrateFdnAbsorption(
       rmsLogError: candMeas.rmsLogError,
       maxAbsRelErrorPct: candMeas.maxAbsRelErrorPct ?? 0,
       validBandCount: candMeas.validBandCount,
+      retainedBaselineBands: candIntegrity.retainedValidBandsHz.length,
+      lostBaselineBands: candIntegrity.lostBandsHz,
+      accepted: strictlyBetterOnComparableSet,
       elapsedMs: iterElapsed,
     });
 
-    if (bestMeas.rmsLogError === null || candMeas.rmsLogError < bestMeas.rmsLogError) {
+    if (strictlyBetterOnComparableSet) {
       bestSpec = nextSpec;
       bestMeas = candMeas;
       currentSpec = nextSpec;
       currentMeas = candMeas;
     } else {
-      // Backtrack damping if error did not decrease
+      if (droppedHardBand) {
+        warnings.push(
+          `Iteration ${iter} rejected by M3.4.0-F band-retention guard (dropped valid band(s): ${candIntegrity.lostBandsHz.join(', ')} Hz).`,
+        );
+      }
       stepDamping = Math.max(0.2, stepDamping * 0.5);
     }
   }
 
-  // Honest status classification
+  const finalBandIntegrity = computeBandIntegrity(bestMeas.bands, maxBandRelTolPct);
+  if (finalBandIntegrity.lostBandsHz.length > 0) {
+    warnings.push(
+      `Calibration lost ${finalBandIntegrity.lostBandsHz.length} originally valid octave band(s): ${finalBandIntegrity.lostBandsHz.join(', ')} Hz.`,
+    );
+  }
+  if (!finalBandIntegrity.maxBandRelErrorWithinTol && calibrationMode !== 'broadband') {
+    warnings.push(
+      `Maximum single-band relative error (${bestMeas.maxAbsRelErrorPct?.toFixed(2) ?? 'N/A'}%) exceeds strict ${maxBandRelTolPct}% per-band tolerance.`,
+    );
+  }
+
+  // M3.4.0-F: Honest status classification requiring RMS + max per-band error + region coverage + band retention
   let status: CalibrationStatus;
   if (bestMeas.rmsLogError === null || (bestMeas.validBandCount === 0 && bestMeas.broadbandRt60Sec === null)) {
     status = 'INVALID';
   } else if (
     !cancelled &&
     bestMeas.rmsLogError <= targetRmsTol &&
-    (calibrationMode === 'broadband' || bestMeas.validBandCount >= 4)
+    finalBandIntegrity.requiredRegionsCovered &&
+    finalBandIntegrity.maxBandRelErrorWithinTol &&
+    finalBandIntegrity.lostBandsHz.length === 0
   ) {
     status = 'CALIBRATED';
   } else if (
     bestMeas.rmsLogError <= 0.16 ||
-    (initial.rmsLogError !== null && bestMeas.rmsLogError < initial.rmsLogError * 0.92)
+    (initial.rmsLogError !== null &&
+      bestMeas.rmsLogError < initial.rmsLogError * 0.92 &&
+      finalBandIntegrity.lostBandsHz.length === 0)
   ) {
     status = 'PARTIALLY_CALIBRATED';
   } else {
     status = 'NOT_CONVERGED';
   }
 
-  // Verify final target curve for metadata completeness
   void evaluateTargetRt60AtFreq(targetSpec, 1000, spec.sampleRate);
 
   return {
@@ -646,6 +756,7 @@ export function calibrateFdnAbsorption(
     afterRmsLogError: bestMeas.rmsLogError,
     beforeMaxRelErrorPct: initial.maxAbsRelErrorPct,
     afterMaxRelErrorPct: bestMeas.maxAbsRelErrorPct,
+    bandIntegrity: finalBandIntegrity,
     iterations,
     iterationCount: Math.max(0, iterations.length - 1),
     cancelled,
@@ -653,7 +764,7 @@ export function calibrateFdnAbsorption(
     provenance: {
       timestampIso: new Date().toISOString(),
       irSignature: bestMeas.irSignature ?? initial.irSignature,
-      method: 'analytical_plus_bounded_damped_ratio_refinement_v1',
+      method: 'analytical_plus_bounded_damped_ratio_refinement_v2_band_guarded',
       hardMaxIterations,
       hardTimeoutMs,
     },

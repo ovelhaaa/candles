@@ -33,6 +33,14 @@ import { MonoDelayLine, MonoDelayInterpolation } from '../monoDelayLine';
 import type { FdnAbsorptionDesign } from '../../absorption/types';
 import { evaluatePerLineAbsorptionComplex } from '../../absorption/response';
 
+/**
+ * M3.4.0-D: Explicit extraction tap convention for True Stereo FDN output C * tap[n]:
+ *   - `POST_ABSORPTION_TAP`: Legacy M3.2 scalar-damping convention where C extracts after H_i(z) (r_i[n] = H_i(z) u_i[n]).
+ *   - `PRE_ABSORPTION_TAP`:  M3.3/M3.4 per-line absorption convention where C extracts raw delayed u_i[n] = z^{-m_i} s_i[n]
+ *                            and H_i(z) runs strictly on the feedback path into A.
+ */
+export type StereoFdnExtractionTapPosition = 'POST_ABSORPTION_TAP' | 'PRE_ABSORPTION_TAP';
+
 export interface ReferenceFdnConfig {
   dimension: FdnDimension;
   sampleRate: number;
@@ -48,8 +56,10 @@ export interface ReferenceFdnConfig {
   freeze?: boolean;
   /** Optional feedback spec for fast-path testing */
   feedbackSpec?: FeedbackMatrixSpec;
-  /** Optional M3.3 per-line absorption design H_i(z) applied on feedback path after C extraction */
+  /** Optional M3.3 per-line absorption design H_i(z) applied on feedback path */
   perLineAbsorption?: FdnAbsorptionDesign;
+  /** M3.4.0-D: Explicit extraction tap convention (defaults: PRE_ABSORPTION_TAP for perLineAbsorption, POST_ABSORPTION_TAP for legacy) */
+  extractionTapPosition?: StereoFdnExtractionTapPosition;
   /** Optional wet mix scalar (default 1.0) */
   wetMix?: number;
 }
@@ -200,8 +210,12 @@ export function computeComplex2x2SingularValues(
 }
 
 /**
- * Evaluates exact closed-form LTI transfer matrix T(e^{jω}) = D + C * Q(z) * (I - A*Q(z))^-1 * B
+ * Evaluates exact closed-form LTI transfer matrix T(e^{jω}) = D + wetMix * C * E(z) * (I - A*Q(z))^-1 * B
  * for offline mathematical verification of small FDNs (N ∈ {2, 4, 8}).
+ *
+ * M3.4.0-D: Respects explicit `extractionTapPosition`:
+ *   - `POST_ABSORPTION_TAP`: E_i(z) = Q_i(z) = H_i(z) * z^{-m_i} (legacy M3.2 scalar damping)
+ *   - `PRE_ABSORPTION_TAP`:  E_i(z) = z^{-m_i}, Q_i(z) = H_i(z) * z^{-m_i} (M3.3/M3.4 per-line absorption)
  */
 export function evaluateLtiTransferMatrix(
   config: ReferenceFdnConfig,
@@ -216,16 +230,14 @@ export function evaluateLtiTransferMatrix(
 
   const wetMix = config.wetMix ?? 1.0;
   const perLineAbs = config.perLineAbsorption;
+  const tapPos: StereoFdnExtractionTapPosition =
+    config.extractionTapPosition ?? (perLineAbs ? 'PRE_ABSORPTION_TAP' : 'POST_ABSORPTION_TAP');
   const results: TransferMatrixAtFreq[] = [];
 
   for (const freqHz of frequenciesHz) {
     const omega = (2 * Math.PI * freqHz) / sr;
     const zInv: ComplexNumber = { re: Math.cos(-omega), im: Math.sin(-omega) };
 
-    // Compute diagonal Q_i(e^{jω}) = H_i(e^{jω}) * e^{-j * ω * m_i}
-    // and extraction multiplier E_i(e^{jω}):
-    //   - M3.2 legacy: C extracts AFTER H_i(z), so E_i = Q_i
-    //   - M3.3 perLineAbsorption: C extracts BEFORE H_i(z), so E_i = e^{-j * ω * m_i}
     const Q: ComplexNumber[] = new Array(n);
     const E: ComplexNumber[] = new Array(n);
     for (let i = 0; i < n; i++) {
@@ -235,7 +247,7 @@ export function evaluateLtiTransferMatrix(
         const resp = evaluatePerLineAbsorptionComplex(perLineAbs.lines[i], freqHz, sr);
         const H: ComplexNumber = { re: resp.re, im: resp.im };
         Q[i] = cMul(H, delayPhase);
-        E[i] = delayPhase;
+        E[i] = tapPos === 'POST_ABSORPTION_TAP' ? Q[i] : delayPhase;
       } else {
         const g = config.gains[i];
         const d = Math.max(0, Math.min(0.999, config.damping[i] ?? 0));
@@ -244,7 +256,7 @@ export function evaluateLtiTransferMatrix(
         const den: ComplexNumber = { re: 1 - d * zInv.re, im: -d * zInv.im };
         const H = cDiv(num, den);
         Q[i] = cMul(H, delayPhase);
-        E[i] = Q[i];
+        E[i] = tapPos === 'PRE_ABSORPTION_TAP' ? delayPhase : Q[i];
       }
     }
 

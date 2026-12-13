@@ -149,12 +149,30 @@ function estimateNodePerSampleOps(node: DspNode, paramSlots: ParameterSlot[]): N
         absMul = absTopo === 1 ? 10 * n : 6 * n;
         absAdd = absTopo === 1 ? 8 * n : 4 * n;
       }
+      // Extra ops per line for M3.4 internal delay modulation (ZERO transcendentals in steady loop!)
+      const modEn = node.parameters.modulationEnabled?.kind === 'scalar' ? node.parameters.modulationEnabled.value >= 0.5 : false;
+      const modMode = node.parameters.modulationMode?.kind === 'scalar' ? Math.round(node.parameters.modulationMode.value) : 0;
+      const modDepth = node.parameters.modDepthMs?.kind === 'scalar' ? node.parameters.modDepthMs.value : 0;
+      const modInterp = node.parameters.modInterpolation?.kind === 'scalar' ? Math.round(node.parameters.modInterpolation.value) : 2;
+      const modMask = node.parameters.modLineMask?.kind === 'scalar' ? Math.round(node.parameters.modLineMask.value) : 0;
+      let activeModN = 0;
+      if (modEn && modMode > 0 && modDepth > 0) {
+        if (modMask <= 0) {
+          activeModN = n;
+        } else {
+          for (let i = 0; i < n; i++) if ((modMask >> i) & 1) activeModN++;
+        }
+      }
+      const modAdd = activeModN * (modMode === 3 ? 4 : 4);
+      const modMul = activeModN * (modMode === 3 ? 5 : 3);
+      const interpAdd = activeModN * (modInterp === 2 ? 9 : modInterp === 1 || modInterp === 3 ? 2 : 0);
+      const interpMul = activeModN * (modInterp === 2 ? 7 : modInterp === 1 || modInterp === 3 ? 1 : 0);
       return {
-        addSub: 4 * n + 4 + absAdd,
-        mul: 4 * n + 6 + absMul,
+        addSub: 4 * n + 4 + absAdd + modAdd + interpAdd,
+        mul: 4 * n + 6 + absMul + modMul + interpMul,
         bufRead: n, // N mono reads (NOT 2*N!)
         bufWrite: n, // N mono writes (NOT 2*N!)
-        interp: 0,
+        interp: activeModN,
         matrixMul: Math.round(matrixOps + 4 * n), // A + B (Nx2) + C (2xN)
         transcendental: 0,
         dynamicCoeff: 0,

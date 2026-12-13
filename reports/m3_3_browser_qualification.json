@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.3",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-12T19:38:13.005Z",
-  "elapsedMs": 78903,
+  "generatedAtIso": "2026-12-13T18:04:44.898Z",
+  "elapsedMs": 102686,
   "ok": true,
   "overallStatus": "PASS",
   "routesVerified": [
@@ -19,7 +19,7 @@
         "runtimeState": "ACTIVE",
         "observedPeak": 1.028926,
         "faultCount": 0,
-        "memoryBytes": 27374
+        "memoryBytes": 27749
       },
       "m33-dark-ambient": {
         "presetName": "Dark Ambient",
@@ -27,7 +27,7 @@
         "runtimeState": "ACTIVE",
         "observedPeak": 0.692931,
         "faultCount": 0,
-        "memoryBytes": 74262
+        "memoryBytes": 74637
       }
     },
     "allAbsorptionLabAudioOk": true

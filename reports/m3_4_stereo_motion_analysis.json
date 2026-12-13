@@ -1,0 +1,133 @@
+{
+  "milestone": "M3.4",
+  "report": "stereo_motion_analysis",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:39.969Z",
+    "sampleRate": 48000
+  },
+  "cases": [
+    {
+      "id": "static",
+      "label": "Static Reference",
+      "mode": "none",
+      "phaseMode": "quadrature",
+      "depthMs": 0,
+      "meanStereoCorr": -0.18081,
+      "stereoCorrStd": 0.02642,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.18081,
+        "correlationStd": 0.02642,
+        "minCorrelation": -0.23877,
+        "maxCorrelation": -0.12395,
+        "meanBalanceDb": -1.8124,
+        "maxBalanceDriftDb": 1.2574,
+        "meanMonoDropDb": -3.8569,
+        "worstMonoDropDb": -4.1603
+      }
+    },
+    {
+      "id": "quadrature_045",
+      "label": "Quadrature (0.45 ms)",
+      "mode": "multiRateSine",
+      "phaseMode": "quadrature",
+      "depthMs": 0.45,
+      "meanStereoCorr": -0.06631,
+      "stereoCorrStd": 0.05589,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.06631,
+        "correlationStd": 0.05589,
+        "minCorrelation": -0.17778,
+        "maxCorrelation": 0.029,
+        "meanBalanceDb": -0.0251,
+        "maxBalanceDriftDb": 1.9543,
+        "meanMonoDropDb": -3.3154,
+        "worstMonoDropDb": -3.859
+      }
+    },
+    {
+      "id": "uniform_045",
+      "label": "Uniform Spread (0.45 ms)",
+      "mode": "multiRateSine",
+      "phaseMode": "uniformSpread",
+      "depthMs": 0.45,
+      "meanStereoCorr": -0.06631,
+      "stereoCorrStd": 0.05589,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.06631,
+        "correlationStd": 0.05589,
+        "minCorrelation": -0.17778,
+        "maxCorrelation": 0.029,
+        "meanBalanceDb": -0.0251,
+        "maxBalanceDriftDb": 1.9543,
+        "meanMonoDropDb": -3.3154,
+        "worstMonoDropDb": -3.859
+      }
+    },
+    {
+      "id": "alternating_045",
+      "label": "Alternating 0/π (0.45 ms)",
+      "mode": "multiRateSine",
+      "phaseMode": "alternating",
+      "depthMs": 0.45,
+      "meanStereoCorr": -0.14695,
+      "stereoCorrStd": 0.03485,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.14695,
+        "correlationStd": 0.03485,
+        "minCorrelation": -0.22526,
+        "maxCorrelation": -0.07029,
+        "meanBalanceDb": -1.3036,
+        "maxBalanceDriftDb": 1.9357,
+        "meanMonoDropDb": -3.694,
+        "worstMonoDropDb": -4.1143
+      }
+    },
+    {
+      "id": "independent_smooth_055",
+      "label": "Independent Seeded SmoothRandom (0.55 ms)",
+      "mode": "smoothRandom",
+      "phaseMode": "independentSeeded",
+      "depthMs": 0.55,
+      "meanStereoCorr": -0.21344,
+      "stereoCorrStd": 0.02613,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.21344,
+        "correlationStd": 0.02613,
+        "minCorrelation": -0.27223,
+        "maxCorrelation": -0.16735,
+        "meanBalanceDb": -0.4871,
+        "maxBalanceDriftDb": 0.9021,
+        "meanMonoDropDb": -4.0531,
+        "worstMonoDropDb": -4.3902
+      }
+    },
+    {
+      "id": "creative_quad_160",
+      "label": "Creative Quadrature (1.60 ms)",
+      "mode": "multiRateSine",
+      "phaseMode": "quadrature",
+      "depthMs": 1.6,
+      "meanStereoCorr": -0.03153,
+      "stereoCorrStd": 0.04009,
+      "stereoMotion": {
+        "windowsEvaluated": 27,
+        "meanCorrelation": -0.03153,
+        "correlationStd": 0.04009,
+        "minCorrelation": -0.112,
+        "maxCorrelation": 0.04789,
+        "meanBalanceDb": 0.3524,
+        "maxBalanceDriftDb": 1.3747,
+        "meanMonoDropDb": -3.1528,
+        "worstMonoDropDb": -3.5256
+      }
+    }
+  ]
+}

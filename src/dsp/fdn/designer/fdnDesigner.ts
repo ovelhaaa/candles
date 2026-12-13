@@ -70,8 +70,22 @@ import {
   FDN_COUPLING_INDEX,
   FDN_SPARSE_MODE_INDEX,
   resolveStereoFdnLayout,
+  SMOOTH_CURVE_INDEX,
   StereoFdnResolvedLayout,
 } from '../topology/stereoFdnLayout';
+import type { FractionalDelayInterpolator } from '../../primitives/fractionalDelay';
+import { interpolatorNameToIndex } from '../../primitives/fractionalDelay';
+import {
+  modulationModeNameToIndex,
+  modulationPhaseModeNameToIndex,
+  modulationSafetyPolicyToIndex,
+} from '../../modulation/modulationPolicy';
+import type {
+  ModulationModeName,
+  ModulationPhaseModeName,
+  ModulationSafetyPolicyName,
+  SmoothRandomCurveName,
+} from '../../modulation/types';
 
 export interface OptionalDiffuserStageSpec {
   enabled: boolean;
@@ -112,6 +126,22 @@ export interface FdnDesignerSpec {
   lfDecayRatio?: number;
   lfCrossoverHz?: number;
   hfCrossoverHz?: number;
+  /** M3.4 per-line internal delay modulation parameters (default OFF preserves M3.2/M3.3 bit-exact!) */
+  modulationEnabled?: boolean;
+  modulationMode?: ModulationModeName;
+  modDepthMs?: number;
+  modRateHz?: number;
+  modRateSpread?: number;
+  modPhaseMode?: ModulationPhaseModeName;
+  modSeed?: number;
+  modInterpolation?: FractionalDelayInterpolator;
+  modulationSafetyPolicy?: ModulationSafetyPolicyName;
+  modLineMask?: number;
+  modSmoothCurve?: SmoothRandomCurveName;
+  perLineDepthMs?: number[];
+  perLineRateHz?: number[];
+  perLinePhaseNorm?: number[];
+  perLineSeeds?: number[];
   /** Optional custom delays in ms (overrides strategy if length === dimension) */
   customDelaysMs?: number[];
   /** Optional explicit matrices preserved verbatim (NEVER normalized silently) */
@@ -158,8 +188,14 @@ export interface FdnCandidateEvaluation extends ParetoCandidateMetrics {
   };
   mixing: GuardedMixingTimeResult | null;
   mixingRight?: GuardedMixingTimeResult | null;
+  /** M3.4.0-G: True if only one stereo channel produced a valid mixing time estimate */
+  mixingPartial?: boolean;
   coloration: ColorationMetrics | null;
   colorationRight?: ColorationMetrics | null;
+  /** M3.4.0-G: True if only one stereo channel produced valid coloration/crest metrics */
+  colorationPartial?: boolean;
+  /** M3.4.0-G: Actual IR capture duration used (seconds), adaptive to expected RT60 */
+  captureDurationSec?: number;
   energyFlowLines: StereoFdnLineTelemetry[];
   stereoFdnMemory: StereoFdnMemoryTelemetry | null;
   faultCount: number;
@@ -346,6 +382,44 @@ export function generateFdnCandidateVisualGraph(
     hfCrossoverHz: { value: spec.hfCrossoverHz ?? 3500 },
   };
 
+  if (spec.modulationEnabled) {
+    fdnParams.modulationEnabled = { value: 1 };
+    fdnParams.modulationMode = {
+      value: modulationModeNameToIndex(spec.modulationMode ?? 'multiRateSine'),
+    };
+    fdnParams.modDepthMs = { value: spec.modDepthMs ?? 0 };
+    fdnParams.modRateHz = { value: spec.modRateHz ?? 0.45 };
+    fdnParams.modRateSpread = { value: spec.modRateSpread ?? 0.25 };
+    fdnParams.modPhaseMode = {
+      value: modulationPhaseModeNameToIndex(spec.modPhaseMode ?? 'quadrature'),
+    };
+    fdnParams.modSeed = { value: spec.modSeed ?? spec.seed };
+    fdnParams.modInterpolation = {
+      value: interpolatorNameToIndex(spec.modInterpolation ?? 'cubic'),
+    };
+    fdnParams.modulationSafetyPolicy = {
+      value: modulationSafetyPolicyToIndex(spec.modulationSafetyPolicy ?? 'balancedMusical'),
+    };
+    if (typeof spec.modLineMask === 'number') {
+      fdnParams.modLineMask = { value: spec.modLineMask };
+    }
+    if (spec.modSmoothCurve) {
+      fdnParams.modSmoothCurve = { value: indexOrDefault(SMOOTH_CURVE_INDEX, spec.modSmoothCurve, 0) };
+    }
+    if (spec.perLineDepthMs && spec.perLineDepthMs.length > 0) {
+      fdnParams.perLineDepthMs = { value: [...spec.perLineDepthMs] };
+    }
+    if (spec.perLineRateHz && spec.perLineRateHz.length > 0) {
+      fdnParams.perLineRateHz = { value: [...spec.perLineRateHz] };
+    }
+    if (spec.perLinePhaseNorm && spec.perLinePhaseNorm.length > 0) {
+      fdnParams.perLinePhaseNorm = { value: [...spec.perLinePhaseNorm] };
+    }
+    if (spec.perLineSeeds && spec.perLineSeeds.length > 0) {
+      fdnParams.perLineSeeds = { value: [...spec.perLineSeeds] };
+    }
+  }
+
   if (spec.customDelaysMs && spec.customDelaysMs.length > 0) {
     fdnParams.customDelaysMs = { value: [...spec.customDelaysMs] };
   }
@@ -475,7 +549,18 @@ export function evaluateFdnCandidate(
 ): FdnCandidateEvaluation {
   const sampleRate = spec.sampleRate;
   const memoryProfile: MemoryProfile = spec.memoryProfile ?? 'compact';
-  const irDurationSec = options.irDurationSec ?? 1.25;
+  // M3.4.0-G: Adaptive capture duration derived from expected RT60 when not explicitly overridden
+  const estimatedRt60Sec =
+    spec.absorptionMode && spec.absorptionMode !== 'LEGACY_SCALAR_DAMPING' && spec.rt60Sec
+      ? spec.rt60Sec * Math.max(1, spec.lfDecayRatio ?? 1, spec.hfDecayRatio ?? 1)
+      : (() => {
+          const avgDelaySec = ((spec.minDelayMs + spec.maxDelayMs) * 0.5) / 1000;
+          const g = Math.max(0.05, Math.min(0.998, Math.abs(spec.feedbackGain || 0.84)));
+          return (-3 * avgDelaySec) / Math.log10(g);
+        })();
+  const irDurationSec =
+    options.irDurationSec ??
+    Number(Math.max(1.25, Math.min(4.0, estimatedRt60Sec * 0.85)).toFixed(2));
 
   const layout = resolveStereoFdnLayout(
     {
@@ -502,6 +587,21 @@ export function evaluateFdnCandidate(
       lfDecayRatio: spec.lfDecayRatio,
       lfCrossoverHz: spec.lfCrossoverHz,
       hfCrossoverHz: spec.hfCrossoverHz,
+      modulationEnabled: spec.modulationEnabled,
+      modulationMode: spec.modulationMode,
+      modDepthMs: spec.modDepthMs,
+      modRateHz: spec.modRateHz,
+      modRateSpread: spec.modRateSpread,
+      modPhaseMode: spec.modPhaseMode,
+      modSeed: spec.modSeed,
+      modInterpolation: spec.modInterpolation,
+      modulationSafetyPolicy: spec.modulationSafetyPolicy,
+      modLineMask: spec.modLineMask,
+      modSmoothCurve: spec.modSmoothCurve,
+      perLineDepthMs: spec.perLineDepthMs,
+      perLineRateHz: spec.perLineRateHz,
+      perLinePhaseNorm: spec.perLinePhaseNorm,
+      perLineSeeds: spec.perLineSeeds,
       customDelaysMs: spec.customDelaysMs,
       matrixA: spec.customMatrixA ?? undefined,
       matrixB: spec.customMatrixB ?? undefined,
@@ -725,9 +825,28 @@ export function evaluateFdnCandidate(
   const colorationL = evaluateColorationMetrics(centerOutL, sampleRate, systemClass);
   const colorationR = evaluateColorationMetrics(centerOutR, sampleRate, systemClass);
 
-  // Never average across an invalid channel: report L if R invalid, R if L invalid, or conservative worse/mean only if both valid
-  const mixing = mixingL.mixingTimeMs !== null ? mixingL : mixingR;
-  const coloration = colorationL;
+  // M3.4.0-G: Never silently collapse unilateral mixing or coloration as full stereo
+  const mixingLValid = mixingL.mixingTimeMs !== null;
+  const mixingRValid = mixingR.mixingTimeMs !== null;
+  const mixingPartial = mixingLValid !== mixingRValid;
+  if (mixingPartial) {
+    warnings.push(
+      `Unilateral mixing time detected (L=${mixingLValid ? `${mixingL.mixingTimeMs} ms` : 'INVALID'}, R=${mixingRValid ? `${mixingR.mixingTimeMs} ms` : 'INVALID'}); flagged mixingPartial=true.`,
+    );
+  }
+  const mixing = mixingLValid ? mixingL : mixingR;
+
+  const colLValid = colorationL.periodicityIndex !== null && colorationL.crestFactorDb !== null;
+  const colRValid = colorationR.periodicityIndex !== null && colorationR.crestFactorDb !== null;
+  const colorationPartial = colLValid !== colRValid;
+  if (colorationPartial) {
+    warnings.push('Unilateral coloration metric detected (only one stereo channel valid); flagged colorationPartial=true.');
+  }
+  const coloration = colLValid ? colorationL : colorationR;
+  const stereoCrestFactorDb =
+    colorationL.crestFactorDb !== null && colorationR.crestFactorDb !== null
+      ? Number(Math.max(colorationL.crestFactorDb, colorationR.crestFactorDb).toFixed(3))
+      : colorationL.crestFactorDb ?? colorationR.crestFactorDb;
 
   const stereoDecorrelation =
     stereoLab.zeroLagCorrelationFull !== null
@@ -753,8 +872,8 @@ export function evaluateFdnCandidate(
     totalTypedArrayBytes,
     opsPerSample,
     mixingTimeMs:
-      mixingL.mixingTimeMs !== null && mixingR.mixingTimeMs !== null
-        ? Number(((mixingL.mixingTimeMs + mixingR.mixingTimeMs) * 0.5).toFixed(2))
+      mixingLValid && mixingRValid
+        ? Number(((mixingL.mixingTimeMs! + mixingR.mixingTimeMs!) * 0.5).toFixed(2))
         : mixing.mixingTimeMs,
     earlyNed100ms:
       mixingL.meanNed0to100ms !== null && mixingR.meanNed0to100ms !== null
@@ -768,7 +887,7 @@ export function evaluateFdnCandidate(
       colorationL.periodicityIndex !== null && colorationR.periodicityIndex !== null
         ? Number(Math.max(colorationL.periodicityIndex, colorationR.periodicityIndex).toFixed(5))
         : colorationL.periodicityIndex ?? colorationR.periodicityIndex,
-    crestFactorDb: colorationL.crestFactorDb,
+    crestFactorDb: stereoCrestFactorDb,
     stereoDecorrelation,
     fastPath: stereoFdnMemory?.fastPath ?? 'dense',
     matrixADiagnostics,
@@ -791,8 +910,11 @@ export function evaluateFdnCandidate(
     },
     mixing,
     mixingRight: mixingR,
+    mixingPartial,
     coloration,
     colorationRight: colorationR,
+    colorationPartial,
+    captureDurationSec: irDurationSec,
     energyFlowLines,
     stereoFdnMemory,
     faultCount: diag.faultCount,

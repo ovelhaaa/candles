@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.2",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-12T19:38:13.005Z",
-  "elapsedMs": 78903,
+  "generatedAtIso": "2026-12-13T18:04:44.898Z",
+  "elapsedMs": 102686,
   "ok": true,
   "overallStatus": "PASS",
   "routesVerified": [
@@ -32,7 +32,7 @@
         "runtimeState": "ACTIVE",
         "observedPeak": 0.769426,
         "faultCount": 0,
-        "memoryBytes": 25034
+        "memoryBytes": 25409
       },
       "m32-dense-eight": {
         "presetName": "Dense Eight",
@@ -40,7 +40,7 @@
         "runtimeState": "ACTIVE",
         "observedPeak": 0.536834,
         "faultCount": 0,
-        "memoryBytes": 49586
+        "memoryBytes": 49961
       }
     },
     "allStereoFdnAudioOk": true

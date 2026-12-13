@@ -1,0 +1,36 @@
+{
+  "milestone": "M3.4",
+  "report": "allpass_fractional_delay_study",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:30:16.424Z",
+    "sampleRate": 48000
+  },
+  "study": {
+    "tag": "ALLPASS_FRACTIONAL_DELAY_EXPERIMENTAL",
+    "ltiStaticAllpassMaxMagDeviationDb": 0,
+    "thiranPoleAtHalfSample": 0.333333,
+    "discontinuousJumpTransient": {
+      "jumpFromSamples": 12.15,
+      "jumpToSamples": 12.85,
+      "thiranMaxSampleDelta": 0.13423,
+      "cubicMaxSampleDelta": 0.13067
+    },
+    "aggressiveModulationEnergyRatio": {
+      "testFreqHz": 3000,
+      "modDepthSamples": 3,
+      "modRateHz": 6,
+      "thiranOutOverInEnergyRatio": 1.00026,
+      "cubicOutOverInEnergyRatio": 0.99954
+    },
+    "freezePolicyVerification": {
+      "freezeAttemptApplied": false,
+      "policyAction": "REJECTED",
+      "reason": "Freeze rejected (MODULATED_FREEZE_REJECTED): experimental all-pass fractional delay cannot enter lossless Freeze while modulated."
+    },
+    "qualificationVerdict": "EXPERIMENTAL_NON_DEFAULT_FREEZE_REJECTED",
+    "rationale": "1st-order Thiran all-pass achieves flat LTI magnitude (0 dB HF droop) but stores recursive internal state that introduces transient artifacts under rapid delay updates and lacks an analytical LTV passivity guarantee. Therefore it is strictly opt-in, tagged ALLPASS_FRACTIONAL_DELAY_EXPERIMENTAL, barred from production presets, and automatically rejects lossless Freeze."
+  }
+}

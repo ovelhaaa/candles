@@ -20,6 +20,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { AbsorptionCalibrationTab } from './AbsorptionCalibrationTab';
+import { ModulationDesignerTab } from './ModulationDesignerTab';
 import { useStore } from '../store';
 import {
   evaluateFdnCandidate,
@@ -52,7 +53,7 @@ import { compileVisualGraph } from '../dsp/compiler';
 import { LabExperimentWorkerClient } from '../workers/labExperimentClient';
 import { MacroDef } from '../utils/macroUtils';
 
-type FdnTab = 'designer' | 'absorption' | 'matrix' | 'energy' | 'experiments';
+type FdnTab = 'designer' | 'absorption' | 'modulation' | 'matrix' | 'energy' | 'experiments';
 
 const DEFAULT_FDN_SPEC: FdnDesignerSpec = {
   id: 'fdn_designer_candidate',
@@ -649,14 +650,14 @@ export function FdnDesignerPanel() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-slate-100 tracking-tight">
-                True Stereo FDN &amp; Absorption Lab
+                True Stereo FDN, Absorption &amp; Modulation Lab
               </h2>
               <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-sm border border-cyan-600/50 bg-cyan-950/60 text-cyan-300">
-                CAUSAL M3.3
+                CAUSAL M3.4
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Mono delay storage · Per-line H_i(z) absorption · RT60 calibration · 2×2 Stereo Lab
+              Mono delay storage · H_i(z) absorption · Fractional delay modulation · 2×2 Stereo &amp; LTV Lab
             </p>
           </div>
         </div>
@@ -674,11 +675,12 @@ export function FdnDesignerPanel() {
       <div className="flex border-b border-slate-800 bg-slate-900/50 px-3 pt-2 gap-1 shrink-0 overflow-x-auto">
         {(
           [
-            { id: 'designer', label: 'Designer & Stereo Lab', icon: Waves },
-            { id: 'absorption', label: 'Absorption & Calibration', icon: Sliders },
-            { id: 'matrix', label: 'Matrix Inspector', icon: Grid3x3 },
+            { id: 'designer', label: 'Designer', icon: Waves },
+            { id: 'absorption', label: 'Absorption', icon: Sliders },
+            { id: 'modulation', label: 'Modulation', icon: Sparkles },
+            { id: 'matrix', label: 'Matrices', icon: Grid3x3 },
             { id: 'energy', label: 'Energy Flow', icon: Activity },
-            { id: 'experiments', label: 'Equal-Memory & Sweeps', icon: Scale },
+            { id: 'experiments', label: 'Sweeps', icon: Scale },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button
@@ -1597,6 +1599,19 @@ export function FdnDesignerPanel() {
         {/* ================= TAB 5: ABSORPTION & CALIBRATION (M3.3) ================= */}
         {activeTab === 'absorption' && (
           <AbsorptionCalibrationTab
+            spec={spec}
+            candidate={candidate}
+            workerClient={workerClientRef.current}
+            onUpdateSpec={(patch) => updateSpec(patch)}
+            onEvaluateSpec={(nextSpec, msg) => evaluateAndSet(nextSpec, msg)}
+            onInsertToGraph={handleInsertIntoGraph}
+            onNotice={(n) => setNotice(n)}
+          />
+        )}
+
+        {/* ================= TAB 6: MODULATION & FRACTIONAL DELAY (M3.4) ================= */}
+        {activeTab === 'modulation' && (
+          <ModulationDesignerTab
             spec={spec}
             candidate={candidate}
             workerClient={workerClientRef.current}

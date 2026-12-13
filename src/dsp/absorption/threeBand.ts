@@ -116,7 +116,9 @@ export function designThreeBandLineAbsorption(
   // If band-edge interaction creates tiny overshoot above 1.0 (never happens for monotonic passive bands,
   // but guarded defensively), report honestly and never allow peakMagnitude > 1.0!
   const strictlyPassive =
-    allFinite && resp.maxPoleRadius < 0.999999 && resp.peakMagnitude <= 1.0 + 1e-9;
+    allFinite &&
+    resp.maxPoleRadius < 0.999999 &&
+    resp.peakMagnitude <= 1.0 + 1e-9;
 
   if (!strictlyPassive) {
     warnings.push(
@@ -139,6 +141,7 @@ export function designThreeBandLineAbsorption(
     actualGainDc: resp.gainDc,
     actualGainNyq: resp.gainNyq,
     peakMagnitude: resp.peakMagnitude,
+    peakMagnitudeAnalyticalUpperBound: resp.peakMagnitudeAnalyticalUpperBound,
     peakMagnitudeFreqHz: Number(resp.peakFreqHz.toFixed(1)),
     strictlyPassive,
     float32GainErrorDb: Number(qErr.gainErrorDb.toFixed(8)),
@@ -193,15 +196,20 @@ export function designFdnAbsorption(
   }
 
   let maxLineGainAcrossAllFreqs = 0;
+  let maxLineGainAnalyticalUpperBound = 0;
   let maxPoleRadiusOverall = 0;
   let allFinite = true;
   let allPolesInsideUnitCircle = true;
   let allLinesStrictlyPassive = true;
 
   for (const l of lines) {
+    const ub = l.peakMagnitudeAnalyticalUpperBound ?? l.peakMagnitude;
     if (l.peakMagnitude > maxLineGainAcrossAllFreqs) maxLineGainAcrossAllFreqs = l.peakMagnitude;
+    if (ub > maxLineGainAnalyticalUpperBound) maxLineGainAnalyticalUpperBound = ub;
     if (l.maxPoleRadius > maxPoleRadiusOverall) maxPoleRadiusOverall = l.maxPoleRadius;
-    if (!Number.isFinite(l.peakMagnitude) || !Number.isFinite(l.maxPoleRadius)) allFinite = false;
+    if (!Number.isFinite(l.peakMagnitude) || !Number.isFinite(ub) || !Number.isFinite(l.maxPoleRadius)) {
+      allFinite = false;
+    }
     if (l.maxPoleRadius >= 1.0) allPolesInsideUnitCircle = false;
     if (!l.strictlyPassive) allLinesStrictlyPassive = false;
   }
@@ -212,6 +220,7 @@ export function designFdnAbsorption(
     spec: { ...spec },
     lines,
     maxLineGainAcrossAllFreqs,
+    maxLineGainAnalyticalUpperBound,
     maxPoleRadiusOverall,
     allFinite,
     allPolesInsideUnitCircle,

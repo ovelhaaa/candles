@@ -53,6 +53,16 @@ import {
 } from '../contract/executorTypes';
 import { dissipationRateToRt60, rt60ToDissipationRate } from '../../absorption';
 import {
+  readDelayAllpassFirstOrderRawOffset,
+  readDelayCubicCatmullRomRawOffset,
+  readDelayIntegerRawOffset,
+  readDelayLinearRawOffset,
+} from '../../primitives/fractionalDelay';
+import { stepLutSineOscillator } from '../../modulation/oscillators';
+import { stepSmoothRandomLine } from '../../modulation/smoothRandom';
+import { generateModulationRates } from '../../modulation/phaseDistribution';
+import { validateStereoFdnRuntimeParamUpdate } from '../../modulation/modulationPolicy';
+import {
   CompiledInstruction,
   initNodeStateValues,
   InstructionOpcode,
@@ -62,6 +72,7 @@ import {
   PreparedExecutionPlan,
   recomputeNodeCachedCoeffs,
   recomputeStereoFdnAbsorptionCoeffs,
+  resetStereoFdnModulationState,
 } from '../preparation/preparePlan';
 
 const TWO_PI = 6.283185307179586;
@@ -250,14 +261,19 @@ export class CandlesCausalExecutor implements CausalExecutor {
         n.stereoFdn.linePtrs.fill(0);
         n.stereoFdn.linePeak.fill(0);
         n.stereoFdn.lineSumSq.fill(0);
+        n.stereoFdn.lineReadSumSq.fill(0);
         n.stereoFdn.lineFaults.fill(0);
         n.stereoFdn.lineStoredEnergy.fill(0);
         n.stereoFdn.rawDelayed.fill(0);
-        n.stereoFdn.energyResyncCountdown = 4096;
+        n.stereoFdn.energyResyncCountdown = 0;
+        n.stereoFdn.resyncLineIdx = 0;
+        n.stereoFdn.resyncSamplePos = 0;
+        n.stereoFdn.resyncLineAccum = 0;
         n.stereoFdn.s1_z1.fill(0);
         n.stereoFdn.s1_z2.fill(0);
         n.stereoFdn.s2_z1.fill(0);
         n.stereoFdn.s2_z2.fill(0);
+        resetStereoFdnModulationState(n.stereoFdn, plan.sampleRate);
       }
       recomputeNodeCachedCoeffs(n, n.stateIdx >= 0 ? plan.states[n.stateIdx] : null, plan.sampleRate);
     }
@@ -304,11 +320,15 @@ export class CandlesCausalExecutor implements CausalExecutor {
         n.stereoFdn.linePtrs.fill(0);
         n.stereoFdn.lineStoredEnergy.fill(0);
         n.stereoFdn.rawDelayed.fill(0);
-        n.stereoFdn.energyResyncCountdown = 4096;
+        n.stereoFdn.energyResyncCountdown = 0;
+        n.stereoFdn.resyncLineIdx = 0;
+        n.stereoFdn.resyncSamplePos = 0;
+        n.stereoFdn.resyncLineAccum = 0;
         n.stereoFdn.s1_z1.fill(0);
         n.stereoFdn.s1_z2.fill(0);
         n.stereoFdn.s2_z1.fill(0);
         n.stereoFdn.s2_z2.fill(0);
+        resetStereoFdnModulationState(n.stereoFdn, plan.sampleRate);
       }
       recomputeNodeCachedCoeffs(n, n.stateIdx >= 0 ? plan.states[n.stateIdx] : null, plan.sampleRate);
     }
@@ -644,33 +664,62 @@ export class CandlesCausalExecutor implements CausalExecutor {
       };
     }
 
-    // M3.3.0-F: Enforce explicit Freeze eligibility policy for stereoFdn (NEVER freeze expansive matrices)
+    // M3.4.0-B & M3.3.0-F: O(1) Audio-Thread Safe Runtime Safety Guard for stereoFdn
+    // Guards Freeze eligibility, expansive-matrix RT60/ratio increases, and modulation headroom
+    // STRICTLY BEFORE mutating any parameter target or buffer state!
     if (
       node.nodeType === 'stereoFdn' &&
-      paramName === 'freeze' &&
-      effectiveNumeric >= 0.5 &&
       node.stereoFdn &&
-      node.stereoFdn.freezeEligibility !== 'FREEZE_SUPPORTED'
+      (paramName === 'freeze' ||
+        paramName === 'rt60Sec' ||
+        paramName === 'hfDecayRatio' ||
+        paramName === 'lfDecayRatio' ||
+        paramName === 'modDepthMs' ||
+        paramName === 'modRateHz')
     ) {
-      return {
-        ok: false,
-        action: 'invalid_update',
-        policyAction: 'REJECTED',
-        applied: false,
-        smoothingActive: false,
-        bufferResized: false,
-        nominalValue: nextValue,
-        effectiveValue: currentSmoothed ?? 0,
-        clamped,
-        clampedReason,
-        reason: `Freeze rejected by stability policy (${node.stereoFdn.freezeEligibility}): ${node.stereoFdn.freezePolicyReason}`,
-      };
+      const sfdn = node.stereoFdn;
+      const curRt60 = node.pRt60Sec >= 0 ? node.paramTargets[node.pRt60Sec] : 2.0;
+      const curHf = node.pHfDecayRatio >= 0 ? node.paramTargets[node.pHfDecayRatio] : 0.55;
+      const curLf = node.pLfDecayRatio >= 0 ? node.paramTargets[node.pLfDecayRatio] : 1.1;
+      const guard = validateStereoFdnRuntimeParamUpdate({
+        paramName,
+        requestedValue: effectiveNumeric,
+        sigmaMaxAUpperBound: sfdn.sigmaMaxAUpperBound,
+        spectralRadiusA: sfdn.spectralRadiusA,
+        freezeEligibility: sfdn.freezeEligibility,
+        freezeModPolicy: sfdn.modFreezePolicy,
+        isModulationActive: sfdn.modEnabled === 1 && sfdn.modIsStaticFastPath === 0,
+        minLineDelaySamples: sfdn.minLineDelaySamples,
+        sampleRate: plan.sampleRate,
+        currentRt60Sec: curRt60,
+        currentHfDecayRatio: curHf,
+        currentLfDecayRatio: curLf,
+        absorptionModeIndex: sfdn.absorptionModeIndex,
+        allocatedHeadroomSamples: sfdn.minAllocatedHeadroomSamples,
+        minCausalMarginSamples: sfdn.minCausalMarginSamples,
+      });
+      if (!guard.allowed) {
+        const needsResize = paramName === 'modDepthMs' && guard.reason.includes('headroom');
+        return {
+          ok: false,
+          action: needsResize ? 'buffer_resize_required' : 'invalid_update',
+          policyAction: needsResize ? 'BUFFER_RESIZE_REQUIRED' : 'REJECTED',
+          applied: false,
+          smoothingActive: false,
+          bufferResized: false,
+          nominalValue: nextValue,
+          effectiveValue: currentSmoothed ?? 0,
+          clamped,
+          clampedReason,
+          reason: guard.reason,
+        };
+      }
     }
 
     // Safe scalar hot-update with preflight-checked, real-time-safe buffer resize handling
     let bufferResized = false;
 
-    if (bufRuntime) {
+    if (bufRuntime && node.nodeType !== 'stereoFdn') {
       const isDelaySizingParam =
         paramName === 'delayMs' ||
         paramName === 'modDepthMs' ||
@@ -856,6 +905,59 @@ export class CandlesCausalExecutor implements CausalExecutor {
           sfdn.smoothLfHz,
           sfdn.smoothHfHz,
         );
+      }
+    } else if (
+      node.nodeType === 'stereoFdn' &&
+      node.stereoFdn &&
+      node.stereoFdn.modEnabled === 1 &&
+      (paramName === 'modDepthMs' || paramName === 'modRateHz' || paramName === 'modRateSpread')
+    ) {
+      const sfdn = node.stereoFdn;
+      const dim = sfdn.dimension;
+      if (paramName === 'modDepthMs') {
+        sfdn.modBaseDepthMs = effectiveNumeric;
+        const depthBaseSamp = effectiveNumeric * plan.srMs;
+        let anyNonZero = false;
+        for (let i = 0; i < dim; i++) {
+          const ratio = sfdn.modLineDepthRatios[i];
+          const maxLineExcursion = Math.max(
+            0,
+            Math.min(
+              sfdn.lineDelays[i] - sfdn.modLineMinCausal[i],
+              sfdn.modLineMaxDelay[i] - sfdn.lineDelays[i],
+            ),
+          );
+          const targ = sfdn.modLineActive[i] === 1
+            ? Math.min(maxLineExcursion, Math.max(0, depthBaseSamp * ratio))
+            : 0;
+          sfdn.modDepthTargetSamples[i] = targ;
+          if (!plan.enableParamSmoothing) {
+            sfdn.modDepthCurrSamples[i] = targ;
+          }
+          if (targ > 0 || sfdn.modDepthCurrSamples[i] > 0) anyNonZero = true;
+        }
+        sfdn.modIsStaticFastPath = anyNonZero ? 0 : 1;
+      } else if (paramName === 'modRateHz' || paramName === 'modRateSpread') {
+        if (paramName === 'modRateHz') sfdn.modBaseRateHz = effectiveNumeric;
+        else sfdn.modRateSpread = effectiveNumeric;
+        if (paramName === 'modRateSpread') {
+          const rates = generateModulationRates(
+            dim,
+            sfdn.modBaseRateHz,
+            sfdn.modRateSpread,
+            sfdn.modModeName,
+          );
+          for (let i = 0; i < dim; i++) {
+            sfdn.modLineRateMultipliers[i] = rates[i] / Math.max(0.02, sfdn.modBaseRateHz);
+          }
+        }
+        // Update phase/step increments continuously WITHOUT resetting phase!
+        const invSrLocal = plan.invSr;
+        for (let i = 0; i < dim; i++) {
+          const lineRate = sfdn.modBaseRateHz * sfdn.modLineRateMultipliers[i];
+          sfdn.modPhaseInc[i] = lineRate * invSrLocal;
+          sfdn.modStepInc[i] = lineRate * invSrLocal;
+        }
       }
     } else if (!smoothingActive) {
       // Immediately refresh cached filter/pitchShift coeffs when unsmoothed or filterType changed
@@ -1347,11 +1449,15 @@ export class CandlesCausalExecutor implements CausalExecutor {
       node.stereoFdn.linePtrs.fill(0);
       node.stereoFdn.lineStoredEnergy.fill(0);
       node.stereoFdn.rawDelayed.fill(0);
-      node.stereoFdn.energyResyncCountdown = 4096;
+      node.stereoFdn.energyResyncCountdown = 0;
+      node.stereoFdn.resyncLineIdx = 0;
+      node.stereoFdn.resyncSamplePos = 0;
+      node.stereoFdn.resyncLineAccum = 0;
       node.stereoFdn.s1_z1.fill(0);
       node.stereoFdn.s1_z2.fill(0);
       node.stereoFdn.s2_z1.fill(0);
       node.stereoFdn.s2_z2.fill(0);
+      resetStereoFdnModulationState(node.stereoFdn, plan.sampleRate);
     }
   }
 
@@ -1816,10 +1922,11 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const dim = sfdn.dimension;
           const st = states[node.stateIdx];
           const f = st.f64;
-          const freeze =
+          const freezeRequested =
             node.pFreeze >= 0 &&
             pc[node.pFreeze] >= 0.5 &&
-            sfdn.freezeEligibility === 'FREEZE_SUPPORTED';
+            sfdn.freezeEligibility === 'FREEZE_SUPPORTED' &&
+            (sfdn.modIsStaticFastPath === 1 || sfdn.modFreezePolicy === 'STATIC_SAFE_FREEZE');
           let wetMix = node.pWetMix >= 0 ? pc[node.pWetMix] : 1.0;
           if (node.cvWetMix >= 0) wetMix += sig[node.cvWetMix << 1];
           wetMix = clampVal(wetMix, DSP_POLICY.stereoFdnMix[0], DSP_POLICY.stereoFdnMix[1]);
@@ -1830,54 +1937,143 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const ptrs = sfdn.linePtrs;
           const matC = sfdn.matC;
           const rawDelayed = sfdn.rawDelayed;
+          const lineReadSumSq = sfdn.lineReadSumSq;
 
           let wetL = 0;
           let wetR = 0;
 
-          if (sfdn.absorptionModeIndex === 0) {
-            // M3.2 LEGACY_SCALAR_DAMPING — 100% bit-exact preservation
-            let fbGain = node.pFeedbackGain >= 0 ? pc[node.pFeedbackGain] : 0.84;
-            if (node.cvFeedbackGain >= 0) fbGain += sig[node.cvFeedbackGain << 1];
-            fbGain = clampVal(fbGain, DSP_POLICY.stereoFdnFeedbackGain[0], DSP_POLICY.stereoFdnFeedbackGain[1]);
-            let damp = node.pDamping >= 0 ? pc[node.pDamping] : 0.18;
-            if (node.cvDamping >= 0) damp += sig[node.cvDamping << 1];
-            damp = clampVal(damp, DSP_POLICY.stereoFdnDamping[0], DSP_POLICY.stereoFdnDamping[1]);
+          if (sfdn.modIsStaticFastPath === 1) {
+            // M3.2 / M3.3 100% BIT-EXACT STATIC INTEGER FAST PATH (ZERO modulation overhead!)
+            sfdn.modFreezeRampingToStatic = 0;
+            const freeze = freezeRequested;
+            if (sfdn.absorptionModeIndex === 0) {
+              let fbGain = node.pFeedbackGain >= 0 ? pc[node.pFeedbackGain] : 0.84;
+              if (node.cvFeedbackGain >= 0) fbGain += sig[node.cvFeedbackGain << 1];
+              fbGain = clampVal(fbGain, DSP_POLICY.stereoFdnFeedbackGain[0], DSP_POLICY.stereoFdnFeedbackGain[1]);
+              let damp = node.pDamping >= 0 ? pc[node.pDamping] : 0.18;
+              if (node.cvDamping >= 0) damp += sig[node.cvDamping << 1];
+              damp = clampVal(damp, DSP_POLICY.stereoFdnDamping[0], DSP_POLICY.stereoFdnDamping[1]);
 
-            const effGain = freeze ? 1.0 : fbGain;
-            const effDamp = freeze ? 0.0 : damp;
-            const oneMinusDamp = 1.0 - effDamp;
+              const effGain = freeze ? 1.0 : fbGain;
+              const effDamp = freeze ? 0.0 : damp;
+              const oneMinusDamp = 1.0 - effDamp;
 
-            for (let i = 0; i < dim; i++) {
-              const cap = caps[i];
-              let rIdx = ptrs[i] - delays[i];
-              if (rIdx < 0) rIdx += cap;
-              const u = bufL[offsets[i] + rIdx];
-              rawDelayed[i] = u;
-              const lp = oneMinusDamp * u + effDamp * f[i];
-              const r = effGain * lp;
-              f[8 + i] = lp;
-              f[16 + i] = r;
-              wetL += matC[i] * r;
-              wetR += matC[dim + i] * r;
+              for (let i = 0; i < dim; i++) {
+                const cap = caps[i];
+                let rIdx = ptrs[i] - delays[i];
+                if (rIdx < 0) rIdx += cap;
+                const u = bufL[offsets[i] + rIdx];
+                rawDelayed[i] = u;
+                lineReadSumSq[i] += u * u;
+                const lp = oneMinusDamp * u + effDamp * f[i];
+                const r = effGain * lp;
+                f[8 + i] = lp;
+                f[16 + i] = r;
+                wetL += matC[i] * r;
+                wetR += matC[dim + i] * r;
+              }
+            } else {
+              if (sfdn.absSmoothingActive === 1) {
+                const alpha = sfdn.absSmoothCoeff;
+                sfdn.smoothGammaMid += alpha * (sfdn.targetGammaMid - sfdn.smoothGammaMid);
+                sfdn.smoothHfRatio += alpha * (sfdn.targetHfRatio - sfdn.smoothHfRatio);
+                sfdn.smoothLfRatio += alpha * (sfdn.targetLfRatio - sfdn.smoothLfRatio);
+                sfdn.smoothLfHz += alpha * (sfdn.targetLfHz - sfdn.smoothLfHz);
+                sfdn.smoothHfHz += alpha * (sfdn.targetHfHz - sfdn.smoothHfHz);
+
+                const converged =
+                  Math.abs(sfdn.targetGammaMid - sfdn.smoothGammaMid) < 1e-6 &&
+                  Math.abs(sfdn.targetHfRatio - sfdn.smoothHfRatio) < 1e-6 &&
+                  Math.abs(sfdn.targetLfRatio - sfdn.smoothLfRatio) < 1e-6 &&
+                  Math.abs(sfdn.targetLfHz - sfdn.smoothLfHz) < 1e-3 &&
+                  Math.abs(sfdn.targetHfHz - sfdn.smoothHfHz) < 1e-3;
+
+                sfdn.absUpdateCountdown--;
+                if (converged || sfdn.absUpdateCountdown <= 0) {
+                  if (converged) {
+                    sfdn.smoothGammaMid = sfdn.targetGammaMid;
+                    sfdn.smoothHfRatio = sfdn.targetHfRatio;
+                    sfdn.smoothLfRatio = sfdn.targetLfRatio;
+                    sfdn.smoothLfHz = sfdn.targetLfHz;
+                    sfdn.smoothHfHz = sfdn.targetHfHz;
+                    sfdn.absSmoothingActive = 0;
+                  }
+                  sfdn.absUpdateCountdown = sfdn.absUpdateStride;
+                  recomputeStereoFdnAbsorptionCoeffs(
+                    sfdn,
+                    sr,
+                    dissipationRateToRt60(sfdn.smoothGammaMid),
+                    sfdn.smoothHfRatio,
+                    sfdn.smoothLfRatio,
+                    sfdn.smoothLfHz,
+                    sfdn.smoothHfHz,
+                  );
+                }
+              }
+
+              for (let i = 0; i < dim; i++) {
+                const cap = caps[i];
+                let rIdx = ptrs[i] - delays[i];
+                if (rIdx < 0) rIdx += cap;
+                const u = bufL[offsets[i] + rIdx];
+                rawDelayed[i] = u;
+                lineReadSumSq[i] += u * u;
+                wetL += matC[i] * u;
+                wetR += matC[dim + i] * u;
+              }
             }
           } else {
-            // M3.3 Per-Line Internal Loop Absorption (BROADBAND / DUAL_BAND / THREE_BAND)
-            // Control-rate coherent dissipation-rate smoothing (0 transcendentals in steady state!)
-            if (sfdn.absSmoothingActive === 1) {
+            // M3.4 MODULATED CAUSAL FRACTIONAL DELAY PATH
+            // Single modulator advance + single fractional read per line per sample (ZERO heap allocations!)
+            const modDepthCurr = sfdn.modDepthCurrSamples;
+            const modDepthTarg = sfdn.modDepthTargetSamples;
+            const depthAlpha = sfdn.modDepthSmoothCoeff;
+            const modActive = sfdn.modLineActive;
+            const modModeIdx = sfdn.modModeIndex;
+            const modInterpIdx = sfdn.modInterpIndex;
+            const modCurveIdx = sfdn.modSmoothCurveIndex;
+            const modInst = sfdn.modInstDelaySamples;
+            const modMinD = sfdn.modLineMinCausal;
+            const modMaxD = sfdn.modLineMaxDelay;
+
+            let maxCurrDepth = 0;
+            let maxTargetDepth = 0;
+            for (let i = 0; i < dim; i++) {
+              const targetD = freezeRequested ? 0 : modDepthTarg[i];
+              if (targetD > maxTargetDepth) maxTargetDepth = targetD;
+              let currD = modDepthCurr[i];
+              if (currD !== targetD) {
+                currD += depthAlpha * (targetD - currD);
+                if (Math.abs(targetD - currD) < 1e-5) currD = targetD;
+                modDepthCurr[i] = currD;
+              }
+              if (currD > maxCurrDepth) maxCurrDepth = currD;
+            }
+
+            // STATIC_SAFE_FREEZE (M3.4.33): engage lossless Freeze ONLY once modulation has smoothly ramped to 0!
+            const effectiveFreeze = freezeRequested && maxCurrDepth < 1e-4;
+            sfdn.modFreezeRampingToStatic = freezeRequested && !effectiveFreeze ? 1 : 0;
+            if (effectiveFreeze) {
+              for (let i = 0; i < dim; i++) modDepthCurr[i] = 0;
+              maxCurrDepth = 0;
+            } else if (!freezeRequested && maxTargetDepth === 0 && maxCurrDepth === 0) {
+              // Smooth transition back to 0 complete -> restore static fast path!
+              sfdn.modIsStaticFastPath = 1;
+            }
+
+            if (sfdn.absorptionModeIndex >= 1 && sfdn.absSmoothingActive === 1) {
               const alpha = sfdn.absSmoothCoeff;
               sfdn.smoothGammaMid += alpha * (sfdn.targetGammaMid - sfdn.smoothGammaMid);
               sfdn.smoothHfRatio += alpha * (sfdn.targetHfRatio - sfdn.smoothHfRatio);
               sfdn.smoothLfRatio += alpha * (sfdn.targetLfRatio - sfdn.smoothLfRatio);
               sfdn.smoothLfHz += alpha * (sfdn.targetLfHz - sfdn.smoothLfHz);
               sfdn.smoothHfHz += alpha * (sfdn.targetHfHz - sfdn.smoothHfHz);
-
               const converged =
                 Math.abs(sfdn.targetGammaMid - sfdn.smoothGammaMid) < 1e-6 &&
                 Math.abs(sfdn.targetHfRatio - sfdn.smoothHfRatio) < 1e-6 &&
                 Math.abs(sfdn.targetLfRatio - sfdn.smoothLfRatio) < 1e-6 &&
                 Math.abs(sfdn.targetLfHz - sfdn.smoothLfHz) < 1e-3 &&
                 Math.abs(sfdn.targetHfHz - sfdn.smoothHfHz) < 1e-3;
-
               sfdn.absUpdateCountdown--;
               if (converged || sfdn.absUpdateCountdown <= 0) {
                 if (converged) {
@@ -1901,15 +2097,86 @@ export class CandlesCausalExecutor implements CausalExecutor {
               }
             }
 
-            // Read delayed mono samples and extract stereo wet output via C * r[n]
+            // Read each line ONCE (advancing modulator & stateful interpolator at most once per sample!)
+            let effGainLegacy = 0.84;
+            let effDampLegacy = 0.18;
+            let oneMinusDampLegacy = 0.82;
+            if (sfdn.absorptionModeIndex === 0) {
+              let fbGain = node.pFeedbackGain >= 0 ? pc[node.pFeedbackGain] : 0.84;
+              if (node.cvFeedbackGain >= 0) fbGain += sig[node.cvFeedbackGain << 1];
+              fbGain = clampVal(fbGain, DSP_POLICY.stereoFdnFeedbackGain[0], DSP_POLICY.stereoFdnFeedbackGain[1]);
+              let damp = node.pDamping >= 0 ? pc[node.pDamping] : 0.18;
+              if (node.cvDamping >= 0) damp += sig[node.cvDamping << 1];
+              damp = clampVal(damp, DSP_POLICY.stereoFdnDamping[0], DSP_POLICY.stereoFdnDamping[1]);
+              effGainLegacy = effectiveFreeze ? 1.0 : fbGain;
+              effDampLegacy = effectiveFreeze ? 0.0 : damp;
+              oneMinusDampLegacy = 1.0 - effDampLegacy;
+            }
+
             for (let i = 0; i < dim; i++) {
+              const off = offsets[i];
               const cap = caps[i];
-              let rIdx = ptrs[i] - delays[i];
-              if (rIdx < 0) rIdx += cap;
-              const u = bufL[offsets[i] + rIdx];
+              const m0 = delays[i];
+              const p = ptrs[i];
+              const currD = modDepthCurr[i];
+              let u: number;
+              if (modActive[i] === 1 && currD > 0) {
+                const q =
+                  modModeIdx === 3
+                    ? stepSmoothRandomLine(
+                        sfdn.modPrngState,
+                        sfdn.modStartVal,
+                        sfdn.modTargetVal,
+                        sfdn.modStepPos,
+                        sfdn.modStepInc,
+                        i,
+                        modCurveIdx,
+                      )
+                    : stepLutSineOscillator(sfdn.modPhase, sfdn.modPhaseInc, i);
+                let dInst = m0 + q * currD;
+                if (dInst < modMinD[i]) dInst = modMinD[i];
+                else if (dInst > modMaxD[i]) dInst = modMaxD[i];
+                modInst[i] = dInst;
+
+                if (modInterpIdx === 2) {
+                  u = readDelayCubicCatmullRomRawOffset(bufL, off, cap, p, dInst);
+                } else if (modInterpIdx === 1) {
+                  u = readDelayLinearRawOffset(bufL, off, cap, p, dInst);
+                } else if (modInterpIdx === 3) {
+                  u = readDelayAllpassFirstOrderRawOffset(
+                    bufL,
+                    off,
+                    cap,
+                    p,
+                    dInst,
+                    sfdn.modAllpassXPrev,
+                    sfdn.modAllpassYPrev,
+                    i,
+                  );
+                } else {
+                  u = readDelayIntegerRawOffset(bufL, off, cap, p, dInst);
+                }
+              } else {
+                // Static line (either masked off, depth=0, or STATIC_SAFE_FREEZE reached)
+                let rIdx = p - m0;
+                if (rIdx < 0) rIdx += cap;
+                u = bufL[off + rIdx];
+                modInst[i] = m0;
+              }
+
               rawDelayed[i] = u;
-              wetL += matC[i] * u;
-              wetR += matC[dim + i] * u;
+              lineReadSumSq[i] += u * u;
+              if (sfdn.absorptionModeIndex === 0) {
+                const lp = oneMinusDampLegacy * u + effDampLegacy * f[i];
+                const r = effGainLegacy * lp;
+                f[8 + i] = lp;
+                f[16 + i] = r;
+                wetL += matC[i] * r;
+                wetR += matC[dim + i] * r;
+              } else {
+                wetL += matC[i] * u;
+                wetR += matC[dim + i] * u;
+              }
             }
           }
           yL = wetMix * wetL;
@@ -2020,7 +2287,9 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const freeze =
             node.pFreeze >= 0 &&
             pc[node.pFreeze] >= 0.5 &&
-            sfdn.freezeEligibility === 'FREEZE_SUPPORTED';
+            sfdn.freezeEligibility === 'FREEZE_SUPPORTED' &&
+            (sfdn.modIsStaticFastPath === 1 || sfdn.modFreezePolicy === 'STATIC_SAFE_FREEZE') &&
+            sfdn.modFreezeRampingToStatic === 0;
 
           const rawDelayed = sfdn.rawDelayed;
           if (sfdn.absorptionModeIndex === 0) {
@@ -2029,7 +2298,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
               f[i] = f[8 + i];
             }
           } else if (freeze) {
-            // Lossless Freeze bypasses per-line absorption H_i(z) (strictly guarded by freezeEligibility)
+            // Lossless Freeze bypasses per-line absorption H_i(z) (strictly guarded by freezeEligibility & STATIC_SAFE_FREEZE)
             for (let i = 0; i < dim; i++) {
               f[16 + i] = rawDelayed[i];
             }
@@ -2095,6 +2364,8 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const lineSumSq = sfdn.lineSumSq;
           const lineFaults = sfdn.lineFaults;
           const lineStoredEnergy = sfdn.lineStoredEnergy;
+          const isStaticFast = sfdn.modIsStaticFastPath === 1;
+          const activeResyncLine = sfdn.resyncLineIdx;
 
           let anyFault = false;
           let faultIsNonFinite = false;
@@ -2107,39 +2378,70 @@ export class CandlesCausalExecutor implements CausalExecutor {
               lineFaults[i]++;
               s = 0;
             }
+            const off = offsets[i];
+            const cap = caps[i];
+            const del = delays[i];
             const p = ptrs[i];
-            const s32 = Math.fround(s);
-            bufL[offsets[i] + p] = s32;
-            const nextP = p + 1;
-            ptrs[i] = nextP >= caps[i] ? 0 : nextP;
+            // Exact departing nominal-window sample (before overwriting ptr!)
+            let depNom: number;
+            if (isStaticFast) {
+              depNom = rawDelayed[i];
+            } else {
+              let depIdx = p - del;
+              if (depIdx < 0) depIdx += cap;
+              depNom = bufL[off + depIdx];
+            }
 
-            // M3.3.0-G: Exact O(1) incremental active-window stored energy update
-            const dep = rawDelayed[i];
-            const nextE = lineStoredEnergy[i] + s32 * s32 - dep * dep;
+            const s32 = Math.fround(s);
+            bufL[off + p] = s32;
+            const nextP = p + 1;
+            ptrs[i] = nextP >= cap ? 0 : nextP;
+
+            // M3.3.0-G & M3.4.0-E: Exact O(1) incremental nominal-window stored energy update
+            const deltaE = s32 * s32 - depNom * depNom;
+            const nextE = lineStoredEnergy[i] + deltaE;
             lineStoredEnergy[i] = nextE > 0 ? nextE : 0;
+
+            // Keep in-flight distributed resync accumulator exact across ticks!
+            if (i === activeResyncLine && sfdn.resyncSamplePos > 0) {
+              sfdn.resyncLineAccum += deltaE;
+            }
 
             const mag = Math.abs(s);
             if (mag > linePeak[i]) linePeak[i] = mag;
             lineSumSq[i] += s * s;
           }
 
-          // Periodic exact resync every 4096 samples eliminates Float64 cancellation drift
-          sfdn.energyResyncCountdown--;
-          if (sfdn.energyResyncCountdown <= 0) {
-            sfdn.energyResyncCountdown = 4096;
-            for (let i = 0; i < dim; i++) {
-              const off = offsets[i];
-              const cap = caps[i];
-              const del = delays[i];
-              const ptr = ptrs[i];
-              let exactE = 0;
-              for (let d = 1; d <= del; d++) {
-                let idx = ptr - d;
-                if (idx < 0) idx += cap;
-                const v = bufL[off + idx];
-                exactE += v * v;
-              }
-              lineStoredEnergy[i] = exactE;
+          // M3.4.0-E: Bounded O(1)-per-sample distributed Energy Flow resync (ZERO 4096-sample spikes!)
+          // Scans at most 16 samples per audio sample from oldest -> newest so scan stays strictly ahead of ptr.
+          {
+            const li = sfdn.resyncLineIdx;
+            const off = offsets[li];
+            const cap = caps[li];
+            const del = delays[li];
+            if (sfdn.resyncSamplePos === 0) {
+              sfdn.energyResyncCountdown = ptrs[li]; // store anchorPtr cleanly without adding extra allocations
+              sfdn.resyncLineAccum = 0;
+            }
+            const anchorPtr = sfdn.energyResyncCountdown;
+            const startPos = sfdn.resyncSamplePos;
+            const endPos = startPos + 16 < del ? startPos + 16 : del;
+            let acc = sfdn.resyncLineAccum;
+            for (let pos = startPos; pos < endPos; pos++) {
+              let idx = anchorPtr - del + pos;
+              if (idx < 0) idx += cap;
+              else if (idx >= cap) idx -= cap;
+              const v = bufL[off + idx];
+              acc += v * v;
+            }
+            if (endPos >= del) {
+              lineStoredEnergy[li] = acc > 0 ? acc : 0;
+              sfdn.resyncLineAccum = 0;
+              sfdn.resyncSamplePos = 0;
+              sfdn.resyncLineIdx = li + 1 >= dim ? 0 : li + 1;
+            } else {
+              sfdn.resyncLineAccum = acc;
+              sfdn.resyncSamplePos = endPos;
             }
           }
 
@@ -3336,6 +3638,8 @@ export class CandlesCausalExecutor implements CausalExecutor {
           for (let k = 0; k < dim; k++) {
             const cap = sfdn.lineCaps[k];
             const acc = sfdn.lineSumSq[k];
+            const readAcc = sfdn.lineReadSumSq[k];
+            const hasMod = sfdn.modEnabled === 1 && sfdn.modInstDelaySamples.length > k;
             stereoFdnLines.push({
               lineIndex: k,
               delaySamples: sfdn.lineDelays[k],
@@ -3347,6 +3651,10 @@ export class CandlesCausalExecutor implements CausalExecutor {
               accumulatedEnergy: acc,
               storedBufferEnergy: sfdn.lineStoredEnergy[k],
               faultCount: sfdn.lineFaults[k],
+              readSignalRms: this.samplesProcessed > 0 ? Math.sqrt(readAcc / this.samplesProcessed) : 0,
+              instantaneousDelaySamples: hasMod ? sfdn.modInstDelaySamples[k] : sfdn.lineDelays[k],
+              modDepthSamples: hasMod ? sfdn.modDepthCurrSamples[k] : 0,
+              modActive: hasMod ? sfdn.modLineActive[k] === 1 && sfdn.modDepthCurrSamples[k] > 0 : false,
             });
           }
           stereoFdnMemory = {
@@ -3359,6 +3667,13 @@ export class CandlesCausalExecutor implements CausalExecutor {
             absorptionTopology: sfdn.absorptionTopologyName,
             freezeEligibility: sfdn.freezeEligibility,
             stabilityClass: sfdn.stabilityClass,
+            extractionTapPosition: sfdn.extractionTapPosition,
+            sigmaMaxAUpperBound: sfdn.sigmaMaxAUpperBound,
+            modulationEnabled: sfdn.modEnabled === 1,
+            modulationMode: sfdn.modModeName,
+            modulationInterpolation: sfdn.modInterpName,
+            modulationFreezePolicy: sfdn.modFreezePolicy,
+            energyWindowTimeVarying: sfdn.modIsStaticFastPath === 0,
           };
         }
 

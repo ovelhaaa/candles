@@ -1,0 +1,297 @@
+/**
+ * Pitch Deviation & Sustained-Tone Sideband Analysis — Candles M3.4 (M3.4.22, M3.4.55)
+ *
+ * Pure TypeScript, zero React/DOM/WebAudio dependencies.
+ *
+ * Exact physical pitch deviation of a single time-varying delay line m(t) = m_0 + A * sin(2*pi*f_mod*t):
+ *   Instantaneous delay velocity:  dm/dt = 2*pi*f_mod * A_sec * cos(2*pi*f_mod*t)  (dimensionless = samples/sample)
+ *   Instantaneous playback rate:   r(t)  = 1 - dm/dt
+ *   Peak pitch shift upward:       +1200 * log2(1 + v_max)   [cents]
+ *   Peak pitch shift downward:     +1200 * log2(1 - v_max)   [cents]
+ *
+ * Also implements real sustained-tone spectral sideband measurement (Blackman-Harris windowed FFT)
+ * directly comparing a modulated FDN output against its static integer reference!
+ */
+
+import { estimateSmoothRandomVelocity } from './smoothRandom';
+import type {
+  ModulationModeName,
+  PitchDeviationEstimate,
+  PitchRegimeClass,
+  SmoothRandomCurveName,
+} from './types';
+
+/**
+ * Classifies analytical peak pitch deviation (cents) into honest reference regimes.
+ * Note: Perceptual audibility depends strongly on source material (piano/sustained chords vs drums);
+ * these thresholds are objective analytical guides, NOT substitutes for listening tests!
+ */
+export function classifyPitchRegime(peakPitchCentsAbs: number): PitchRegimeClass {
+  if (!Number.isFinite(peakPitchCentsAbs) || peakPitchCentsAbs <= 1e-6) return 'STATIC';
+  if (peakPitchCentsAbs < 3.0) return 'SUBTLE_INVISIBLE';
+  if (peakPitchCentsAbs < 10.0) return 'ORGANIC_WARM';
+  if (peakPitchCentsAbs < 25.0) return 'NOTICEABLE_MOTION';
+  return 'CREATIVE_CHORUS';
+}
+
+/**
+ * Computes exact ideal single-line Doppler pitch deviation from peak & RMS delay velocity (samples/sample).
+ */
+export function computePitchDeviationFromVelocity(
+  maxVelocitySamplesPerSample: number,
+  rmsVelocitySamplesPerSample: number,
+): PitchDeviationEstimate {
+  const vMax = Math.max(0, Math.min(0.49, Number.isFinite(maxVelocitySamplesPerSample) ? maxVelocitySamplesPerSample : 0));
+  const vRms = Math.max(0, Math.min(0.49, Number.isFinite(rmsVelocitySamplesPerSample) ? rmsVelocitySamplesPerSample : 0));
+
+  const peakPitchCentsUp = vMax > 0 ? 1200 * Math.log2(1 + vMax) : 0;
+  const peakPitchCentsDown = vMax > 0 ? 1200 * Math.log2(Math.max(1e-6, 1 - vMax)) : 0;
+  const peakPitchCentsAbs = Math.max(Math.abs(peakPitchCentsUp), Math.abs(peakPitchCentsDown));
+  const regime = classifyPitchRegime(peakPitchCentsAbs);
+  const excessivePitchWarning = peakPitchCentsAbs > 15.0;
+
+  let note = 'Static delay line (zero Doppler pitch shift).';
+  if (regime === 'SUBTLE_INVISIBLE') {
+    note = `Ultra-subtle pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak): suitable for acoustic/piano tails.`;
+  } else if (regime === 'ORGANIC_WARM') {
+    note = `Organic pitch motion (${peakPitchCentsAbs.toFixed(2)} cents peak): smooth tail modulation without strong detune.`;
+  } else if (regime === 'NOTICEABLE_MOTION') {
+    note = `Noticeable pitch motion (${peakPitchCentsAbs.toFixed(2)} cents peak): audible on sustained pitched tones.`;
+  } else if (regime === 'CREATIVE_CHORUS') {
+    note = `Creative chorus/vibrato regime (${peakPitchCentsAbs.toFixed(2)} cents peak): explicit pitch shimmer/detune.`;
+  }
+
+  return {
+    maxVelocitySamplesPerSample: Number(vMax.toFixed(8)),
+    rmsVelocitySamplesPerSample: Number(vRms.toFixed(8)),
+    peakPitchCentsUp: Number(peakPitchCentsUp.toFixed(4)),
+    peakPitchCentsDown: Number(peakPitchCentsDown.toFixed(4)),
+    peakPitchCentsAbs: Number(peakPitchCentsAbs.toFixed(4)),
+    regime,
+    excessivePitchWarning,
+    note,
+  };
+}
+
+/**
+ * Computes analytical ideal pitch deviation for a single modulated delay line.
+ */
+export function estimateLinePitchDeviation(
+  mode: ModulationModeName,
+  depthMs: number,
+  rateHz: number,
+  sampleRate = 48000,
+  smoothCurve: SmoothRandomCurveName = 'smoothstep',
+): PitchDeviationEstimate {
+  if (mode === 'none' || depthMs <= 0 || rateHz <= 0) {
+    return computePitchDeviationFromVelocity(0, 0);
+  }
+  const depthSec = Math.max(0, depthMs) * 0.001;
+  if (mode === 'smoothRandom') {
+    const vel = estimateSmoothRandomVelocity(depthSec * sampleRate, rateHz, sampleRate, smoothCurve);
+    return computePitchDeviationFromVelocity(
+      vel.peakVelocitySamplesPerSample,
+      vel.rmsVelocitySamplesPerSample,
+    );
+  }
+  // Sine / multiRateSine: v_max = 2 * pi * f_mod * A_sec, v_rms = v_max / sqrt(2)
+  const vMax = 2 * Math.PI * Math.max(0, rateHz) * depthSec;
+  const vRms = vMax * Math.SQRT1_2;
+  return computePitchDeviationFromVelocity(vMax, vRms);
+}
+
+/**
+ * In-place radix-2 Cooley-Tukey FFT for power-of-two N (offline analysis only).
+ */
+export function computeRadix2FftInPlace(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  let j = 0;
+  for (let i = 1; i < n; i++) {
+    let bit = n >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i];
+      re[i] = re[j];
+      re[j] = tr;
+      const ti = im[i];
+      im[i] = im[j];
+      im[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const ang = (-2 * Math.PI) / len;
+    const wStepRe = Math.cos(ang);
+    const wStepIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1;
+      let wIm = 0;
+      for (let k = 0; k < half; k++) {
+        const uRe = re[i + k];
+        const uIm = im[i + k];
+        const vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
+        const vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
+        re[i + k] = uRe + vRe;
+        im[i + k] = uIm + vIm;
+        re[i + k + half] = uRe - vRe;
+        im[i + k + half] = uIm - vIm;
+        const nwRe = wRe * wStepRe - wIm * wStepIm;
+        wIm = wRe * wStepIm + wIm * wStepRe;
+        wRe = nwRe;
+      }
+    }
+  }
+}
+
+export interface SustainedToneSidebandResult {
+  toneFreqHz: number;
+  sampleRate: number;
+  fftSize: number;
+  /** Carrier bin energy (dBFS relative to full-scale window) */
+  carrierLevelDb: number;
+  /** Total sideband energy within +/- bandSpanHz around carrier (excluding carrier mainlobe) relative to carrier (dB) */
+  sidebandToCarrierDb: number;
+  /** Peak discrete sideband spur relative to carrier (dB) */
+  peakSidebandSpurDb: number;
+  /** Frequency offset of peak sideband spur from carrier (Hz) */
+  peakSidebandOffsetHz: number;
+  /** Spectral broadening / effective sideband bandwidth (Hz, energy-weighted RMS offset around carrier) */
+  spectralSpreadHz: number;
+  /** Equivalent pitch broadening in cents: 1200 * log2((f0 + spreadHz)/f0) */
+  equivalentSpreadCents: number;
+  /** Excess sideband ratio relative to static reference (dB), if reference provided */
+  excessSidebandVsStaticDb: number | null;
+}
+
+/**
+ * Measures FM/PM sideband energy around a sustained sinusoidal probe tone using a 4-term
+ * Blackman-Harris window (-92 dB sidelobe suppression) after steady-state settle.
+ */
+export function analyzeSustainedToneSidebands(
+  signal: Float32Array | Float64Array,
+  toneFreqHz: number,
+  sampleRate: number,
+  options: {
+    startSample?: number;
+    fftSize?: number;
+    sidebandSpanHz?: number;
+    staticReferenceSidebandDb?: number | null;
+  } = {},
+): SustainedToneSidebandResult {
+  // Choose power-of-two FFT size (default 32768 -> 1.46 Hz bin resolution at 48 kHz!)
+  const requestedFft = options.fftSize ?? 32768;
+  let fftSize = 1024;
+  while (fftSize * 2 <= requestedFft && fftSize * 2 <= signal.length) {
+    fftSize *= 2;
+  }
+  const start = Math.max(
+    0,
+    Math.min(signal.length - fftSize, Math.trunc(options.startSample ?? Math.floor((signal.length - fftSize) * 0.5))),
+  );
+
+  const re = new Float64Array(fftSize);
+  const im = new Float64Array(fftSize);
+
+  // 4-term exact Blackman-Harris window (sidelobes < -92 dB, mainlobe +/- 4 bins)
+  const a0 = 0.35875;
+  const a1 = 0.48829;
+  const a2 = 0.14128;
+  const a3 = 0.01168;
+  let winSum = 0;
+  const invN = 1 / (fftSize - 1);
+  for (let i = 0; i < fftSize; i++) {
+    const t = 2 * Math.PI * i * invN;
+    const w = a0 - a1 * Math.cos(t) + a2 * Math.cos(2 * t) - a3 * Math.cos(3 * t);
+    winSum += w;
+    re[i] = signal[start + i] * w;
+  }
+
+  computeRadix2FftInPlace(re, im);
+
+  const binHz = sampleRate / fftSize;
+  const targetBin = Math.round(toneFreqHz / binHz);
+  const halfN = fftSize >> 1;
+
+  // Locate actual carrier peak within +/- 2 bins of theoretical toneFreqHz
+  let carrierBin = Math.max(5, Math.min(halfN - 6, targetBin));
+  let bestPwr = 0;
+  for (let b = Math.max(1, targetBin - 2); b <= Math.min(halfN - 1, targetBin + 2); b++) {
+    const p = re[b] * re[b] + im[b] * im[b];
+    if (p > bestPwr) {
+      bestPwr = p;
+      carrierBin = b;
+    }
+  }
+
+  // Carrier mainlobe covers +/- 4 bins for 4-term Blackman-Harris
+  const mainlobeHalfBins = 4;
+  let carrierEnergy = 0;
+  for (let b = Math.max(1, carrierBin - mainlobeHalfBins); b <= Math.min(halfN - 1, carrierBin + mainlobeHalfBins); b++) {
+    carrierEnergy += re[b] * re[b] + im[b] * im[b];
+  }
+
+  const spanHz = options.sidebandSpanHz ?? Math.max(40, Math.min(300, toneFreqHz * 0.12));
+  const spanBins = Math.max(mainlobeHalfBins + 4, Math.round(spanHz / binHz));
+  let sidebandEnergy = 0;
+  let peakSpurEnergy = 0;
+  let peakSpurBin = carrierBin;
+  let weightedOffsetSqSum = 0;
+
+  for (
+    let b = Math.max(1, carrierBin - spanBins);
+    b <= Math.min(halfN - 1, carrierBin + spanBins);
+    b++
+  ) {
+    if (Math.abs(b - carrierBin) <= mainlobeHalfBins) continue;
+    const p = re[b] * re[b] + im[b] * im[b];
+    sidebandEnergy += p;
+    const df = (b - carrierBin) * binHz;
+    weightedOffsetSqSum += p * df * df;
+    if (p > peakSpurEnergy) {
+      peakSpurEnergy = p;
+      peakSpurBin = b;
+    }
+  }
+
+  const totalLocalEnergy = carrierEnergy + sidebandEnergy;
+  const normScale = winSum > 0 ? 2 / winSum : 1;
+  const carrierLevelDb =
+    carrierEnergy > 1e-30 ? 10 * Math.log10(carrierEnergy * normScale * normScale) : -160;
+  const sidebandToCarrierDb =
+    carrierEnergy > 1e-30 && sidebandEnergy > 1e-30
+      ? 10 * Math.log10(sidebandEnergy / carrierEnergy)
+      : -120;
+  const peakSidebandSpurDb =
+    carrierEnergy > 1e-30 && peakSpurEnergy > 1e-30
+      ? 10 * Math.log10(peakSpurEnergy / carrierEnergy)
+      : -120;
+  const peakSidebandOffsetHz = (peakSpurBin - carrierBin) * binHz;
+  const spectralSpreadHz =
+    totalLocalEnergy > 1e-30 ? Math.sqrt(weightedOffsetSqSum / totalLocalEnergy) : 0;
+  const equivalentSpreadCents =
+    toneFreqHz > 1e-3 && spectralSpreadHz > 0
+      ? 1200 * Math.log2((toneFreqHz + spectralSpreadHz) / toneFreqHz)
+      : 0;
+
+  const excessSidebandVsStaticDb =
+    typeof options.staticReferenceSidebandDb === 'number'
+      ? Number((sidebandToCarrierDb - options.staticReferenceSidebandDb).toFixed(3))
+      : null;
+
+  return {
+    toneFreqHz,
+    sampleRate,
+    fftSize,
+    carrierLevelDb: Number(carrierLevelDb.toFixed(3)),
+    sidebandToCarrierDb: Number(sidebandToCarrierDb.toFixed(3)),
+    peakSidebandSpurDb: Number(peakSidebandSpurDb.toFixed(3)),
+    peakSidebandOffsetHz: Number(peakSidebandOffsetHz.toFixed(3)),
+    spectralSpreadHz: Number(spectralSpreadHz.toFixed(4)),
+    equivalentSpreadCents: Number(equivalentSpreadCents.toFixed(4)),
+    excessSidebandVsStaticDb,
+  };
+}

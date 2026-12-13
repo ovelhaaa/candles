@@ -86,6 +86,8 @@ export const SMOOTHING_MS_BY_NODE_TYPE: Partial<Record<DspNodeType, Readonly<Rec
     lfDecayRatio: 12,
     lfCrossoverHz: 12,
     hfCrossoverHz: 12,
+    modDepthMs: 10,
+    modRateHz: 8,
   },
 };
 

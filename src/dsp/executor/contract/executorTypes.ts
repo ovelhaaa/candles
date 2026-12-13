@@ -267,6 +267,12 @@ export interface StereoFdnLineTelemetry {
   accumulatedEnergy: number;
   storedBufferEnergy: number;
   faultCount: number;
+  /** M3.4: Read-tap RMS energy & instantaneous modulated delay diagnostics */
+  readSignalRms?: number;
+  allocatedCapacityEnergy?: number;
+  instantaneousDelaySamples?: number;
+  modDepthSamples?: number;
+  modActive?: boolean;
 }
 
 export interface StereoFdnMemoryTelemetry {
@@ -279,6 +285,14 @@ export interface StereoFdnMemoryTelemetry {
   absorptionTopology?: string;
   freezeEligibility?: string;
   stabilityClass?: string;
+  /** M3.4: Explicit extraction tap convention, modulation summary & energy window flag */
+  extractionTapPosition?: string;
+  sigmaMaxAUpperBound?: number;
+  modulationEnabled?: boolean;
+  modulationMode?: string;
+  modulationInterpolation?: string;
+  modulationFreezePolicy?: string;
+  energyWindowTimeVarying?: boolean;
 }
 
 export interface ExecutorNodeTelemetrySnapshot {

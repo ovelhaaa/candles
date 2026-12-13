@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.4",
+  "reportType": "browser_qualification",
+  "generatedAtIso": "2026-12-13T18:04:44.898Z",
+  "elapsedMs": 102686,
+  "ok": true,
+  "overallStatus": "PASS",
+  "routesVerified": [
+    "/",
+    "/candles/"
+  ],
+  "listeningQualificationStatus": "LISTENING_QUALIFICATION_PENDING",
+  "modulationLabPresets": {
+    "listedPresetCount": 7,
+    "listeningPendingBadgeVisible": true,
+    "liveCausalWorkletChecks": {
+      "m34-compact-signature-organic": {
+        "presetName": "Compact Signature Organic",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.153709,
+        "faultCount": 0,
+        "memoryBytes": 28185
+      },
+      "m34-compact-signature-drift": {
+        "presetName": "Compact Signature Drift",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.034502,
+        "faultCount": 0,
+        "memoryBytes": 28185
+      },
+      "m34-compact-signature-eco": {
+        "presetName": "Compact Signature Eco",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.157067,
+        "faultCount": 0,
+        "memoryBytes": 28185
+      }
+    },
+    "allModLabAudioOk": true
+  },
+  "modulationDesigner": {
+    "trajectoryVisible": true,
+    "trajectoryBadgeText": "THEORETICAL PREVIEW",
+    "resourcesSafetyCardVisible": true,
+    "allpassExperimentalBannerVerified": true,
+    "workerAnalyzeResultsVisible": true,
+    "workerSweepRowCount": 12,
+    "applyToCanvasOk": true
+  },
+  "historicalM23M31M32M33BrowserGateOk": true,
+  "screenshots": [
+    "reports/screenshots/m3-4-mod-presets.png",
+    "reports/screenshots/m3-4-mod-designer.png",
+    "reports/screenshots/m3-4-mod-sweep.png"
+  ]
+}

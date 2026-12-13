@@ -29,7 +29,20 @@ import {
   calibrateFdnAbsorption,
   CalibrationMode,
 } from '../dsp/absorption';
-import type { LabWorkerRequest, LabWorkerResponse } from './labExperimentWorker';
+import {
+  captureLtvEnsembleImpulseResponses,
+  runSustainedTonePitchBattery,
+} from '../dsp/modulation/ltvLab';
+import type { FractionalDelayInterpolator } from '../dsp/primitives/fractionalDelay';
+import type { ModulationModeName } from '../dsp/modulation/types';
+import type {
+  LabWorkerRequest,
+  LabWorkerResponse,
+  ModulationAnalyzeResult,
+  ModulationSweepResult,
+} from './labExperimentWorker';
+
+export type { ModulationAnalyzeResult, ModulationSweepEntry, ModulationSweepResult } from './labExperimentWorker';
 
 export interface WorkerProgressInfo {
   completed: number;
@@ -407,6 +420,146 @@ export class LabExperimentWorkerClient {
         maxIterations: options.maxIterations,
         timeoutMs: options.timeoutMs,
         maxCaptureSec: options.maxCaptureSec,
+      } satisfies LabWorkerRequest);
+    });
+  }
+
+  public async runModulationAnalyze(
+    spec: FdnDesignerSpec,
+    options: { ensembleSize?: number; frequenciesHz?: number[] } = {},
+    onProgress?: (p: WorkerProgressInfo) => void,
+  ): Promise<{ result: ModulationAnalyzeResult; meta: LabWorkerExecutionMeta }> {
+    if (this.activeRequestId !== null) {
+      this.cancelActive();
+    }
+    const requestId = this.nextRequestId++;
+    this.activeRequestId = requestId;
+
+    const worker = this.ensureWorker();
+    if (!worker) {
+      const t0 = performance.now();
+      const staticSpec: FdnDesignerSpec = {
+        ...spec,
+        modulationEnabled: false,
+        modulationMode: 'none',
+        modDepthMs: 0,
+      };
+      const staticEnsemble = captureLtvEnsembleImpulseResponses(staticSpec, { ensembleSize: 1, captureDurationSec: 1.5 });
+      const modulatedEnsemble = captureLtvEnsembleImpulseResponses(spec, {
+        ensembleSize: options.ensembleSize ?? 4,
+        captureDurationSec: 1.5,
+        staticRefPersistence: staticEnsemble.spectralPersistence,
+      });
+      const sustainedToneBattery = runSustainedTonePitchBattery(spec, {
+        frequenciesHz: options.frequenciesHz ?? [220, 440, 1000, 2000],
+        durationSec: 1.25,
+        warmupSec: 0.4,
+        compareWithStatic: true,
+      });
+      if (this.activeRequestId === requestId) this.activeRequestId = null;
+      return {
+        result: {
+          staticEnsemble,
+          modulatedEnsemble,
+          sustainedToneBattery,
+          elapsedMs: Number((performance.now() - t0).toFixed(2)),
+        },
+        meta: { executedInWorker: false, requestId, cancelled: false },
+      };
+    }
+
+    return new Promise((resolve, reject) => {
+      this.activeReject = reject;
+      worker.onmessage = (ev: MessageEvent<LabWorkerResponse>) => {
+        const msg = ev.data;
+        if (!msg || msg.requestId !== requestId || this.activeRequestId !== requestId) return;
+        if (msg.type === 'PROGRESS') {
+          onProgress?.({ completed: msg.completed, total: msg.total, label: msg.label });
+        } else if (msg.type === 'MODULATION_ANALYZE_RESULT') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          resolve({
+            result: msg.result,
+            meta: { executedInWorker: true, requestId, cancelled: false },
+          });
+        } else if (msg.type === 'ERROR') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          reject(new Error(msg.error));
+        }
+      };
+      worker.onerror = (err) => {
+        if (this.activeRequestId !== requestId) return;
+        this.activeRequestId = null;
+        this.activeReject = null;
+        reject(new Error(err.message || 'Lab worker error'));
+      };
+      worker.postMessage({
+        type: 'MODULATION_ANALYZE',
+        requestId,
+        spec,
+        ensembleSize: options.ensembleSize,
+        frequenciesHz: options.frequenciesHz,
+      } satisfies LabWorkerRequest);
+    });
+  }
+
+  public async runModulationSweep(
+    params: {
+      baseSpec: FdnDesignerSpec;
+      modes: ModulationModeName[];
+      depthsMs: number[];
+      ratesHz: number[];
+      interpolators: FractionalDelayInterpolator[];
+      maxPoints?: number;
+    },
+    onProgress?: (p: WorkerProgressInfo) => void,
+  ): Promise<{ result: ModulationSweepResult; meta: LabWorkerExecutionMeta }> {
+    if (this.activeRequestId !== null) {
+      this.cancelActive();
+    }
+    const requestId = this.nextRequestId++;
+    this.activeRequestId = requestId;
+
+    const worker = this.ensureWorker();
+    if (!worker) {
+      if (this.activeRequestId === requestId) this.activeRequestId = null;
+      return {
+        result: { cancelled: false, completedCount: 0, totalPlanned: 0, entries: [], elapsedMs: 0 },
+        meta: { executedInWorker: false, requestId, cancelled: false },
+      };
+    }
+
+    return new Promise((resolve, reject) => {
+      this.activeReject = reject;
+      worker.onmessage = (ev: MessageEvent<LabWorkerResponse>) => {
+        const msg = ev.data;
+        if (!msg || msg.requestId !== requestId || this.activeRequestId !== requestId) return;
+        if (msg.type === 'PROGRESS') {
+          onProgress?.({ completed: msg.completed, total: msg.total, label: msg.label });
+        } else if (msg.type === 'MODULATION_SWEEP_RESULT') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          resolve({
+            result: msg.result,
+            meta: { executedInWorker: true, requestId, cancelled: msg.result.cancelled },
+          });
+        } else if (msg.type === 'ERROR') {
+          this.activeRequestId = null;
+          this.activeReject = null;
+          reject(new Error(msg.error));
+        }
+      };
+      worker.onerror = (err) => {
+        if (this.activeRequestId !== requestId) return;
+        this.activeRequestId = null;
+        this.activeReject = null;
+        reject(new Error(err.message || 'Lab worker error'));
+      };
+      worker.postMessage({
+        type: 'MODULATION_SWEEP',
+        requestId,
+        ...params,
       } satisfies LabWorkerRequest);
     });
   }

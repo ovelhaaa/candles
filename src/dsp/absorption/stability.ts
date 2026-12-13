@@ -29,13 +29,235 @@ import {
   AbsorptionStabilityReport,
   FdnAbsorptionDesign,
   FreezeEligibilityStatus,
+  StabilityEvidenceTier,
 } from './types';
 
+export interface ProvableSigmaMaxResult {
+  upperBound: number;
+  method: AbsorptionStabilityReport['sigmaMaxBoundMethod'];
+  orthogonalDefectBound: number;
+  jacobiGershgorinBound: number;
+  holderBound: number;
+  frobeniusBound: number;
+}
+
 /**
- * Classifies Freeze eligibility strictly from square feedback matrix A diagnostics (M3.3.0-F).
+ * M3.4.0-A: Computes a mathematically PROVEN upper bound on sigma_max(A) = ||A||_2
+ * for any real N x N matrix A (N <= 8), NEVER trusting power iteration (which is a lower bound!).
+ *
+ * Combines 4 rigorous inequalities and takes the minimum valid upper bound:
+ *   1. Orthogonal defect (Weyl): sigma_max(A) <= sqrt(1 + min(||A^T A - I||_F, ||A^T A - I||_inf))
+ *   2. Certified Jacobi-Gershgorin on G = A^T A:
+ *        Constructs orthogonal Q via Givens sweeps, computes S = Q^T G Q directly and
+ *        eps_Q = ||Q^T Q - I||_F. For eps_Q < 0.5:
+ *        lambda_max(G) <= max_i (S_ii + sum_{j!=i} |S_ij|) / (1 - eps_Q)
+ *        (100% rigorous via Rayleigh quotient + Gershgorin Circle Theorem!)
+ *   3. Holder bound: sigma_max(A) <= sqrt(||A||_1 * ||A||_inf)
+ *   4. Frobenius bound: sigma_max(A) <= ||A||_F
+ */
+export function computeProvableSigmaMaxUpperBound(
+  matrixA: RectangularMatrixData,
+): ProvableSigmaMaxResult {
+  const n = matrixA.rows;
+  const A = matrixA.values;
+  if (n <= 0 || matrixA.cols !== n || A.length !== n * n) {
+    return {
+      upperBound: Number.POSITIVE_INFINITY,
+      method: 'INVALID',
+      orthogonalDefectBound: Number.POSITIVE_INFINITY,
+      jacobiGershgorinBound: Number.POSITIVE_INFINITY,
+      holderBound: Number.POSITIVE_INFINITY,
+      frobeniusBound: Number.POSITIVE_INFINITY,
+    };
+  }
+  for (let i = 0; i < A.length; i++) {
+    if (!Number.isFinite(A[i])) {
+      return {
+        upperBound: Number.POSITIVE_INFINITY,
+        method: 'INVALID',
+        orthogonalDefectBound: Number.POSITIVE_INFINITY,
+        jacobiGershgorinBound: Number.POSITIVE_INFINITY,
+        holderBound: Number.POSITIVE_INFINITY,
+        frobeniusBound: Number.POSITIVE_INFINITY,
+      };
+    }
+  }
+
+  // Elementary proven norm bounds: Frobenius & Holder sqrt(||A||_1 * ||A||_inf)
+  let frobSq = 0;
+  let normInf = 0;
+  let norm1 = 0;
+  for (let r = 0; r < n; r++) {
+    let rowSum = 0;
+    for (let c = 0; c < n; c++) {
+      const v = A[r * n + c];
+      frobSq += v * v;
+      rowSum += Math.abs(v);
+    }
+    if (rowSum > normInf) normInf = rowSum;
+  }
+  for (let c = 0; c < n; c++) {
+    let colSum = 0;
+    for (let r = 0; r < n; r++) {
+      colSum += Math.abs(A[r * n + c]);
+    }
+    if (colSum > norm1) norm1 = colSum;
+  }
+  const frobeniusBound = Math.sqrt(frobSq);
+  const holderBound = Math.sqrt(norm1 * normInf);
+
+  // Build symmetric Gram matrix G = A^T * A
+  const G = new Float64Array(n * n);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      let s = 0;
+      for (let k = 0; k < n; k++) {
+        s += A[k * n + r] * A[k * n + c];
+      }
+      G[r * n + c] = s;
+    }
+  }
+
+  // 1. Orthogonal defect bound: ||A^T A - I||_F and ||A^T A - I||_inf
+  let defFrobSq = 0;
+  let defInf = 0;
+  for (let r = 0; r < n; r++) {
+    let rowAbs = 0;
+    for (let c = 0; c < n; c++) {
+      const d = G[r * n + c] - (r === c ? 1 : 0);
+      defFrobSq += d * d;
+      rowAbs += Math.abs(d);
+    }
+    if (rowAbs > defInf) defInf = rowAbs;
+  }
+  const orthogonalDefectBound = Math.sqrt(1 + Math.min(Math.sqrt(defFrobSq), defInf));
+
+  // 2. Certified Jacobi-Gershgorin bound on G = A^T * A
+  const W = new Float64Array(G);
+  const Q = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) Q[i * n + i] = 1;
+
+  for (let sweep = 0; sweep < 10; sweep++) {
+    let maxOff = 0;
+    for (let p = 0; p < n; p++) {
+      for (let q = p + 1; q < n; q++) {
+        const apq = W[p * n + q];
+        const absApq = Math.abs(apq);
+        if (absApq > maxOff) maxOff = absApq;
+        if (absApq <= 1e-15) continue;
+
+        const app = W[p * n + p];
+        const aqq = W[q * n + q];
+        const tau = (aqq - app) / (2 * apq);
+        const t =
+          tau >= 0
+            ? 1 / (tau + Math.sqrt(1 + tau * tau))
+            : -1 / (-tau + Math.sqrt(1 + tau * tau));
+        const c = 1 / Math.sqrt(1 + t * t);
+        const s = t * c;
+
+        // Rotate W <- J^T W J
+        W[p * n + p] = app - t * apq;
+        W[q * n + q] = aqq + t * apq;
+        W[p * n + q] = 0;
+        W[q * n + p] = 0;
+        for (let r = 0; r < n; r++) {
+          if (r === p || r === q) continue;
+          const wrp = W[r * n + p];
+          const wrq = W[r * n + q];
+          const nrp = c * wrp - s * wrq;
+          const nrq = s * wrp + c * wrq;
+          W[r * n + p] = nrp;
+          W[p * n + r] = nrp;
+          W[r * n + q] = nrq;
+          W[q * n + r] = nrq;
+        }
+        // Accumulate Q <- Q * J
+        for (let r = 0; r < n; r++) {
+          const qrp = Q[r * n + p];
+          const qrq = Q[r * n + q];
+          Q[r * n + p] = c * qrp - s * qrq;
+          Q[r * n + q] = s * qrp + c * qrq;
+        }
+      }
+    }
+    if (maxOff <= 1e-14) break;
+  }
+
+  // Certify directly from original G and final Q: S = Q^T * G * Q and epsQ = ||Q^T Q - I||_F
+  const GQ = new Float64Array(n * n);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) sum += G[r * n + k] * Q[k * n + c];
+      GQ[r * n + c] = sum;
+    }
+  }
+  let maxGershgorin = 0;
+  for (let r = 0; r < n; r++) {
+    let diag = 0;
+    let offAbs = 0;
+    for (let c = 0; c < n; c++) {
+      let sVal = 0;
+      for (let k = 0; k < n; k++) sVal += Q[k * n + r] * GQ[k * n + c];
+      if (r === c) diag = sVal;
+      else offAbs += Math.abs(sVal);
+    }
+    const gBound = diag + offAbs;
+    if (gBound > maxGershgorin) maxGershgorin = gBound;
+  }
+  let epsQSq = 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      let dot = 0;
+      for (let k = 0; k < n; k++) dot += Q[k * n + r] * Q[k * n + c];
+      const err = dot - (r === c ? 1 : 0);
+      epsQSq += err * err;
+    }
+  }
+  const epsQ = Math.sqrt(epsQSq);
+  const jacobiGershgorinBound =
+    epsQ < 0.5 ? Math.sqrt(Math.max(0, maxGershgorin / (1 - epsQ))) : Number.POSITIVE_INFINITY;
+
+  // Pick the tightest mathematically proven upper bound
+  let upperBound = frobeniusBound;
+  let method: AbsorptionStabilityReport['sigmaMaxBoundMethod'] = 'FROBENIUS';
+  if (holderBound < upperBound) {
+    upperBound = holderBound;
+    method = 'HOLDER_L1_LINF';
+  }
+  if (orthogonalDefectBound < upperBound) {
+    upperBound = orthogonalDefectBound;
+    method = 'ORTHOGONAL_DEFECT';
+  }
+  if (jacobiGershgorinBound < upperBound) {
+    upperBound = jacobiGershgorinBound;
+    method = 'JACOBI_GERSHGORIN_CERTIFIED';
+  }
+  // Prefer labeling orthogonal defect when A is numerically orthogonal within 1e-10
+  if (orthogonalDefectBound <= 1 + 1e-10 && orthogonalDefectBound <= upperBound + 1e-10) {
+    upperBound = Math.min(upperBound, orthogonalDefectBound);
+    method = 'ORTHOGONAL_DEFECT';
+  }
+
+  return {
+    upperBound,
+    method,
+    orthogonalDefectBound,
+    jacobiGershgorinBound,
+    holderBound,
+    frobeniusBound,
+  };
+}
+
+/**
+ * Classifies Freeze eligibility strictly from square feedback matrix A diagnostics (M3.3.0-F / M3.4.0-A).
+ * When a provable upper bound on sigma_max(A) is provided, uses the conservative max(estimate, upperBound)
+ * so lossless Freeze is NEVER allowed on an uncertified matrix.
  */
 export function classifyFreezeEligibility(
   matrixADiagnostics: SquareMatrixDiagnostics | null,
+  sigmaMaxUpperBound?: number,
 ): { status: FreezeEligibilityStatus; reason: string } {
   if (!matrixADiagnostics) {
     return {
@@ -43,7 +265,10 @@ export function classifyFreezeEligibility(
       reason: 'Feedback matrix A diagnostics unavailable; Freeze cannot be verified safe.',
     };
   }
-  const sigma = matrixADiagnostics.largestSingularValueEstimate;
+  const sigma =
+    sigmaMaxUpperBound !== undefined && Number.isFinite(sigmaMaxUpperBound)
+      ? Math.max(matrixADiagnostics.largestSingularValueEstimate, sigmaMaxUpperBound)
+      : matrixADiagnostics.largestSingularValueEstimate;
   const rho = matrixADiagnostics.spectralRadiusEstimate;
   if (!Number.isFinite(sigma) || !Number.isFinite(rho)) {
     return {
@@ -61,25 +286,24 @@ export function classifyFreezeEligibility(
   if (sigma > 1.0 + 1e-4) {
     return {
       status: 'FREEZE_REQUIRES_ATTENUATION',
-      reason: `Feedback matrix A is non-normal with sigma_max(A) = ${sigma.toFixed(5)} > 1.0 (rho(A) = ${rho.toFixed(5)}); Freeze may exhibit transient energy growth and requires explicit attenuation.`,
+      reason: `Feedback matrix A is non-normal with certified sigma_max(A) <= ${sigma.toFixed(5)} > 1.0 (rho(A) = ${rho.toFixed(5)}); Freeze may exhibit transient energy growth and requires explicit attenuation.`,
     };
   }
   return {
     status: 'FREEZE_SUPPORTED',
-    reason: `Feedback matrix A is energy-preserving/contractive (sigma_max = ${sigma.toFixed(5)}, rho = ${rho.toFixed(5)} <= 1.0); lossless Freeze is passive and bounded.`,
+    reason: `Feedback matrix A is certified energy-preserving/contractive (sigma_max <= ${sigma.toFixed(5)}, rho = ${rho.toFixed(5)} <= 1.0); lossless static Freeze is passive and bounded.`,
   };
 }
 
 /**
  * Computes the spectral 2-norm ||M||_2 = sqrt(lambda_max(M^H * M)) of an N x N complex matrix M
- * using deterministic Hermitian power iteration (exact for N <= 8 in <= 40 iterations).
+ * using deterministic Hermitian power iteration (diagnostic estimate at sampled frequency).
  */
 function computeComplexMatrixNorm2(
   re: Float64Array,
   im: Float64Array,
   n: number,
 ): number {
-  // Compute G = M^H * M (Hermitian positive semidefinite N x N)
   const gRe = new Float64Array(n * n);
   const gIm = new Float64Array(n * n);
   for (let r = 0; r < n; r++) {
@@ -87,7 +311,6 @@ function computeComplexMatrixNorm2(
       let sRe = 0;
       let sIm = 0;
       for (let k = 0; k < n; k++) {
-        // conj(M[k, r]) * M[k, c]
         const aRe = re[k * n + r];
         const aIm = -im[k * n + r];
         const bRe = re[k * n + c];
@@ -101,7 +324,6 @@ function computeComplexMatrixNorm2(
   }
 
   let bestLambda = 0;
-  // Run power iteration from 2 deterministic starting vectors to avoid orthogonal-to-eigenvector trap
   for (let startKind = 0; startKind < 2; startKind++) {
     const vRe = new Float64Array(n);
     const vIm = new Float64Array(n);
@@ -137,7 +359,6 @@ function computeComplexMatrixNorm2(
         wRe[r] = sRe;
         wIm[r] = sIm;
       }
-      // Rayleigh quotient v^H * w (real for Hermitian G)
       let rq = 0;
       let wNormSq = 0;
       for (let i = 0; i < n; i++) {
@@ -160,7 +381,7 @@ function computeComplexMatrixNorm2(
 
 /**
  * Estimates spectral radius upper bound of complex N x N matrix M via Gelfand's formula
- * ||M^k||_2^(1/k) for k=4 (always upper-bounds rho(M) and converges tightly for N <= 8).
+ * ||M^k||_2^(1/k) for k=4.
  */
 function estimateComplexSpectralRadiusBound(
   re: Float64Array,
@@ -169,7 +390,6 @@ function estimateComplexSpectralRadiusBound(
 ): number {
   let curRe = new Float64Array(re);
   let curIm = new Float64Array(im);
-  // Square twice: M -> M^2 -> M^4
   for (let sq = 0; sq < 2; sq++) {
     const nextRe = new Float64Array(n * n);
     const nextIm = new Float64Array(n * n);
@@ -197,7 +417,13 @@ function estimateComplexSpectralRadiusBound(
 }
 
 /**
- * Performs the complete M3.3 Absorption Stability & Freeze Policy audit.
+ * Performs the complete M3.3 / M3.4.0-A Absorption Stability & Freeze Policy audit.
+ *
+ * M3.4.0-A Strict Honesty Contract:
+ *   - `GUARANTEED_PASSIVE_SUFFICIENT` (`isGuaranteedPassive === true`) requires PROVEN upper bounds
+ *     on BOTH sigma_max(A) and sup_{i,omega} |H_i(e^{j*omega})| yielding product < 1.
+ *   - `PASSIVE_AT_CHECKED_GRID` NEVER sets `isGuaranteedPassive = true`! It is explicitly classified
+ *     as `CHECKED_ON_GRID_ONLY` in `evidenceTier`.
  */
 export function analyzeAbsorptionStability(
   matrixA: RectangularMatrixData,
@@ -205,15 +431,20 @@ export function analyzeAbsorptionStability(
   options: { gridPoints?: number; isFreezeActive?: boolean } = {},
 ): AbsorptionStabilityReport {
   const matrixADiagnostics = analyzeSquareMatrix(matrixA);
-  const freezeInfo = classifyFreezeEligibility(matrixADiagnostics);
+  const provableSigma = computeProvableSigmaMaxUpperBound(matrixA);
+  const freezeInfo = classifyFreezeEligibility(matrixADiagnostics, provableSigma.upperBound);
   const n = matrixA.rows;
   const gridPoints = Math.max(32, Math.min(256, options.gridPoints ?? 96));
   const warnings: string[] = [...design.warnings, ...matrixADiagnostics.warnings];
 
   const sigmaMaxA = matrixADiagnostics.largestSingularValueEstimate;
+  const sigmaMaxAUpperBound = provableSigma.upperBound;
   const spectralRadiusA = matrixADiagnostics.spectralRadiusEstimate;
   const maxPerLineFilterGain = options.isFreezeActive ? 1.0 : design.maxLineGainAcrossAllFreqs;
-  const sufficientDissipationBound = sigmaMaxA * maxPerLineFilterGain;
+  const maxPerLineFilterGainUpperBound = options.isFreezeActive
+    ? 1.0
+    : (design.maxLineGainAnalyticalUpperBound ?? design.maxLineGainAcrossAllFreqs);
+  const sufficientDissipationBound = sigmaMaxAUpperBound * maxPerLineFilterGainUpperBound;
 
   let maxFrequencyLoopNorm2 = 0;
   let maxFrequencyLoopNorm2FreqHz = 0;
@@ -226,7 +457,6 @@ export function analyzeAbsorptionStability(
 
     for (let k = 0; k <= gridPoints; k++) {
       const freqHz = (k / gridPoints) * (design.sampleRate * 0.5);
-      // M(f) = A * diag(H_i(f)) -> column j of A scaled by H_j(f)
       for (let j = 0; j < n; j++) {
         const h = options.isFreezeActive
           ? { re: 1, im: 0 }
@@ -255,40 +485,78 @@ export function analyzeAbsorptionStability(
   }
 
   let stabilityClass: AbsorptionStabilityClass;
-  if (!design.allFinite || !design.allPolesInsideUnitCircle || !Number.isFinite(sigmaMaxA)) {
+  let evidenceTier: StabilityEvidenceTier;
+  const assumptions: string[] = [
+    'LTI static integer delay lines (m_i constant; modulation disabled or analyzed separately in LTV mode)',
+    'Float64 filter coefficient precision (Float32 buffer storage quantization analyzed separately)',
+    `Matrix sigma_max(A) upper bound method: ${provableSigma.method} (sigma_max <= ${Number.isFinite(sigmaMaxAUpperBound) ? sigmaMaxAUpperBound.toFixed(6) : 'Inf'})`,
+    'Per-line filter peak magnitude upper bound via exact closed-form SOS quadratic derivative extrema',
+  ];
+
+  if (
+    !design.allFinite ||
+    !design.allPolesInsideUnitCircle ||
+    !Number.isFinite(sigmaMaxAUpperBound) ||
+    !Number.isFinite(maxPerLineFilterGainUpperBound)
+  ) {
     stabilityClass = 'INVALID_COEFFICIENTS';
+    evidenceTier = 'INVALID';
     warnings.push('One or more absorption filter coefficients are non-finite or have poles >= 1.0.');
   } else if (sufficientDissipationBound < 1.0 - 1e-6) {
     stabilityClass = 'GUARANTEED_PASSIVE_SUFFICIENT';
+    evidenceTier =
+      provableSigma.method === 'ORTHOGONAL_DEFECT'
+        ? 'CERTIFIED_UNDER_STATED_ASSUMPTIONS'
+        : 'CONSERVATIVELY_BOUNDED';
   } else if (maxFrequencyLoopNorm2 < 1.0 - 1e-6) {
     stabilityClass = 'PASSIVE_AT_CHECKED_GRID';
-  } else if (maxFrequencyLoopNorm2 <= 1.0 + 1e-4 && maxFrequencySpectralRadius <= 1.0 + 1e-4) {
+    evidenceTier = 'CHECKED_ON_GRID_ONLY';
+    warnings.push(
+      `Sufficient upper bound sigma_max_UB(A)*max|H_i|_UB = ${sufficientDissipationBound.toFixed(5)} >= 1.0; loop passed sampled ${gridPoints + 1}-point frequency grid (max ||A*H(f)||_2 = ${maxFrequencyLoopNorm2.toFixed(5)}) but is NOT analytically guaranteed across all frequencies.`,
+    );
+  } else if (
+    sufficientDissipationBound <= 1.0 + 1e-4 &&
+    maxFrequencyLoopNorm2 <= 1.0 + 1e-4 &&
+    maxFrequencySpectralRadius <= 1.0 + 1e-4
+  ) {
     stabilityClass = 'MARGINALLY_LOSSLESS';
+    evidenceTier =
+      provableSigma.method === 'ORTHOGONAL_DEFECT'
+        ? 'CERTIFIED_UNDER_STATED_ASSUMPTIONS'
+        : 'CHECKED_ON_GRID_ONLY';
     warnings.push(
       'Loop gain is marginally lossless (||A*H(f)||_2 ≈ 1.0); energy will sustain without decaying.',
     );
   } else {
     stabilityClass = 'EXPANSIVE_OR_UNSTABLE';
+    evidenceTier = 'POTENTIALLY_EXPANSIVE';
     warnings.push(
-      `Expansive feedback loop detected (sigma_max(A)=${sigmaMaxA.toFixed(4)}, sup_f ||A*H(f)||_2=${maxFrequencyLoopNorm2.toFixed(4)} at ${maxFrequencyLoopNorm2FreqHz.toFixed(0)} Hz). Candles does NOT silently rescale custom matrices or secretly reduce RT60.`,
+      `Expansive feedback loop detected (sigma_max_UB(A)=${sigmaMaxAUpperBound.toFixed(4)}, sup_f ||A*H(f)||_2=${maxFrequencyLoopNorm2.toFixed(4)} at ${maxFrequencyLoopNorm2FreqHz.toFixed(0)} Hz). Candles does NOT silently rescale custom matrices or secretly reduce RT60.`,
     );
   }
 
   return {
     stabilityClass,
+    evidenceTier,
+    assumptions,
     freezeEligibility: freezeInfo.status,
     freezePolicyReason: freezeInfo.reason,
     matrixADiagnostics,
     sigmaMaxA: Number(sigmaMaxA.toFixed(6)),
+    sigmaMaxAUpperBound: Number(sigmaMaxAUpperBound.toFixed(6)),
+    sigmaMaxBoundMethod: provableSigma.method,
     spectralRadiusA: Number(spectralRadiusA.toFixed(6)),
     maxPerLineFilterGain: Number(maxPerLineFilterGain.toFixed(6)),
+    maxPerLineFilterGainUpperBound: Number(maxPerLineFilterGainUpperBound.toFixed(6)),
     sufficientDissipationBound: Number(sufficientDissipationBound.toFixed(6)),
     maxFrequencyLoopNorm2: Number(maxFrequencyLoopNorm2.toFixed(6)),
     maxFrequencyLoopNorm2FreqHz: Number(maxFrequencyLoopNorm2FreqHz.toFixed(1)),
     maxFrequencySpectralRadius: Number(maxFrequencySpectralRadius.toFixed(6)),
     allPolesInsideUnitCircle: design.allPolesInsideUnitCircle,
     maxPoleRadius: Number(design.maxPoleRadiusOverall.toFixed(8)),
-    isGuaranteedPassive:
+    // M3.4.0-A: STRICT — NEVER true for grid-only checks!
+    isGuaranteedPassive: stabilityClass === 'GUARANTEED_PASSIVE_SUFFICIENT',
+    isPassiveAtCheckedGrid:
       stabilityClass === 'GUARANTEED_PASSIVE_SUFFICIENT' ||
       stabilityClass === 'PASSIVE_AT_CHECKED_GRID',
     warnings: Array.from(new Set(warnings)),

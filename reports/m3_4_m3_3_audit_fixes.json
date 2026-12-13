@@ -1,0 +1,66 @@
+{
+  "milestone": "M3.4",
+  "report": "m3_3_audit_fixes",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T18:06:48.552Z",
+    "sampleRate": 48000
+  },
+  "allPassed": true,
+  "checks": {
+    "M3.4.0-A_exact_sos_peak_and_strict_passivity": {
+      "passed": true,
+      "narrowResonanceExactPeak": null,
+      "expansiveMatrixSigmaMaxUpperBound": 1.12,
+      "expansiveMatrixGuaranteedPassive": false
+    },
+    "M3.4.0-B_runtime_param_guard_o1": {
+      "passed": true,
+      "unsafeRt60Applied": false,
+      "policyAction": "REJECTED",
+      "reason": "Rejected \"rt60Sec\"=20.000: on expansive/non-normal matrix A (sigma_max_UB=1.1200), peak loop bound 1.11560 >= 1.0 would risk divergence. Prior valid state preserved."
+    },
+    "M3.4.0-C_zero_alloc_control_rate_absorption": {
+      "passed": true,
+      "allocationsDuringProcess": 0
+    },
+    "M3.4.0-D_explicit_extraction_tap_position": {
+      "passed": true,
+      "extractionTapPosition": "POST_ABSORPTION_TAP"
+    },
+    "M3.4.0-E_distributed_energy_flow_resync": {
+      "passed": true,
+      "linesReported": 4
+    },
+    "M3.4.0-F_calibration_band_retention_guard": {
+      "passed": true,
+      "calibrationStatus": "CALIBRATED",
+      "originallyValidBandsHz": [
+        125,
+        250,
+        500,
+        1000,
+        2000,
+        4000,
+        8000
+      ],
+      "finalValidBandsHz": [
+        125,
+        250,
+        500,
+        1000,
+        2000,
+        4000,
+        8000
+      ],
+      "lostBandsHz": []
+    },
+    "M3.4.0-G_adaptive_ir_capture_partial_flags": {
+      "passed": true,
+      "mixingPartial": true,
+      "colorationPartial": false
+    }
+  }
+}

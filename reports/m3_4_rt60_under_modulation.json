@@ -1,0 +1,228 @@
+{
+  "milestone": "M3.4",
+  "report": "rt60_under_modulation",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-12T22:32:39.969Z",
+    "sampleRate": 48000
+  },
+  "targetBroadbandRt60Sec": 2,
+  "targetHfDecayRatio": 0.45,
+  "targetLfDecayRatio": 1.15,
+  "comparison": [
+    {
+      "id": "static_3band",
+      "label": "Static 3-Band Reference",
+      "mode": "none",
+      "interpolator": "cubic",
+      "depthMs": 0,
+      "broadbandT30MeanSec": 1.51514,
+      "broadbandT30StdSec": 0,
+      "octaveBandsSec": {
+        "125Hz": {
+          "mean": 2.2159,
+          "std": 0,
+          "validCount": 1
+        },
+        "250Hz": {
+          "mean": 2.1081,
+          "std": 0,
+          "validCount": 1
+        },
+        "500Hz": {
+          "mean": 1.9796,
+          "std": 0,
+          "validCount": 1
+        },
+        "1000Hz": {
+          "mean": 1.8022,
+          "std": 0,
+          "validCount": 1
+        },
+        "2000Hz": {
+          "mean": 1.5139,
+          "std": 0,
+          "validCount": 1
+        },
+        "4000Hz": {
+          "mean": 1.1748,
+          "std": 0,
+          "validCount": 1
+        },
+        "8000Hz": {
+          "mean": 0.9772,
+          "std": 0,
+          "validCount": 1
+        }
+      }
+    },
+    {
+      "id": "mod_linear_045ms",
+      "label": "Modulated Linear (0.45 ms)",
+      "mode": "multiRateSine",
+      "interpolator": "linear",
+      "depthMs": 0.45,
+      "broadbandT30MeanSec": 1.775018,
+      "broadbandT30StdSec": 0.018802,
+      "octaveBandsSec": {
+        "125Hz": {
+          "mean": 2.2105,
+          "std": 0.014257,
+          "validCount": 4
+        },
+        "250Hz": {
+          "mean": 2.09205,
+          "std": 0.04217,
+          "validCount": 4
+        },
+        "500Hz": {
+          "mean": 1.97915,
+          "std": 0.046044,
+          "validCount": 4
+        },
+        "1000Hz": {
+          "mean": 1.789,
+          "std": 0.012107,
+          "validCount": 4
+        },
+        "2000Hz": {
+          "mean": 1.436875,
+          "std": 0.010457,
+          "validCount": 4
+        },
+        "4000Hz": {
+          "mean": 1.030725,
+          "std": 0.006903,
+          "validCount": 4
+        },
+        "8000Hz": {
+          "mean": 0.700725,
+          "std": 0.002118,
+          "validCount": 4
+        }
+      }
+    },
+    {
+      "id": "mod_cubic_045ms",
+      "label": "Modulated Cubic (0.45 ms)",
+      "mode": "multiRateSine",
+      "interpolator": "cubic",
+      "depthMs": 0.45,
+      "broadbandT30MeanSec": 1.690277,
+      "broadbandT30StdSec": 0.015832,
+      "octaveBandsSec": {
+        "125Hz": {
+          "mean": 2.2116,
+          "std": 0.01432,
+          "validCount": 4
+        },
+        "250Hz": {
+          "mean": 2.096175,
+          "std": 0.042296,
+          "validCount": 4
+        },
+        "500Hz": {
+          "mean": 1.991425,
+          "std": 0.046305,
+          "validCount": 4
+        },
+        "1000Hz": {
+          "mean": 1.82145,
+          "std": 0.01168,
+          "validCount": 4
+        },
+        "2000Hz": {
+          "mean": 1.514575,
+          "std": 0.009279,
+          "validCount": 4
+        },
+        "4000Hz": {
+          "mean": 1.173225,
+          "std": 0.003836,
+          "validCount": 4
+        },
+        "8000Hz": {
+          "mean": 0.9141,
+          "std": 0.002854,
+          "validCount": 4
+        }
+      }
+    },
+    {
+      "id": "mod_smooth_055ms",
+      "label": "Modulated SmoothRandom Cubic (0.55 ms)",
+      "mode": "smoothRandom",
+      "interpolator": "cubic",
+      "depthMs": 0.55,
+      "broadbandT30MeanSec": 1.672515,
+      "broadbandT30StdSec": 0.005514,
+      "octaveBandsSec": {
+        "125Hz": {
+          "mean": 2.21475,
+          "std": 0.00941,
+          "validCount": 4
+        },
+        "250Hz": {
+          "mean": 2.1162,
+          "std": 0.011968,
+          "validCount": 4
+        },
+        "500Hz": {
+          "mean": 1.9981,
+          "std": 0.026725,
+          "validCount": 4
+        },
+        "1000Hz": {
+          "mean": 1.834225,
+          "std": 0.03548,
+          "validCount": 4
+        },
+        "2000Hz": {
+          "mean": 1.53715,
+          "std": 0.030065,
+          "validCount": 4
+        },
+        "4000Hz": {
+          "mean": 1.190775,
+          "std": 0.018063,
+          "validCount": 4
+        },
+        "8000Hz": {
+          "mean": 0.927975,
+          "std": 0.008163,
+          "validCount": 4
+        }
+      }
+    }
+  ],
+  "modulatedEnsembleCalibration": {
+    "calibrationTag": "MODULATED_ENSEMBLE_CALIBRATION",
+    "specId": "compact_sig_m33_base",
+    "sampleRate": 48000,
+    "interpolation": "cubic",
+    "targetRt60Sec": 2,
+    "targetHfDecayRatio": 0.45,
+    "targetLfDecayRatio": 1.15,
+    "staticBroadbandT30Sec": 1.51505,
+    "staticHfT30Sec": 0.9772,
+    "beforeBroadbandT30Sec": 1.681,
+    "beforeHfT30Sec": 0.908433,
+    "hfAttenuationDeltaPctVsStatic": -7.037,
+    "beforeMaxBandErrorPct": 29.367,
+    "calibratedRt60Sec": 2,
+    "calibratedHfDecayRatio": 0.45,
+    "calibratedLfDecayRatio": 1.15,
+    "afterBroadbandT30Sec": 1.681,
+    "afterHfT30Sec": 0.908433,
+    "afterMaxBandErrorPct": 29.367,
+    "passivePreserved": true,
+    "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+    "iterations": 1,
+    "notes": [
+      "Passive invariant preserved: maxLineGainAnalyticalUpperBound=0.971202 <= 1.0, stabilityClass=GUARANTEED_PASSIVE_SUFFICIENT."
+    ]
+  },
+  "honestyNote": "Calibration never applies expansive feedback gain > 1 to compensate interpolator HF attenuation; passive bounds are strictly enforced at every iteration."
+}
