@@ -42,6 +42,7 @@ export interface BaselineArtifactLike {
     bitExactCount?: unknown;
     failedCount?: unknown;
     failureCount?: unknown;
+    regressionCount?: unknown;
   };
   totalPresets?: unknown;
   presetCount?: unknown;
@@ -123,6 +124,7 @@ export function evaluateBaselineGate(options: {
   const failedRaw =
     summary?.failedCount ??
     summary?.failureCount ??
+    summary?.regressionCount ?? // Legacy golden verifier uses this field.
     data.failedCount ??
     data.failureCount;
 
@@ -132,7 +134,9 @@ export function evaluateBaselineGate(options: {
     typeof bitExactRaw !== 'number' ||
     !Number.isInteger(bitExactRaw) ||
     typeof failedRaw !== 'number' ||
-    !Number.isInteger(failedRaw)
+    !Number.isInteger(failedRaw) ||
+    totalRaw < 0 || bitExactRaw < 0 || failedRaw < 0 ||
+    bitExactRaw > totalRaw || failedRaw > totalRaw
   ) {
     return {
       status: 'FAIL',
