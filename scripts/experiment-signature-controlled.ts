@@ -367,7 +367,9 @@ for (const rt60 of [1.2, 2.0, 3.0]) {
 
 writeJsonReport('m3_5_equal_decay.json', {
   milestone: 'M3.5',
-  experiment: 'REGIME_B_EQUAL_DECAY_COMPARISON',
+  experiment: 'SAME_NOMINAL_DECAY_COMPARISON',
+  measuredDecayMatchingPerformed: false,
+  limitation: 'Equal rt60Sec parameter values do not imply equal measured broadband or bandwise decay.',
   provenance,
   comparisons: equalDecayComparisons,
 });
