@@ -1,0 +1,79 @@
+{
+  "id": "F10_decay_automation",
+  "name": "Decay Automation (2.8s -> 5.0s -> 1.0s)",
+  "purpose": "Verify smooth RT60 dissipation transitions preserving tail continuity without clicks.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 110,
+  "automationEvents": [
+    {
+      "atSample": 4096,
+      "nodeId": "fdn",
+      "paramName": "rt60Sec",
+      "value": 5
+    },
+    {
+      "atSample": 12288,
+      "nodeId": "fdn",
+      "paramName": "rt60Sec",
+      "value": 1
+    }
+  ],
+  "outputDigestHex": "3bf9a2ccb1aa54bedaaead5dac1c65c5",
+  "peakL": 0.4917492,
+  "peakR": 0.4569532,
+  "rmsDbL": -22.469,
+  "rmsDbR": -22.843,
+  "totalEnergy": 130.323061,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0066607487,
+      "outR": -0.0066607487
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.043220427,
+      "outR": 0.019387491
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.097667873,
+      "outR": -0.0088611124
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.0094592664,
+      "outR": 0.21687502
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.00059844129,
+      "outR": -0.0023144563
+    }
+  ]
+}

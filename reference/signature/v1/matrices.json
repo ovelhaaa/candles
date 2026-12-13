@@ -1,0 +1,68 @@
+{
+  "matrixA": {
+    "rows": 4,
+    "cols": 4,
+    "values": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      -0.5,
+      0.5,
+      -0.5,
+      0.5,
+      0.5,
+      -0.5,
+      -0.5,
+      0.5,
+      -0.5,
+      -0.5,
+      0.5
+    ]
+  },
+  "matrixB": {
+    "rows": 4,
+    "cols": 2,
+    "values": [
+      0.6532814824381882,
+      0.2705980500730985,
+      0.2705980500730985,
+      0.6532814824381882,
+      -0.27059805007309845,
+      0.6532814824381882,
+      -0.6532814824381882,
+      0.27059805007309856
+    ]
+  },
+  "matrixC": {
+    "rows": 2,
+    "cols": 4,
+    "values": [
+      0.5,
+      0.5,
+      -0.5,
+      -0.5,
+      0.5,
+      -0.5,
+      -0.5,
+      0.5
+    ]
+  },
+  "matrixD": {
+    "rows": 2,
+    "cols": 2,
+    "values": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "hasHadamardFastPath": true,
+  "sigmaMaxAEstimate": 1,
+  "sigmaMaxAUpperBound": 1,
+  "sigmaMaxBoundMethod": "ORTHOGONAL_DEFECT",
+  "orthogonalityErrorFrobenius": 0,
+  "signConvention": "Row-major A[r*N+c], B[r*2+ch], C[ch*N+c], D[outCh*2+inCh]; Hadamard scale = 1/sqrt(N) = 0.5 for N=4"
+}

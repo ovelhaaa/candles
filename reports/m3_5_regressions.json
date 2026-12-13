@@ -1,0 +1,339 @@
+{
+  "milestone": "M3.5",
+  "reportType": "historical_presets_and_18_frozen_baselines",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:41:23.156Z",
+    "sampleRate": 48000
+  },
+  "historicalPresetCount": 38,
+  "signatureSeriesNewPresetCount": 12,
+  "totalPresetsInPlatform": 50,
+  "legacyBaselineGate": {
+    "status": "PASS",
+    "reason": "Verified 9/9 bit-exact baselines with 0 failures.",
+    "verifiedCount": 9,
+    "expectedCount": 9,
+    "failedCount": 0,
+    "bitExactPerformed": true,
+    "revisionStatus": "UNAVAILABLE_NO_GIT"
+  },
+  "causalBaselineGate": {
+    "status": "PASS",
+    "reason": "Verified 9/9 bit-exact baselines with 0 failures.",
+    "verifiedCount": 9,
+    "expectedCount": 9,
+    "failedCount": 0,
+    "bitExactPerformed": true,
+    "revisionStatus": "UNAVAILABLE_NO_GIT"
+  },
+  "baselines18Of18BitExact": true,
+  "historicalPresetFingerprints": [
+    {
+      "collection": "classic_m1_m2",
+      "id": "schroeder",
+      "name": "Schroeder Reverb",
+      "digest": "98575b08d2e77b36535725b29b2facf0",
+      "nodeCount": 8,
+      "edgeCount": 10
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "simple-delay",
+      "name": "Simple Echo",
+      "digest": "a42c1afbb02cf5b0b13eaf832c80720a",
+      "nodeCount": 4,
+      "edgeCount": 4
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "fdn-reverb",
+      "name": "4x4 FDN Reverb",
+      "digest": "3c1cbbc64bea4a02a11c8d96b8599f57",
+      "nodeCount": 9,
+      "edgeCount": 17
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "chorus",
+      "name": "Simple Chorus",
+      "digest": "08dbf099c54efe8a4796b81997ed12df",
+      "nodeCount": 5,
+      "edgeCount": 5
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "early-reflections-diffusion",
+      "name": "Early Reflections & Diffusion",
+      "digest": "d170952d7496d4bdd086c5acc0644f50",
+      "nodeCount": 7,
+      "edgeCount": 7
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "shimmer-echo",
+      "name": "Shimmer Echo",
+      "digest": "9de9fc097ad4de4c4c99a2dcbb7e5c12",
+      "nodeCount": 6,
+      "edgeCount": 7
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "tape-echo",
+      "name": "Tape Echo",
+      "digest": "f9c33c191707c2143feefc55e3173c73",
+      "nodeCount": 8,
+      "edgeCount": 9
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "shimmer-reverb",
+      "name": "Shimmer Reverb",
+      "digest": "9d02b7285c9e594d11c8fc482987e341",
+      "nodeCount": 9,
+      "edgeCount": 18
+    },
+    {
+      "collection": "classic_m1_m2",
+      "id": "giant-space-fdn8",
+      "name": "Giant Space (FDN-8)",
+      "digest": "443e30c8a4afbc36432e781000425986",
+      "nodeCount": 15,
+      "edgeCount": 32
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-diffusion-reference",
+      "name": "Diffusion Reference",
+      "digest": "4bd280f197f336b62709b22f43a0e1b9",
+      "nodeCount": 3,
+      "edgeCount": 2
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-dense-compact",
+      "name": "Dense Compact",
+      "digest": "a15a436878645798f3c11456d4a13a44",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-nested-atmosphere",
+      "name": "Nested Atmosphere",
+      "digest": "ac6e8681a2f65af9b6e94073ae26e1c2",
+      "nodeCount": 9,
+      "edgeCount": 10
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-organic-diffusion",
+      "name": "Organic Diffusion",
+      "digest": "9c51a70a719929e11da3594ddf7f99ec",
+      "nodeCount": 8,
+      "edgeCount": 8
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-stereo-bloom",
+      "name": "Stereo Bloom",
+      "digest": "89cbd4d68c69872b97a57d4597e47d49",
+      "nodeCount": 6,
+      "edgeCount": 5
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-fdn4-diffusion-lab",
+      "name": "FDN-4 Diffusion Lab",
+      "digest": "8e00a2b34bfe9ff5762f6f5eca239b24",
+      "nodeCount": 11,
+      "edgeCount": 20
+    },
+    {
+      "collection": "diffusion_lab_m3_1",
+      "id": "m31-memory-constrained-reverb",
+      "name": "Memory-Constrained Reverb",
+      "digest": "7fc5a059babb2558a53fae0488b33d50",
+      "nodeCount": 9,
+      "edgeCount": 10
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-compact-stereo-tank",
+      "name": "Compact Stereo Tank",
+      "digest": "969cc4c0f0d7184a6253ec403c396255",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-wide-field",
+      "name": "Wide Field",
+      "digest": "af8242ecdc53c0d068ed240362ccf912",
+      "nodeCount": 3,
+      "edgeCount": 2
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-dense-eight",
+      "name": "Dense Eight",
+      "digest": "ee4633ce134f01b6e9fc01b1706122bb",
+      "nodeCount": 3,
+      "edgeCount": 2
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-sparse-bloom",
+      "name": "Sparse Bloom",
+      "digest": "785fb398d77485ca707e4ad6e643202f",
+      "nodeCount": 3,
+      "edgeCount": 2
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-velvet-chamber",
+      "name": "Velvet Chamber",
+      "digest": "1cbaf4e4d74f17aba6060dc6a1dcc0fc",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-deep-space",
+      "name": "Deep Space",
+      "digest": "ee0dadc11f3ee286642ba86076ec2551",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "stereo_fdn_lab_m3_2",
+      "id": "m32-matrix-laboratory",
+      "name": "Matrix Laboratory",
+      "digest": "e5e8ab8e94d3b7a9d5e15e13a65dcf60",
+      "nodeCount": 3,
+      "edgeCount": 2
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-neutral-chamber",
+      "name": "Neutral Chamber",
+      "digest": "e8a9c3e3ad81bed37e13e72753ce08c6",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-warm-chamber",
+      "name": "Warm Chamber",
+      "digest": "e5f8e6b53a0dff63e03ed83c058cda85",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-velvet-plate-study",
+      "name": "Velvet Plate Study",
+      "digest": "1109fdffa5754b4777ccfe833dd655d7",
+      "nodeCount": 5,
+      "edgeCount": 4
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-dark-ambient",
+      "name": "Dark Ambient",
+      "digest": "5f01688c16f822f0d782abb8e05bd3f4",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-airy-hall",
+      "name": "Airy Hall",
+      "digest": "775747845c1239a862a5bd8e2888bd05",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-tight-studio",
+      "name": "Tight Studio",
+      "digest": "a719590c910ce6911cc7562ec79ec933",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-endless-horizon",
+      "name": "Endless Horizon",
+      "digest": "be2b6d1c0c6f161b11c94f666c4f4dd1",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "absorption_lab_m3_3",
+      "id": "m33-compact-signature-candidate",
+      "name": "Compact Signature Candidate",
+      "digest": "6fa5459ff7fd525dc2b59ac65326ae80",
+      "nodeCount": 5,
+      "edgeCount": 4
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-compact-signature-organic",
+      "name": "Compact Signature Organic",
+      "digest": "072ea273708239aa19808ef89b5fa3e1",
+      "nodeCount": 5,
+      "edgeCount": 4
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-compact-signature-drift",
+      "name": "Compact Signature Drift",
+      "digest": "80407b8879808bb2d9c6158cd1d375c8",
+      "nodeCount": 5,
+      "edgeCount": 4
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-compact-signature-eco",
+      "name": "Compact Signature Eco",
+      "digest": "7c7f6ceb4c5f1d443ba30b9371933096",
+      "nodeCount": 5,
+      "edgeCount": 4
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-living-velvet",
+      "name": "Living Velvet",
+      "digest": "6afdcfdde916b3d4317e84598c8568d9",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-slow-bloom",
+      "name": "Slow Bloom",
+      "digest": "3463697ca176782586b18f906218ad21",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-dark-drift",
+      "name": "Dark Drift",
+      "digest": "2bb474fde1f2cbd05fd3bf07dd2129d7",
+      "nodeCount": 4,
+      "edgeCount": 3
+    },
+    {
+      "collection": "modulation_lab_m3_4",
+      "id": "m34-modulation-lab",
+      "name": "Modulation Laboratory",
+      "digest": "916efe716f5c9eeb6e4926ab0f4ed26b",
+      "nodeCount": 3,
+      "edgeCount": 2
+    }
+  ]
+}

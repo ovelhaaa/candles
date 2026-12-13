@@ -1,0 +1,85 @@
+{
+  "id": "F11_modulation_automation",
+  "name": "Modulation Automation (Depth & Rate Ramp)",
+  "purpose": "Verify phase-continuous rate changes and click-free depth changes within headroom.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 111,
+  "automationEvents": [
+    {
+      "atSample": 4096,
+      "nodeId": "fdn",
+      "paramName": "modRateHz",
+      "value": 0.72
+    },
+    {
+      "atSample": 8192,
+      "nodeId": "fdn",
+      "paramName": "modDepthMs",
+      "value": 0.2
+    },
+    {
+      "atSample": 16384,
+      "nodeId": "fdn",
+      "paramName": "modDepthMs",
+      "value": 0.45
+    }
+  ],
+  "outputDigestHex": "18fe475a36f9acf35126d3f7f295dfa8",
+  "peakL": 0.562604,
+  "peakR": 0.4767604,
+  "rmsDbL": -14.206,
+  "rmsDbR": -15.823,
+  "totalEnergy": 769.610302,
+  "onsetSampleIndex": 468,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0041638091,
+      "outR": -0.0041638091
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.052843127,
+      "outR": 0.025354741
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.19402719,
+      "outR": -0.0021061851
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.15781015,
+      "outR": 0.45576006
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.045795333,
+      "outR": 0.016768187
+    }
+  ]
+}

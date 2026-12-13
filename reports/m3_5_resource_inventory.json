@@ -1,0 +1,632 @@
+{
+  "milestone": "M3.5",
+  "experiment": "SEPARATED_RESOURCE_INVENTORY_AND_EMBEDDED_PROFILES",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:26:02.011Z",
+    "sampleRate": 48000
+  },
+  "honestyDisclaimer": "JS/TypedArray measurements are exact runtime allocations. C++ / MCU SRAM and MFLOPS numbers are analytical engineering estimates — NOT physical MCU silicon benchmarks.",
+  "separatePreDelayBudgets": {
+    "preDelay50msStereoFloat32": {
+      "samplesPerChannel": 2404,
+      "stereoFloat32Bytes": 19232,
+      "stereoFloat32KiB": 18.78
+    },
+    "preDelay100msStereoFloat32": {
+      "samplesPerChannel": 4804,
+      "stereoFloat32Bytes": 38432,
+      "stereoFloat32KiB": 37.53
+    }
+  },
+  "targetProfiles": [
+    {
+      "mcu": "STM32H743",
+      "sramKiB": 1024,
+      "flashKiB": 2048,
+      "fpu": "Cortex-M7 double+single precision FPU @ 480 MHz",
+      "analysisType": "ANALYTICAL_MEMORY_AND_FLOP_BUDGET_ONLY_NOT_SILICON_BENCHMARK"
+    },
+    {
+      "mcu": "RP2350",
+      "sramKiB": 520,
+      "flashKiB": 4096,
+      "fpu": "Dual Cortex-M33 single-precision FPU @ 150 MHz",
+      "analysisType": "ANALYTICAL_MEMORY_AND_FLOP_BUDGET_ONLY_NOT_SILICON_BENCHMARK"
+    },
+    {
+      "mcu": "ESP32-S3",
+      "sramKiB": 512,
+      "flashKiB": 8192,
+      "fpu": "Dual Xtensa LX7 single-precision FPU + SIMD @ 240 MHz",
+      "analysisType": "ANALYTICAL_MEMORY_AND_FLOP_BUDGET_ONLY_NOT_SILICON_BENCHMARK"
+    },
+    {
+      "mcu": "ESP32-P4",
+      "sramKiB": 768,
+      "flashKiB": 16384,
+      "fpu": "Dual RISC-V RV32IMAFC single-precision FPU @ 400 MHz",
+      "analysisType": "ANALYTICAL_MEMORY_AND_FLOP_BUDGET_ONLY_NOT_SILICON_BENCHMARK"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "sig-v1-selective",
+      "name": "Signature Selective (Reference v1)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 21936,
+        "fdnDelayRamBytes": 13944,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 25417,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 58193
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 21936,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 27977,
+        "totalInstanceSramKiB": 27.32,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 230,
+        "estimatedMflopsAt48kHz": 11.04,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.67,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.25,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.34,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.56,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-v1-static",
+      "name": "Signature Static (LTI Reference)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 21728,
+        "fdnDelayRamBytes": 13736,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 24773,
+        "sharedSineLutRamBytes": 0,
+        "totalJsWithSharedLutBytes": 24773
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 21728,
+        "stateAndCoeffsSramBytes": 3045,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 27333,
+        "totalInstanceSramKiB": 26.69,
+        "readOnlyFlashLutBytes": 0,
+        "estimatedTotalFlopsPerSample": 184,
+        "estimatedMflopsAt48kHz": 8.83,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.61,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.13,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.21,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.48,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-v1-organic",
+      "name": "Signature Organic (4-Line Cubic)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 22096,
+        "fdnDelayRamBytes": 14104,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 25577,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 58353
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 22096,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 28137,
+        "totalInstanceSramKiB": 27.48,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 276,
+        "estimatedMflopsAt48kHz": 13.25,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.68,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.28,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.37,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.58,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-v1-drift",
+      "name": "Signature Drift (SmoothRandom)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 22144,
+        "fdnDelayRamBytes": 14152,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 25625,
+        "sharedSineLutRamBytes": 0,
+        "totalJsWithSharedLutBytes": 25625
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 22144,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 28185,
+        "totalInstanceSramKiB": 27.52,
+        "readOnlyFlashLutBytes": 0,
+        "estimatedTotalFlopsPerSample": 284,
+        "estimatedMflopsAt48kHz": 13.63,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.69,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.29,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.38,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.58,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-v1-selective-drift",
+      "name": "Signature Selective Drift (2-Line)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 21960,
+        "fdnDelayRamBytes": 13968,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 25441,
+        "sharedSineLutRamBytes": 0,
+        "totalJsWithSharedLutBytes": 25441
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 21960,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 28001,
+        "totalInstanceSramKiB": 27.34,
+        "readOnlyFlashLutBytes": 0,
+        "estimatedTotalFlopsPerSample": 234,
+        "estimatedMflopsAt48kHz": 11.23,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.67,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.26,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.34,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.56,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-v1-eco",
+      "name": "Signature Eco (2-Line Linear)",
+      "family": "signature",
+      "delayBudgetTargetKiB": 24,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 21912,
+        "fdnDelayRamBytes": 13920,
+        "diffuserDelayRamBytes": 7992,
+        "instanceTypedArrayRamBytes": 25393,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 58169
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 21912,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 27953,
+        "totalInstanceSramKiB": 27.3,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 204,
+        "estimatedMflopsAt48kHz": 9.79,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 2.67,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 5.25,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 5.33,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 3.55,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-micro-16k",
+      "name": "Signature Micro 16K",
+      "family": "signature_micro",
+      "delayBudgetTargetKiB": 16,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 13120,
+        "fdnDelayRamBytes": 10520,
+        "diffuserDelayRamBytes": 2600,
+        "instanceTypedArrayRamBytes": 16137,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 48913
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 13120,
+        "stateAndCoeffsSramBytes": 3017,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 18697,
+        "totalInstanceSramKiB": 18.26,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 194,
+        "estimatedMflopsAt48kHz": 9.31,
+        "multiFxChainSuitability": "EXCELLENT_MULTI_FX_BUDGET"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 1.78,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 3.51,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 3.57,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 2.38,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "sig-micro-8k-exp",
+      "name": "Signature Micro 8K (Experimental)",
+      "family": "signature_micro",
+      "delayBudgetTargetKiB": 8,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 6992,
+        "fdnDelayRamBytes": 5408,
+        "diffuserDelayRamBytes": 1584,
+        "instanceTypedArrayRamBytes": 10009,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 42785
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 6992,
+        "stateAndCoeffsSramBytes": 3017,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 12569,
+        "totalInstanceSramKiB": 12.27,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 139,
+        "estimatedMflopsAt48kHz": 6.67,
+        "multiFxChainSuitability": "EXCELLENT_MULTI_FX_BUDGET"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 1.2,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 2.36,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 2.4,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 1.6,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "velvet-v1-compact",
+      "name": "Velvet Compact (<= 32 KiB)",
+      "family": "velvet",
+      "delayBudgetTargetKiB": 32,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 26200,
+        "fdnDelayRamBytes": 14656,
+        "diffuserDelayRamBytes": 11544,
+        "instanceTypedArrayRamBytes": 29681,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 62457
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 26200,
+        "stateAndCoeffsSramBytes": 3481,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 32241,
+        "totalInstanceSramKiB": 31.49,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 254,
+        "estimatedMflopsAt48kHz": 12.19,
+        "multiFxChainSuitability": "GOOD_COMPACT_MULTI_FX"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 3.07,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 6.05,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 6.15,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 4.1,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "velvet-v1-standard",
+      "name": "Velvet Standard (FDN-8 <= 64 KiB)",
+      "family": "velvet",
+      "delayBudgetTargetKiB": 64,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 45824,
+        "fdnDelayRamBytes": 34496,
+        "diffuserDelayRamBytes": 11328,
+        "instanceTypedArrayRamBytes": 50285,
+        "sharedSineLutRamBytes": 32776,
+        "totalJsWithSharedLutBytes": 83061
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 45824,
+        "stateAndCoeffsSramBytes": 4461,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 52845,
+        "totalInstanceSramKiB": 51.61,
+        "readOnlyFlashLutBytes": 2052,
+        "estimatedTotalFlopsPerSample": 404,
+        "estimatedMflopsAt48kHz": 19.39,
+        "multiFxChainSuitability": "STANDARD_DEDICATED_OR_LARGE_SRAM"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 5.04,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 9.92,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 10.08,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 6.72,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "horizon-v1-balanced",
+      "name": "Horizon Balanced (6s Atmospheric)",
+      "family": "horizon",
+      "delayBudgetTargetKiB": 64,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 54544,
+        "fdnDelayRamBytes": 42680,
+        "diffuserDelayRamBytes": 11864,
+        "instanceTypedArrayRamBytes": 58541,
+        "sharedSineLutRamBytes": 0,
+        "totalJsWithSharedLutBytes": 58541
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 54544,
+        "stateAndCoeffsSramBytes": 3997,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 61101,
+        "totalInstanceSramKiB": 59.67,
+        "readOnlyFlashLutBytes": 0,
+        "estimatedTotalFlopsPerSample": 388,
+        "estimatedMflopsAt48kHz": 18.62,
+        "multiFxChainSuitability": "STANDARD_DEDICATED_OR_LARGE_SRAM"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 5.83,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 11.47,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 11.65,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 7.77,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    },
+    {
+      "id": "horizon-v1-dark",
+      "name": "Horizon Dark (8s Spectral Drift)",
+      "family": "horizon",
+      "delayBudgetTargetKiB": 64,
+      "jsRuntimeInventory": {
+        "delayRamBytes": 54592,
+        "fdnDelayRamBytes": 42728,
+        "diffuserDelayRamBytes": 11864,
+        "instanceTypedArrayRamBytes": 58589,
+        "sharedSineLutRamBytes": 0,
+        "totalJsWithSharedLutBytes": 58589
+      },
+      "cppAnalyticalEstimate": {
+        "delayFloat32SramBytes": 54592,
+        "stateAndCoeffsSramBytes": 3997,
+        "audioIo128BlockBytes": 2048,
+        "scratchAndStackBytes": 512,
+        "totalInstanceSramBytes": 61149,
+        "totalInstanceSramKiB": 59.72,
+        "readOnlyFlashLutBytes": 0,
+        "estimatedTotalFlopsPerSample": 388,
+        "estimatedMflopsAt48kHz": 18.62,
+        "multiFxChainSuitability": "STANDARD_DEDICATED_OR_LARGE_SRAM"
+      },
+      "mcuFitAnalytical": [
+        {
+          "mcu": "STM32H743",
+          "sramUsagePct": 5.83,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "RP2350",
+          "sramUsagePct": 11.48,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-S3",
+          "sramUsagePct": 11.66,
+          "fitsWith64KiBMultiFxHeadroom": true
+        },
+        {
+          "mcu": "ESP32-P4",
+          "sramUsagePct": 7.78,
+          "fitsWith64KiBMultiFxHeadroom": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "F13_freeze_transition",
+  "name": "Freeze Entry, Sustain & Release (STATIC_SAFE_FREEZE)",
+  "purpose": "Verify smooth modulation ramp to 0, lossless hold, and clean return to decaying tail.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 32768,
+  "seed": 113,
+  "automationEvents": [
+    {
+      "atSample": 6144,
+      "nodeId": "fdn",
+      "paramName": "freeze",
+      "value": 1
+    },
+    {
+      "atSample": 20480,
+      "nodeId": "fdn",
+      "paramName": "freeze",
+      "value": 0
+    }
+  ],
+  "outputDigestHex": "d8f9047af46dcb0f45c03c76f28baf97",
+  "peakL": 0.6099272,
+  "peakR": 0.5813826,
+  "rmsDbL": -20.561,
+  "rmsDbR": -21.062,
+  "totalEnergy": 272.272732,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0064488612,
+      "outR": -0.0064488612
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.015884634,
+      "outR": 0.01895728
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.098267943,
+      "outR": 0.030136261
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": 0.22114542,
+      "outR": 0.15994056
+    },
+    {
+      "sampleIndex": 32767,
+      "outL": -0.031865411,
+      "outR": -0.01410747
+    }
+  ]
+}

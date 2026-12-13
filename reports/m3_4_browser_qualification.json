@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.4",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-13T18:04:44.898Z",
-  "elapsedMs": 102686,
+  "generatedAtIso": "2026-12-13T20:39:15.371Z",
+  "elapsedMs": 109510,
   "ok": true,
   "overallStatus": "PASS",
   "routesVerified": [
@@ -19,7 +19,7 @@
         "presetName": "Compact Signature Organic",
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
-        "observedPeak": 1.153709,
+        "observedPeak": 1.163947,
         "faultCount": 0,
         "memoryBytes": 28185
       },
@@ -35,7 +35,7 @@
         "presetName": "Compact Signature Eco",
         "activeEngine": "causal_topological_v1",
         "runtimeState": "ACTIVE",
-        "observedPeak": 1.157067,
+        "observedPeak": 1.160634,
         "faultCount": 0,
         "memoryBytes": 28185
       }

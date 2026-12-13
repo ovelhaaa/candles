@@ -1,0 +1,66 @@
+{
+  "id": "F06_seeded_noise_burst",
+  "name": "Seeded Noise Burst (100 ms)",
+  "purpose": "Complex broadband excitation verifying echo density, absorption, and Float32 parity.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 106,
+  "automationEvents": [],
+  "outputDigestHex": "4123556c536602e5120234cb2110c821",
+  "peakL": 0.6062663,
+  "peakR": 0.6212163,
+  "rmsDbL": -19.669,
+  "rmsDbR": -20.105,
+  "totalEnergy": 246.646323,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0.0085246665,
+      "outR": 0.0085246665
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.029646564,
+      "outR": 0.017077195
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.13174444,
+      "outR": 0.01402791
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.29745653,
+      "outR": 0.15911049
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.013221526,
+      "outR": 0.032870099
+    }
+  ]
+}

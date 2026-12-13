@@ -1,0 +1,55 @@
+{
+  "sampleRate": 48000,
+  "referenceBlockSize": 128,
+  "delayRamBytes": 21936,
+  "delayRamKiB": 21.42,
+  "instanceTypedArrayBytes": 25417,
+  "instanceTypedArrayKiB": 24.82,
+  "instanceStateAndCoeffBytes": 4057,
+  "sharedLutRamBytesJsF64": 32776,
+  "sharedLutRamKiBJsF64": 32.01,
+  "recommendedCppFlashLutBytesF32_512": 2052,
+  "scratchBytes": 192,
+  "audioIoBuffersBytes": 2048,
+  "estimatedStackBytes": 1024,
+  "peakTransitionBytes": 15192,
+  "analyticalModFlopsPerSample": 46,
+  "embeddedProfiles": [
+    {
+      "mcu": "STM32H743",
+      "role": "Primary initial C++ prototyping target (Cortex-M7 DP-FPU @ 480 MHz, 1 MiB RAM)",
+      "sramTargetBudgetKiB": 32,
+      "estimatedInstanceSramKiB": 24.82,
+      "flashRomLutBytes": 2052,
+      "siliconMeasured": false,
+      "notes": "Fits comfortably inside DTCM SRAM (128 KiB); supports Float32 delay arena + optional Float64 filter states; hardware cycle profiling pending physical bring-up."
+    },
+    {
+      "mcu": "RP2350",
+      "role": "Low-cost embedded / Signature Micro target (Dual Cortex-M33 FP32 @ 150 MHz, 520 KiB SRAM)",
+      "sramTargetBudgetKiB": 32,
+      "estimatedInstanceSramKiB": 24.82,
+      "flashRomLutBytes": 2052,
+      "siliconMeasured": false,
+      "notes": "Use uint32_t Q32 phase accumulator + Flash Float32 512-interval sine LUT (2,052 B Flash, 0 B SRAM); silicon timing unmeasured."
+    },
+    {
+      "mcu": "ESP32-S3",
+      "role": "Multi-effect chain participant (Dual Xtensa LX7 FP32 @ 240 MHz, 512 KiB SRAM)",
+      "sramTargetBudgetKiB": 32,
+      "estimatedInstanceSramKiB": 24.82,
+      "flashRomLutBytes": 2052,
+      "siliconMeasured": false,
+      "notes": "Selective 2-line cubic modulation halves modulation FLOPs (~46 FLOPs/smp) leaving headroom for companion amp/delay/EQ modules; silicon timing unmeasured."
+    },
+    {
+      "mcu": "ESP32-P4",
+      "role": "High-headroom audio/synth engine host (Dual RISC-V 400 MHz + PIE SIMD, 768 KiB HP SRAM)",
+      "sramTargetBudgetKiB": 32,
+      "estimatedInstanceSramKiB": 24.82,
+      "flashRomLutBytes": 2052,
+      "siliconMeasured": false,
+      "notes": "Contiguous SoA delay arena aligns cleanly to RISC-V SIMD loads; silicon timing unmeasured."
+    }
+  ]
+}

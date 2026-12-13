@@ -29,8 +29,13 @@ import {
   AbsorptionStabilityReport,
   FdnAbsorptionDesign,
   FreezeEligibilityStatus,
+  FreezeOperatorClass,
+  LtvStabilityClassification,
   StabilityEvidenceTier,
 } from './types';
+
+/** M3.5.0-D: Strict tolerance for lossless Freeze eligibility (1e-6 prevents significant multi-minute growth). */
+export const FREEZE_LOSSLESS_EPS = 1e-6;
 
 export interface ProvableSigmaMaxResult {
   upperBound: number;
@@ -251,47 +256,171 @@ export function computeProvableSigmaMaxUpperBound(
 }
 
 /**
- * Classifies Freeze eligibility strictly from square feedback matrix A diagnostics (M3.3.0-F / M3.4.0-A).
- * When a provable upper bound on sigma_max(A) is provided, uses the conservative max(estimate, upperBound)
- * so lossless Freeze is NEVER allowed on an uncertified matrix.
+ * Classifies Freeze eligibility strictly from square feedback matrix A diagnostics (M3.3.0-F / M3.4.0-A / M3.5.0-D).
+ *
+ * M3.5.0-D hardening:
+ *   - Requires a mathematically PROVEN `sigmaMaxUpperBound` (not merely a lower-bound power iteration estimate!)
+ *     before granting `FREEZE_SUPPORTED`.
+ *   - Tightens lossless tolerance from 1e-4 to 1e-6 so slightly expansive matrices (e.g. 1.00008) cannot
+ *     accumulate noticeable growth over long 60–120 s freezes.
+ *   - Explicitly differentiates `LOSSLESS_UNITARY` vs `CONTRACTIVE_DISSIPATIVE` so contractive matrices
+ *     never promise indefinite lossless sustain.
  */
 export function classifyFreezeEligibility(
   matrixADiagnostics: SquareMatrixDiagnostics | null,
   sigmaMaxUpperBound?: number,
-): { status: FreezeEligibilityStatus; reason: string } {
+): { status: FreezeEligibilityStatus; operatorClass: FreezeOperatorClass; reason: string } {
   if (!matrixADiagnostics) {
     return {
       status: 'FREEZE_UNVERIFIED',
+      operatorClass: 'UNVERIFIED',
       reason: 'Feedback matrix A diagnostics unavailable; Freeze cannot be verified safe.',
     };
   }
-  const sigma =
-    sigmaMaxUpperBound !== undefined && Number.isFinite(sigmaMaxUpperBound)
-      ? Math.max(matrixADiagnostics.largestSingularValueEstimate, sigmaMaxUpperBound)
-      : matrixADiagnostics.largestSingularValueEstimate;
+  const hasCertifiedBound =
+    sigmaMaxUpperBound !== undefined && Number.isFinite(sigmaMaxUpperBound);
   const rho = matrixADiagnostics.spectralRadiusEstimate;
-  if (!Number.isFinite(sigma) || !Number.isFinite(rho)) {
+  if (!Number.isFinite(matrixADiagnostics.largestSingularValueEstimate) || !Number.isFinite(rho)) {
     return {
       status: 'FREEZE_REJECTED',
+      operatorClass: 'EXPANSIVE_UNSAFE',
       reason: 'Feedback matrix A contains non-finite norm or spectral radius.',
     };
   }
-  // Exact threshold: allow small Float64/orthogonalization epsilon (1e-4)
-  if (rho > 1.0 + 1e-4) {
+  if (rho > 1.0 + FREEZE_LOSSLESS_EPS) {
     return {
       status: 'FREEZE_REJECTED',
-      reason: `Feedback matrix A is expansive (spectral radius rho(A) = ${rho.toFixed(5)} > 1.0); lossless Freeze (|H_i|=1) would diverge.`,
+      operatorClass: 'EXPANSIVE_UNSAFE',
+      reason: `Feedback matrix A is expansive (spectral radius rho(A) = ${rho.toFixed(6)} > 1 + 1e-6); lossless Freeze (|H_i|=1) would diverge.`,
     };
   }
-  if (sigma > 1.0 + 1e-4) {
+  if (matrixADiagnostics.largestSingularValueEstimate > 1.0 + FREEZE_LOSSLESS_EPS) {
     return {
       status: 'FREEZE_REQUIRES_ATTENUATION',
-      reason: `Feedback matrix A is non-normal with certified sigma_max(A) <= ${sigma.toFixed(5)} > 1.0 (rho(A) = ${rho.toFixed(5)}); Freeze may exhibit transient energy growth and requires explicit attenuation.`,
+      operatorClass: 'NON_NORMAL_TRANSIENT',
+      reason: `Feedback matrix A has lower-bound sigma_max(A) >= ${matrixADiagnostics.largestSingularValueEstimate.toFixed(6)} > 1 + 1e-6 (rho(A) = ${rho.toFixed(6)}); Freeze risks transient or cumulative growth and requires explicit attenuation.`,
+    };
+  }
+  if (!hasCertifiedBound) {
+    return {
+      status: 'FREEZE_UNVERIFIED',
+      operatorClass: 'UNVERIFIED',
+      reason: 'No provable upper bound on sigma_max(A) supplied; norm estimates alone do not certify lossless Freeze.',
+    };
+  }
+  const sigma = Math.max(matrixADiagnostics.largestSingularValueEstimate, sigmaMaxUpperBound!);
+  if (sigma > 1.0 + FREEZE_LOSSLESS_EPS) {
+    return {
+      status: 'FREEZE_REQUIRES_ATTENUATION',
+      operatorClass: 'NON_NORMAL_TRANSIENT',
+      reason: `Feedback matrix A has certified sigma_max(A) <= ${sigma.toFixed(6)} > 1 + 1e-6 (rho(A) = ${rho.toFixed(6)}); Freeze risks transient or cumulative growth and requires explicit attenuation.`,
+    };
+  }
+  if (sigma < 1.0 - 1e-4 || matrixADiagnostics.orthogonalityErrorFrob > 1e-3) {
+    return {
+      status: 'FREEZE_SUPPORTED',
+      operatorClass: 'CONTRACTIVE_DISSIPATIVE',
+      reason: `Feedback matrix A is strictly contractive/dissipative (sigma_max <= ${sigma.toFixed(6)} < 1); Freeze is passive and bounded but will gradually dissipate rather than sustain indefinitely.`,
     };
   }
   return {
     status: 'FREEZE_SUPPORTED',
-    reason: `Feedback matrix A is certified energy-preserving/contractive (sigma_max <= ${sigma.toFixed(5)}, rho = ${rho.toFixed(5)} <= 1.0); lossless static Freeze is passive and bounded.`,
+    operatorClass: 'LOSSLESS_UNITARY',
+    reason: `Feedback matrix A is certified unitary/lossless (sigma_max <= ${sigma.toFixed(6)}, rho = ${rho.toFixed(6)}); static lossless Freeze is passive and bounded.`,
+  };
+}
+
+/**
+ * M3.5.0-C: Explicitly distinguishes static proven passivity, static conservative loop bounds,
+ * empirically qualified LTV configurations, unqualified LTV configurations, and potentially expansive regimes.
+ *
+ * NEVER presents the static product `sigmaMaxAUpperBound * maxLineGain` as a general LTV proof!
+ */
+export function classifyLtvStability(params: {
+  isModulationActive: boolean;
+  isExperimentalInterpolator: boolean;
+  staticStabilityClass: AbsorptionStabilityClass;
+  staticLoopBound: number;
+  maxDelayVelocitySamplesPerSample: number;
+  rt60Sec: number;
+  empiricallyStressQualified?: boolean;
+}): {
+  classification: LtvStabilityClassification;
+  isStaticProofOnly: boolean;
+  reason: string;
+} {
+  const {
+    isModulationActive,
+    isExperimentalInterpolator,
+    staticStabilityClass,
+    staticLoopBound,
+    maxDelayVelocitySamplesPerSample,
+    rt60Sec,
+    empiricallyStressQualified = false,
+  } = params;
+
+  if (
+    staticStabilityClass === 'EXPANSIVE_OR_UNSTABLE' ||
+    staticStabilityClass === 'INVALID_COEFFICIENTS' ||
+    !Number.isFinite(staticLoopBound) ||
+    staticLoopBound >= 1.0
+  ) {
+    return {
+      classification: 'POTENTIALLY_EXPANSIVE',
+      isStaticProofOnly: false,
+      reason: `Static loop bound (${Number.isFinite(staticLoopBound) ? staticLoopBound.toFixed(6) : 'Inf'}) >= 1.0 or invalid coefficients; potentially expansive.`,
+    };
+  }
+
+  if (!isModulationActive) {
+    if (staticStabilityClass === 'GUARANTEED_PASSIVE_SUFFICIENT') {
+      return {
+        classification: 'STATIC_PROVEN_PASSIVE',
+        isStaticProofOnly: true,
+        reason: `Static LTI configuration proven passive (sigma_max_UB * max|H_i|_UB = ${staticLoopBound.toFixed(6)} < 1.0).`,
+      };
+    }
+    return {
+      classification: 'STATIC_CONSERVATIVE_BOUND',
+      isStaticProofOnly: true,
+      reason: `Static LTI configuration checked under conservative bound (${staticLoopBound.toFixed(6)}).`,
+    };
+  }
+
+  // Modulated (LTV): static bound is necessary context, NEVER a general LTV certificate!
+  if (isExperimentalInterpolator) {
+    return {
+      classification: 'POTENTIALLY_EXPANSIVE',
+      isStaticProofOnly: false,
+      reason: `Time-varying stateful all-pass fractional delay is NOT proven LTV energy-passive (empirically > 1.0 under modulation); static bound ${staticLoopBound.toFixed(6)} does NOT certify LTV stability.`,
+    };
+  }
+
+  // FIR (linear/cubic) modulated delay lines: require explicit dissipation margin + bounded velocity
+  const dissipationMargin = 1.0 - staticLoopBound;
+  const highVelocity = maxDelayVelocitySamplesPerSample > 0.025;
+  const ultraLongRt60MarginTight = rt60Sec > 16.0 && dissipationMargin < 1e-4;
+
+  if (highVelocity || ultraLongRt60MarginTight) {
+    return {
+      classification: 'LTV_UNQUALIFIED',
+      isStaticProofOnly: false,
+      reason: `Modulated LTV configuration outside conservative empirical envelope (velocity=${maxDelayVelocitySamplesPerSample.toFixed(5)} smp/smp, RT60=${rt60Sec.toFixed(2)} s, static margin=${dissipationMargin.toExponential(2)}); requires dedicated stress qualification.`,
+    };
+  }
+
+  if (empiricallyStressQualified) {
+    return {
+      classification: 'LTV_EMPIRICALLY_QUALIFIED',
+      isStaticProofOnly: false,
+      reason: `FIR modulated LTV configuration with static conservative bound ${staticLoopBound.toFixed(6)} < 1 and passed limiter-OFF stress qualification (not a formal LTV Lyapunov proof).`,
+    };
+  }
+
+  return {
+    classification: 'STATIC_CONSERVATIVE_BOUND',
+    isStaticProofOnly: true,
+    reason: `FIR modulated LTV configuration satisfies static conservative loop bound (${staticLoopBound.toFixed(6)} < 1) within velocity envelope (${maxDelayVelocitySamplesPerSample.toFixed(5)} smp/smp), pending dedicated limiter-OFF stress qualification.`,
   };
 }
 
@@ -540,6 +669,7 @@ export function analyzeAbsorptionStability(
     evidenceTier,
     assumptions,
     freezeEligibility: freezeInfo.status,
+    freezeOperatorClass: freezeInfo.operatorClass,
     freezePolicyReason: freezeInfo.reason,
     matrixADiagnostics,
     sigmaMaxA: Number(sigmaMaxA.toFixed(6)),

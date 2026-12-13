@@ -610,21 +610,24 @@ export function validateStereoFdnRuntimeParamUpdate(params: {
       sampleRate,
       maxBandRt60,
     );
-    const loopBound = sigmaMaxAUpperBound * worstLineGain;
+    const staticLoopBound = sigmaMaxAUpperBound * worstLineGain;
+    // M3.5.0-C: staticLoopBound is a STATIC conservative bound only (NOT a general LTV stability proof).
+    // Enforce stricter margin (1e-6 on sigma_max_UB) and additional LTV safety margin when modulation is active.
+    const ltvMargin = isModulationActive ? 2e-5 : 1e-5;
 
-    // If matrix A is slightly expansive (sigma_max_UB > 1 + 1e-4) and raising RT60 drives loopBound >= 1.0,
-    // REJECT cleanly instead of allowing divergence!
-    if (sigmaMaxAUpperBound > 1.0 + 1e-4 && loopBound >= 1.0 - 1e-5) {
+    if (sigmaMaxAUpperBound > 1.0 + 1e-6 && staticLoopBound >= 1.0 - ltvMargin) {
       return {
         allowed: false,
-        reason: `Rejected "${paramName}"=${requestedValue.toFixed(3)}: on expansive/non-normal matrix A (sigma_max_UB=${sigmaMaxAUpperBound.toFixed(4)}), peak loop bound ${loopBound.toFixed(5)} >= 1.0 would risk divergence. Prior valid state preserved.`,
-        estimatedPeakLoopBound: loopBound,
+        reason: `Rejected "${paramName}"=${requestedValue.toFixed(3)}: static conservative loop bound ${staticLoopBound.toFixed(6)} >= ${(1 - ltvMargin).toFixed(6)} on matrix A (sigma_max_UB=${sigmaMaxAUpperBound.toFixed(6)}); prior valid state preserved.`,
+        estimatedPeakLoopBound: staticLoopBound,
       };
     }
     return {
       allowed: true,
-      reason: `Validated O(1) dissipation bound ${loopBound.toFixed(5)} < 1.0.`,
-      estimatedPeakLoopBound: loopBound,
+      reason: isModulationActive
+        ? `Static conservative loop bound ${staticLoopBound.toFixed(6)} < 1.0 (necessary check only; LTV stability requires empirical stress qualification).`
+        : `Static conservative loop bound ${staticLoopBound.toFixed(6)} < 1.0.`,
+      estimatedPeakLoopBound: staticLoopBound,
     };
   }
 

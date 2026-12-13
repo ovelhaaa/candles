@@ -37,6 +37,28 @@ export type FreezeEligibilityStatus =
   | 'FREEZE_UNVERIFIED'
   | 'FREEZE_REJECTED';
 
+/**
+ * M3.5.0-D: Distinguishes certified lossless unitary operators from contractive dissipative operators
+ * so dissipative matrices NEVER promise indefinite lossless sustain.
+ */
+export type FreezeOperatorClass =
+  | 'LOSSLESS_UNITARY'
+  | 'CONTRACTIVE_DISSIPATIVE'
+  | 'NON_NORMAL_TRANSIENT'
+  | 'EXPANSIVE_UNSAFE'
+  | 'UNVERIFIED';
+
+/**
+ * M3.5.0-C: Explicit separation between proven static stability, static conservative bounds,
+ * and LTV empirically qualified / unqualified / expansive regimes.
+ */
+export type LtvStabilityClassification =
+  | 'STATIC_PROVEN_PASSIVE'
+  | 'STATIC_CONSERVATIVE_BOUND'
+  | 'LTV_EMPIRICALLY_QUALIFIED'
+  | 'LTV_UNQUALIFIED'
+  | 'POTENTIALLY_EXPANSIVE';
+
 export type CalibrationStatus =
   | 'DESIGNED'
   | 'MEASURED'
@@ -140,6 +162,7 @@ export interface AbsorptionStabilityReport {
   /** Stated assumptions under which the bound holds (e.g. LTI, integer delay, Float64 exact arithmetic) */
   assumptions: string[];
   freezeEligibility: FreezeEligibilityStatus;
+  freezeOperatorClass?: FreezeOperatorClass;
   freezePolicyReason: string;
   matrixADiagnostics: SquareMatrixDiagnostics;
   /** Power-iteration / numerical estimate of sigma_max(A) (diagnostic lower bound) */

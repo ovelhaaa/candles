@@ -1,0 +1,115 @@
+{
+  "mode": "THREE_BAND_RT60",
+  "topology": "firstOrderShelf",
+  "rt60Sec": 2.8,
+  "lfDecayRatio": 1.05,
+  "hfDecayRatio": 0.48,
+  "lfCrossoverHz": 240,
+  "hfCrossoverHz": 3000,
+  "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+  "ltvStabilityClass": "LTV_EMPIRICALLY_QUALIFIED",
+  "staticLoopBound": 0.9774,
+  "maxPoleRadius": 0.96911683,
+  "lines": [
+    {
+      "lineIndex": 0,
+      "effectiveDelaySamples": 467,
+      "broadbandGain": 0.976283372811,
+      "targetGainDc": 0.977399874463,
+      "targetGainMid": 0.976283372811,
+      "targetGainNyq": 0.951224680821,
+      "sectionCount": 2,
+      "sec1": {
+        "b0": 0.976300631238,
+        "b1": -0.94608413476,
+        "b2": 0,
+        "a1": -0.969084816494,
+        "a2": 0
+      },
+      "sec2": {
+        "b0": 0.978545085069,
+        "b1": -0.650306461915,
+        "b2": 0,
+        "a1": -0.671761376846,
+        "a2": 0
+      },
+      "maxPoleRadius": 0.96908482,
+      "float32GainErrorDb": 0
+    },
+    {
+      "lineIndex": 1,
+      "effectiveDelaySamples": 661,
+      "broadbandGain": 0.96659720658,
+      "targetGainDc": 0.968162215147,
+      "targetGainMid": 0.96659720658,
+      "targetGainNyq": 0.931668758785,
+      "sectionCount": 2,
+      "sec1": {
+        "b0": 0.96662139219,
+        "b1": -0.936697474755,
+        "b2": 0,
+        "a1": -0.969092041637,
+        "a2": 0
+      },
+      "sec2": {
+        "b0": 0.969768330284,
+        "b1": -0.643008874452,
+        "b2": 0,
+        "a1": -0.673240544169,
+        "a2": 0
+      },
+      "maxPoleRadius": 0.96909204,
+      "float32GainErrorDb": 0
+    },
+    {
+      "lineIndex": 2,
+      "effectiveDelaySamples": 947,
+      "broadbandGain": 0.952492593102,
+      "targetGainDc": 0.95470280218,
+      "targetGainMid": 0.952492593102,
+      "targetGainNyq": 0.903569746894,
+      "sectionCount": 2,
+      "sec1": {
+        "b0": 0.952526737859,
+        "b1": -0.923028989522,
+        "b2": 0,
+        "a1": -0.969102690104,
+        "a2": 0
+      },
+      "sec2": {
+        "b0": 0.956972949697,
+        "b1": -0.632384332865,
+        "b2": 0,
+        "a1": -0.675411383169,
+        "a2": 0
+      },
+      "maxPoleRadius": 0.96910269,
+      "float32GainErrorDb": 0
+    },
+    {
+      "lineIndex": 3,
+      "effectiveDelaySamples": 1327,
+      "broadbandGain": 0.934070086974,
+      "targetGainDc": 0.937108691699,
+      "targetGainMid": 0.934070086974,
+      "targetGainNyq": 0.867542082461,
+      "sectionCount": 2,
+      "sec1": {
+        "b0": 0.934117007843,
+        "b1": -0.905176123462,
+        "b2": 0,
+        "a1": -0.969116832831,
+        "a2": 0
+      },
+      "sec2": {
+        "b0": 0.940233356987,
+        "b1": -0.618511064126,
+        "b2": 0,
+        "a1": -0.678277707139,
+        "a2": 0
+      },
+      "maxPoleRadius": 0.96911683,
+      "float32GainErrorDb": 0
+    }
+  ]
+}

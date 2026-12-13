@@ -1,0 +1,66 @@
+{
+  "id": "F14_long_stress",
+  "name": "Extended Sustained Stress (Limiter OFF)",
+  "purpose": "Verify bounded energy, zero faults, and zero non-finite output over sustained input.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 96000,
+  "seed": 114,
+  "automationEvents": [],
+  "outputDigestHex": "7572f9c6b9960d47ea4630559fbd98cb",
+  "peakL": 0.8118948,
+  "peakR": 0.7375167,
+  "rmsDbL": -15.857,
+  "rmsDbR": -16.293,
+  "totalEnergy": 2373.035402,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0.0027164177,
+      "outR": 0.0027164177
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.015164457,
+      "outR": 0.0094891768
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.046324611,
+      "outR": 0.082704134
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": 0.072887905,
+      "outR": -0.060967207
+    },
+    {
+      "sampleIndex": 95999,
+      "outL": -0.023183297,
+      "outR": 0.062623069
+    }
+  ]
+}

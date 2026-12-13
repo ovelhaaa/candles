@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "candles-reference-dsp-v1.0.0",
+  "packageId": "sig-v1-selective@1.0.0",
+  "candidateId": "sig-v1-selective",
+  "candidateVersion": "1.0.0",
+  "generatedAtIso": "2026-12-13T20:24:38.707Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": "2",
+  "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "digests": {
+    "graphDigest": "51874c58096a1c9b1d03cd6af73b5fe6",
+    "graphIrDigest": "40153c6063cf3bf844b74dcabc2679a8",
+    "effectiveConfigDigest": "bb0f1a9a3a8724065bc307e5884b57d9",
+    "matricesDigest": "beedbcd98449342c826042ba261e0299",
+    "absorptionDigest": "aaed2a476116489bf40a246437214d2c",
+    "modulationDigest": "e55c7b2c7e2fd16c7cd4494d186bbfdb",
+    "fixturesDigest": "0dfe6f706e121a663a50c421dfdb7f10"
+  }
+}

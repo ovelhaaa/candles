@@ -1,0 +1,326 @@
+{
+  "id": "F04_center_impulse",
+  "name": "Center Unit Impulse (Normalized Mono)",
+  "purpose": "Primary stereo impulse response fixture with FDN internal state checkpoints.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 104,
+  "automationEvents": [],
+  "outputDigestHex": "3dad38dc3d94855d202d31bdce588541",
+  "peakL": 0.0860133,
+  "peakR": 0.0607094,
+  "rmsDbL": -39.783,
+  "rmsDbR": -40.244,
+  "totalEnergy": 2.395839,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.0011697693,
+      "outR": -0.013049804
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.024508156,
+      "outR": -0.0026552766
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.005839495,
+      "outR": 0.019089947
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.00065164646,
+      "outR": -0.0035638921
+    }
+  ],
+  "internalCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "inputL": 1,
+      "inputR": 1,
+      "outputL": 0,
+      "outputR": 0,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        947,
+        1305.4
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.5,
+        0.75
+      ],
+      "fdnWritePtrs": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnDelayedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sampleIndex": 1,
+      "inputL": 0,
+      "inputR": 0,
+      "outputL": 0,
+      "outputR": 0,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        946.998919,
+        1305.400001
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.50000796,
+        0.7500102
+      ],
+      "fdnWritePtrs": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "fdnDelayedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sampleIndex": 32,
+      "inputL": 0,
+      "inputR": 0,
+      "outputL": 0,
+      "outputR": 0,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        946.965416,
+        1305.400051
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.50025483,
+        0.75032633
+      ],
+      "fdnWritePtrs": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "fdnDelayedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sampleIndex": 256,
+      "inputL": 0,
+      "inputR": 0,
+      "outputL": 0,
+      "outputR": 0,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        946.723333,
+        1305.402911
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.50203862,
+        0.75261062
+      ],
+      "fdnWritePtrs": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "fdnDelayedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sampleIndex": 512,
+      "inputL": 0,
+      "inputR": 0,
+      "outputL": 0,
+      "outputR": 0,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        946.446711,
+        1305.411628
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.50407724,
+        0.75522125
+      ],
+      "fdnWritePtrs": [
+        35,
+        512,
+        512,
+        512
+      ],
+      "fdnDelayedSamples": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0.0000079027122,
+        0,
+        0,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0.0000039513561,
+        0.0000039513561,
+        0.0000039513561,
+        0.0000039513561
+      ]
+    },
+    {
+      "sampleIndex": 1024,
+      "inputL": 0,
+      "inputR": 0,
+      "outputL": 4.8082603e-7,
+      "outputR": 4.8082603e-7,
+      "fdnInstantDelaysSamples": [
+        467,
+        661,
+        945.893785,
+        1305.446481
+      ],
+      "fdnModPhasesNorm": [
+        0,
+        0.25,
+        0.50815447,
+        0.7604425
+      ],
+      "fdnWritePtrs": [
+        70,
+        353,
+        45,
+        1024
+      ],
+      "fdnDelayedSamples": [
+        9.6165206e-7,
+        0,
+        0,
+        0
+      ],
+      "fdnAbsorbedSamples": [
+        0.0000018849155,
+        5.116202e-10,
+        0.0000023019688,
+        0
+      ],
+      "fdnMatrixOutSamples": [
+        0.000002093698,
+        0.0000020931863,
+        -2.0827084e-7,
+        -2.0878246e-7
+      ]
+    }
+  ]
+}

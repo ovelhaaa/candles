@@ -1,0 +1,66 @@
+{
+  "id": "F08_sustained_sine",
+  "name": "Sustained Sine (440 Hz)",
+  "purpose": "Verify time-varying modulation sideband envelope on pitched tonal input.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 108,
+  "automationEvents": [],
+  "outputDigestHex": "7b436f02b498e6f2ccaabf8c8ec55b50",
+  "peakL": 0.6008761,
+  "peakR": 0.5440888,
+  "rmsDbL": -13.347,
+  "rmsDbR": -13.761,
+  "totalEnergy": 1060.027718,
+  "onsetSampleIndex": 468,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0047316011,
+      "outR": -0.0047316011
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.060049009,
+      "outR": 0.028812202
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.22048543,
+      "outR": -0.002393398
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.17932971,
+      "outR": 0.51790917
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.099825196,
+      "outR": -0.059563912
+    }
+  ]
+}

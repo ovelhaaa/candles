@@ -111,11 +111,20 @@ function consolidateMilestone({
     runId,
   );
 
+  const rawGates = base.gates || {};
+  const normalizedBaseGates = {};
+  for (const [k, v] of Object.entries(rawGates)) {
+    if (k === 'human_listening_qualification') continue; // tracked honestly under humanListeningStatus
+    normalizedBaseGates[k] = typeof v === 'object' && v !== null && 'status' in v ? v.status : v;
+  }
   const gates = {
-    ...(base.gates || {}),
+    ...normalizedBaseGates,
     verifyJob: baseProv.ok ? verifyGate : 'FAIL',
     realBrowserQualification: browserCheck.status,
   };
+  if ('chromium_browser_qualification' in gates) {
+    gates.chromium_browser_qualification = browserCheck.status;
+  }
 
   let extraCheck = null;
   if (extraBrowserFile) {
@@ -247,6 +256,20 @@ function main() {
     runId,
   });
 
+  const m35Consolidated = consolidateMilestone({
+    milestone: 'M3.5',
+    schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_5_release_qualification.json',
+    browserFile: 'm3_5_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(
     path.resolve(outDir, 'm2_3_validation_report.json'),
@@ -273,6 +296,11 @@ function main() {
     JSON.stringify(m34Consolidated, null, 2) + '\n',
     'utf8',
   );
+  fs.writeFileSync(
+    path.resolve(outDir, 'm3_5_release_qualification.json'),
+    JSON.stringify(m35Consolidated, null, 2) + '\n',
+    'utf8',
+  );
 
   const summary = {
     consolidatedAt: new Date().toISOString(),
@@ -286,6 +314,13 @@ function main() {
       M3_2: { status: m32Consolidated.overallStatus, failedGates: m32Consolidated.failedGates, notRunGates: m32Consolidated.notRunGates },
       M3_3: { status: m33Consolidated.overallStatus, failedGates: m33Consolidated.failedGates, notRunGates: m33Consolidated.notRunGates },
       M3_4: { status: m34Consolidated.overallStatus, failedGates: m34Consolidated.failedGates, notRunGates: m34Consolidated.notRunGates },
+      M3_5: {
+        technicalStatus: m35Consolidated.overallStatus,
+        humanListeningStatus: 'LISTENING_QUALIFICATION_PENDING',
+        cppPrototypeStatus: 'CPP_PROTOTYPE_PENDING',
+        failedGates: m35Consolidated.failedGates,
+        notRunGates: m35Consolidated.notRunGates,
+      },
     },
   };
   console.log(JSON.stringify(summary, null, 2));
@@ -295,7 +330,8 @@ function main() {
     m31Consolidated.overallStatus !== 'PASS' ||
     m32Consolidated.overallStatus !== 'PASS' ||
     m33Consolidated.overallStatus !== 'PASS' ||
-    m34Consolidated.overallStatus !== 'PASS'
+    m34Consolidated.overallStatus !== 'PASS' ||
+    m35Consolidated.overallStatus !== 'PASS'
   ) {
     process.exitCode = 1;
   }

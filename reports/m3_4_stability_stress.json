@@ -5,7 +5,7 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-13T18:06:48.552Z",
+    "timestampIso": "2026-12-13T20:31:55.667Z",
     "sampleRate": 48000
   },
   "totalCases": 6,
@@ -17,8 +17,8 @@
       "durationSec": 5,
       "signal": "impulse",
       "limiterEnabled": false,
-      "peakAmplitude": 0.46612,
-      "finalSecondRmsDb": -140.24,
+      "peakAmplitude": 0.12789,
+      "finalSecondRmsDb": -138.06,
       "nonFiniteCount": 0,
       "passed": true
     },
@@ -27,7 +27,7 @@
       "durationSec": 15,
       "signal": "noise",
       "limiterEnabled": false,
-      "peakAmplitude": 0.34947,
+      "peakAmplitude": 0.31818,
       "finalSecondRmsDb": -240,
       "nonFiniteCount": 0,
       "passed": true
@@ -37,7 +37,7 @@
       "durationSec": 30,
       "signal": "antiphase",
       "limiterEnabled": false,
-      "peakAmplitude": 1.07117,
+      "peakAmplitude": 0.19089,
       "finalSecondRmsDb": -240,
       "nonFiniteCount": 0,
       "passed": true
@@ -47,7 +47,7 @@
       "durationSec": 60,
       "signal": "sine",
       "limiterEnabled": false,
-      "peakAmplitude": 1.58928,
+      "peakAmplitude": 1.5335,
       "finalSecondRmsDb": -240,
       "nonFiniteCount": 0,
       "passed": true
@@ -57,7 +57,7 @@
       "durationSec": 30,
       "signal": "noise",
       "limiterEnabled": false,
-      "peakAmplitude": 0.30959,
+      "peakAmplitude": 0.29939,
       "finalSecondRmsDb": -240,
       "nonFiniteCount": 0,
       "passed": true
@@ -67,7 +67,7 @@
       "durationSec": 15,
       "signal": "sine",
       "limiterEnabled": false,
-      "peakAmplitude": 0.70437,
+      "peakAmplitude": 0.92568,
       "finalSecondRmsDb": -240,
       "nonFiniteCount": 0,
       "passed": true

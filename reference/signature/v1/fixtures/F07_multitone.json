@@ -1,0 +1,66 @@
+{
+  "id": "F07_multitone",
+  "name": "Multitone Spectral Probe (5 Frequencies)",
+  "purpose": "Verify 3-band shelving absorption and harmonic preservation.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 107,
+  "automationEvents": [],
+  "outputDigestHex": "fe0d90c5301d17df664ad48b9824c9f1",
+  "peakL": 0.360227,
+  "peakR": 0.3269598,
+  "rmsDbL": -20.231,
+  "rmsDbR": -21.759,
+  "totalEnergy": 193.807983,
+  "onsetSampleIndex": 468,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0021567785,
+      "outR": -0.0021567785
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.0080531603,
+      "outR": 0.01595543
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": -0.030354762,
+      "outR": 0.024657881
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.042061232,
+      "outR": 0.065429084
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.033453286,
+      "outR": -0.046123829
+    }
+  ]
+}

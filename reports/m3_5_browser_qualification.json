@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M3.5",
+  "reportType": "browser_qualification",
+  "generatedAtIso": "2026-12-13T20:39:15.371Z",
+  "elapsedMs": 109510,
+  "ok": true,
+  "status": "PASS",
+  "overallStatus": "PASS",
+  "routesVerified": [
+    "/",
+    "/candles/"
+  ],
+  "listeningQualificationStatus": "LISTENING_QUALIFICATION_PENDING",
+  "signatureSeriesPresets": {
+    "listedPresetCount": 12,
+    "liveCausalWorkletChecks": {
+      "sig-v1-selective": {
+        "presetName": "Signature Selective (Reference v1)",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.221004,
+        "faultCount": 0,
+        "memoryBytes": 28185
+      },
+      "sig-micro-16k": {
+        "presetName": "Signature Micro 16K",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 1.183766,
+        "faultCount": 0,
+        "memoryBytes": 18349
+      },
+      "velvet-v1-standard": {
+        "presetName": "Velvet Standard (FDN-8 <= 64 KiB)",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.671587,
+        "faultCount": 0,
+        "memoryBytes": 57569
+      },
+      "horizon-v1-balanced": {
+        "presetName": "Horizon Balanced (6s Atmospheric)",
+        "activeEngine": "causal_topological_v1",
+        "runtimeState": "ACTIVE",
+        "observedPeak": 0.707233,
+        "faultCount": 0,
+        "memoryBytes": 67325
+      }
+    },
+    "allSigSeriesAudioOk": true
+  },
+  "musicalControlsDrawer": {
+    "musicalControlsVisible": true,
+    "musicalMixLawVisible": true,
+    "musicalFreezeVisible": true,
+    "advancedModeRestored": true
+  },
+  "listeningQualificationTab": {
+    "statusBadgeText": "LISTENING_QUALIFICATION_PENDING",
+    "sessionCount": 8,
+    "abPlayerRendered": true,
+    "blindAbxSlotXVisible": true,
+    "refPackageExportBtnVisible": true
+  },
+  "historicalM23ToM34BrowserGateOk": true,
+  "screenshots": [
+    "reports/screenshots/m3-5-signature-presets.png",
+    "reports/screenshots/m3-5-musical-controls.png",
+    "reports/screenshots/m3-5-listening-qualification.png"
+  ]
+}

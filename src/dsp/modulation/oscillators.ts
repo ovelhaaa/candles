@@ -35,6 +35,9 @@ export const SINE_LUT_F64 = (() => {
   return tbl;
 })();
 
+/** M3.5.0-H: Explicit byte count of shared SINE_LUT_F64 (4097 * 8 = 32,776 bytes) — never omitted from resource inventory! */
+export const SINE_LUT_SHARED_BYTES = SINE_LUT_F64.byteLength;
+
 /**
  * Zero-trig deterministic sine evaluation from normalized phase in [0, 1).
  * Peak approximation error < 3.0e-7 (-130 dB).
@@ -282,4 +285,125 @@ export function qualifyOscillatorDrift(
       finalRadiusError: Number(Math.abs(1 - Math.hypot(c32Norm.x, c32Norm.y)).toExponential(4)),
     },
   };
+}
+
+export interface LutVariantEvaluation {
+  intervals: number;
+  precision: 'Float64' | 'Float32';
+  phaseKind: 'Float64' | 'Q32_Uint32';
+  tableBytes: number;
+  maxAmplitudeErrorVsMathSin: number;
+  rmsAmplitudeErrorVsMathSin: number;
+  maxPhaseErrorRad: number;
+  /** Maximum delay-read position error (samples) at reference depthMs */
+  maxDelayPositionErrorSamples: number;
+  /** Peak estimated pitch deviation error (cents) relative to ideal sine */
+  peakPitchErrorCents: number;
+}
+
+/**
+ * M3.5.0-H & M3.5.58: Evaluates sine LUT sizes (128, 256, 512, 1024, 4096) in Float64 and Float32
+ * with Float64 or integer Q32 wrapping phase accumulators over a sustained trajectory.
+ */
+export function evaluateSineLutVariants(options: {
+  rateHz?: number;
+  sampleRate?: number;
+  durationSec?: number;
+  depthMs?: number;
+  sizes?: number[];
+} = {}): LutVariantEvaluation[] {
+  const rateHz = options.rateHz ?? 0.45;
+  const sr = options.sampleRate ?? 48000;
+  const totalSamples = Math.max(4096, Math.round(sr * (options.durationSec ?? 20.0)));
+  const depthSamples = (options.depthMs ?? 0.45) * (sr / 1000);
+  const sizes = options.sizes ?? [128, 256, 512, 1024, 4096];
+
+  const results: LutVariantEvaluation[] = [];
+  const idealInc = rateHz / sr;
+  const q32Inc = Math.round(idealInc * 4294967296) >>> 0;
+  const inv2Pow32 = 1 / 4294967296;
+
+  for (const intervals of sizes) {
+    const configs: Array<{ precision: 'Float64' | 'Float32'; phaseKind: 'Float64' | 'Q32_Uint32' }> = [
+      { precision: 'Float64', phaseKind: 'Float64' },
+      { precision: 'Float32', phaseKind: 'Q32_Uint32' },
+    ];
+
+    for (const cfg of configs) {
+      const tbl = cfg.precision === 'Float64' ? new Float64Array(intervals + 1) : new Float32Array(intervals + 1);
+      const step = (2 * Math.PI) / intervals;
+      for (let i = 0; i <= intervals; i++) {
+        tbl[i] = i === intervals ? 0 : Math.sin(i * step);
+      }
+
+      let p64 = 0;
+      let pQ32 = 0 >>> 0;
+      let maxErr = 0;
+      let sumSqErr = 0;
+      let prevIdeal = 0;
+      let prevApprox = 0;
+      let maxVelErr = 0;
+      let maxPhaseErr = 0;
+
+      for (let n = 0; n < totalSamples; n++) {
+        const idealPhase = (n * idealInc) % 1;
+        const ideal = Math.sin(2 * Math.PI * idealPhase);
+
+        let approx: number;
+        let phaseUsed: number;
+        if (cfg.phaseKind === 'Q32_Uint32') {
+          phaseUsed = pQ32 * inv2Pow32;
+          const scaled = phaseUsed * intervals;
+          const idx = scaled | 0;
+          const frac = scaled - idx;
+          approx = cfg.precision === 'Float32'
+            ? Math.fround(tbl[idx] + Math.fround(frac * Math.fround(tbl[idx + 1] - tbl[idx])))
+            : tbl[idx] + frac * (tbl[idx + 1] - tbl[idx]);
+          pQ32 = (pQ32 + q32Inc) >>> 0;
+        } else {
+          phaseUsed = p64;
+          const scaled = p64 * intervals;
+          const idx = scaled | 0;
+          const frac = scaled - idx;
+          approx = tbl[idx] + frac * (tbl[idx + 1] - tbl[idx]);
+          p64 += idealInc;
+          if (p64 >= 1) p64 -= Math.floor(p64);
+        }
+
+        const err = Math.abs(approx - ideal);
+        if (err > maxErr) maxErr = err;
+        sumSqErr += err * err;
+
+        let dPhase = Math.abs(phaseUsed - idealPhase);
+        if (dPhase > 0.5) dPhase = 1 - dPhase;
+        const dPhaseRad = dPhase * 2 * Math.PI;
+        if (dPhaseRad > maxPhaseErr) maxPhaseErr = dPhaseRad;
+
+        if (n > 0) {
+          const vIdeal = (ideal - prevIdeal) * depthSamples;
+          const vApprox = (approx - prevApprox) * depthSamples;
+          const vErr = Math.abs(vApprox - vIdeal);
+          if (vErr > maxVelErr) maxVelErr = vErr;
+        }
+        prevIdeal = ideal;
+        prevApprox = approx;
+      }
+
+      const rmsErr = Math.sqrt(sumSqErr / totalSamples);
+      const peakPitchErrCents = maxVelErr > 0 ? 1200 * Math.log2(1 + maxVelErr) : 0;
+
+      results.push({
+        intervals,
+        precision: cfg.precision,
+        phaseKind: cfg.phaseKind,
+        tableBytes: tbl.byteLength,
+        maxAmplitudeErrorVsMathSin: Number(maxErr.toExponential(4)),
+        rmsAmplitudeErrorVsMathSin: Number(rmsErr.toExponential(4)),
+        maxPhaseErrorRad: Number(maxPhaseErr.toExponential(4)),
+        maxDelayPositionErrorSamples: Number((maxErr * depthSamples).toExponential(4)),
+        peakPitchErrorCents: Number(peakPitchErrCents.toExponential(4)),
+      });
+    }
+  }
+  return results;
 }

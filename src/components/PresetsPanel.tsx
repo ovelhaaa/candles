@@ -6,6 +6,8 @@ import { DIFFUSION_LAB_PRESETS, DiffusionLabPreset } from '../config/diffusionPr
 import { STEREO_FDN_LAB_PRESETS, StereoFdnLabPreset } from '../config/stereoFdnPresets';
 import { ABSORPTION_LAB_PRESETS, AbsorptionLabPreset } from '../config/absorptionPresets';
 import { MODULATION_LAB_PRESETS, ModulationLabPreset } from '../config/modulationPresets';
+import { SIGNATURE_SERIES_PRESETS } from '../config/signatureSeriesPresets';
+import type { SignatureSeriesCandidate } from '../dsp/architectures/candidateSchema';
 import { generateCpp } from '../utils/cppGenerator';
 import { audioEngine } from '../audio/AudioEngine';
 import {
@@ -42,7 +44,7 @@ export function PresetsPanel() {
   const [newPresetName, setNewPresetName] = useState('');
   const [newProjectName, setNewProjectName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'presets' | 'diffusionLab' | 'stereoFdnLab' | 'absorptionLab' | 'modulationLab' | 'projects' | 'code'>('presets');
+  const [viewMode, setViewMode] = useState<'signatureSeries' | 'presets' | 'diffusionLab' | 'stereoFdnLab' | 'absorptionLab' | 'modulationLab' | 'projects' | 'code'>('signatureSeries');
   const [projectStatus, setProjectStatus] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -89,7 +91,7 @@ export function PresetsPanel() {
   };
 
   const loadDiffusionLabPreset = (
-    preset: DiffusionLabPreset | StereoFdnLabPreset | AbsorptionLabPreset | ModulationLabPreset,
+    preset: DiffusionLabPreset | StereoFdnLabPreset | AbsorptionLabPreset | ModulationLabPreset | SignatureSeriesCandidate,
   ) => {
     audioEngine.requestStateResetOnNextSync();
     if (runtimeEngine !== 'causal_topological_v1') {
@@ -241,7 +243,14 @@ export function PresetsPanel() {
           </button>
         </div>
 
-        <div className="flex bg-slate-800/50 p-1 m-4 rounded-lg gap-1">
+        <div className="flex flex-wrap bg-slate-800/50 p-1 m-4 rounded-lg gap-1">
+          <button
+            onClick={() => setViewMode('signatureSeries')}
+            data-testid="presets-tab-signature-series"
+            className={`flex-1 min-w-[74px] py-1.5 px-1.5 text-[10px] font-semibold rounded-md transition-colors whitespace-nowrap ${viewMode === 'signatureSeries' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-slate-100'}`}
+          >
+            Signature
+          </button>
           <button
             onClick={() => setViewMode('presets')}
             data-testid="presets-tab-classic"
@@ -295,7 +304,88 @@ export function PresetsPanel() {
         </div>
 
         <div className="px-4 pb-4 flex-1 overflow-y-auto min-h-0 space-y-6 flex flex-col">
-          {viewMode === 'modulationLab' ? (
+          {viewMode === 'signatureSeries' ? (
+            <div className="space-y-4">
+              <div className="text-xs text-slate-300 leading-relaxed bg-amber-950/30 border border-amber-700/40 rounded-lg p-2.5">
+                <strong className="text-amber-200">Candles Signature Series (M3.5)</strong> — 4 author reverb families
+                (12 causal-only architectures) with frozen Reference DSP Package on{' '}
+                <span className="font-mono text-amber-300">Signature Selective v1</span>. Loading activates{' '}
+                <span className="font-mono text-emerald-300">causal_topological_v1</span>. Human status:{' '}
+                <span className="font-mono text-amber-300">LISTENING_QUALIFICATION_PENDING</span>.
+              </div>
+              {(['signature', 'signature_micro', 'velvet', 'horizon'] as const).map((fam) => {
+                const items = SIGNATURE_SERIES_PRESETS.filter((p) => p.family === fam);
+                const famTitle = items[0]?.familyLabel ?? fam;
+                return (
+                  <div key={fam} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[11px] font-bold text-amber-300/90 uppercase tracking-wider">
+                        {famTitle} ({items.length})
+                      </h3>
+                      <span className="text-[10px] font-mono text-slate-500">
+                        {fam === 'signature'
+                          ? 'Primary Reference ≤24K'
+                          : fam === 'signature_micro'
+                            ? 'Embedded ≤16K / 8K'
+                            : fam === 'velvet'
+                              ? 'High Density ≤32K–64K'
+                              : 'Atmospheric 2–12s + Freeze'}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {items.map((preset) => (
+                        <button
+                          key={preset.id}
+                          data-testid={`signature-preset-${preset.id}`}
+                          onClick={() => loadDiffusionLabPreset(preset)}
+                          className={`w-full text-left bg-slate-800/60 hover:bg-slate-800 border p-3 rounded-xl transition-all group flex items-start space-x-3 cursor-pointer ${
+                            preset.isFrozenCppReference
+                              ? 'border-amber-500/60 hover:border-amber-400'
+                              : 'border-slate-700/60 hover:border-amber-500/50'
+                          }`}
+                        >
+                          <div
+                            className={`mt-0.5 p-1.5 rounded-lg transition-all ${
+                              preset.isFrozenCppReference
+                                ? 'bg-amber-500/20 text-amber-300 group-hover:bg-amber-500 group-hover:text-slate-950'
+                                : 'bg-slate-700/60 text-amber-200 group-hover:bg-amber-500 group-hover:text-slate-950'
+                            }`}
+                          >
+                            <Upload size={15} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-100 text-sm truncate">{preset.name}</span>
+                              <span className="text-[10px] font-mono text-amber-300 shrink-0 tabular-nums">
+                                N={preset.dimension} · {preset.systemClassExpected} · ≤{preset.delayBudgetTargetKiB}K
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-400 mt-0.5 leading-snug">{preset.description}</div>
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {preset.qualificationBadges.map((b) => (
+                                <span
+                                  key={b}
+                                  className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
+                                    b === 'REFERENCE_FROZEN'
+                                      ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
+                                      : b === 'DSP_QUALIFIED' || b === 'STABILITY_QUALIFIED'
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                        : 'bg-slate-900 text-slate-400 border-slate-700'
+                                  }`}
+                                >
+                                  {b}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : viewMode === 'modulationLab' ? (
             <div className="space-y-3">
               <div className="text-xs text-slate-400 leading-relaxed bg-violet-950/30 border border-violet-800/40 rounded-lg p-2.5">
                 <strong className="text-violet-200">Modulation Lab (M3.4 Experimental)</strong> — 7 causal-only LTV

@@ -1,19 +1,33 @@
 import { useStore } from '../store';
-import { X, Settings2, Trash2, ArrowLeftRight, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { X, Settings2, Trash2, ArrowLeftRight, AlertTriangle, Eye, EyeOff, Sliders, Snowflake } from 'lucide-react';
 import { useReactFlow } from '@xyflow/react';
 import { NODE_TYPES } from '../config/nodeTypes';
 import { useEffect, useState } from 'react';
 import { audioEngine } from '../audio/AudioEngine';
 import { KernelBufferLimitEvent } from '../dsp/runtime/reverbKernel.js';
+import {
+  computeMixGains,
+  estimatePreDelayMemoryBytes,
+  MixCrossfadeLaw,
+} from '../dsp/architectures/candidateSchema';
 
 export function PropertiesPanel() {
   const selectedNode = useStore((state) => state.selectedNode);
   const selectedEdge = useStore((state) => state.selectedEdge);
+  const nodes = useStore((state) => state.nodes);
+  const currentPresetName = useStore((state) => state.currentPresetName);
   const updateNodeData = useStore((state) => state.updateNodeData);
   const updateEdgeData = useStore((state) => state.updateEdgeData);
   const isPropertiesOpen = useStore((state) => state.isPropertiesOpen);
   const setPropertiesOpen = useStore((state) => state.setPropertiesOpen);
   const { deleteElements } = useReactFlow();
+  const [panelMode, setPanelMode] = useState<'musical' | 'advanced'>('advanced');
+
+  const fdnNode = nodes.find((n) => n.type === 'stereoFdn');
+  const inDiffNode = nodes.find((n) => n.id === 'in_diff' && n.type === 'diffuserBank');
+  const outDiffNode = nodes.find((n) => n.id === 'out_diff' && n.type === 'diffuserBank');
+  const hasMusicalControls = Boolean(fdnNode);
+  const effectiveMode = hasMusicalControls && (!selectedNode && !selectedEdge ? 'musical' : panelMode);
 
   const handleDelete = () => {
     if (selectedNode) {
@@ -42,21 +56,53 @@ export function PropertiesPanel() {
       <div className={`fixed inset-y-0 right-0 w-full sm:w-96 bg-slate-900 border-l border-slate-800 shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out transform ${isPropertiesOpen ? 'translate-x-0' : 'translate-x-full'}`}>
         
         {/* Handle / Header */}
-        <div className="flex-shrink-0 p-5 border-b border-slate-800/80 flex justify-between items-center bg-slate-900/90 sticky top-0 backdrop-blur-md">
+        <div className="flex-shrink-0 p-4 border-b border-slate-800/80 flex justify-between items-center bg-slate-900/90 sticky top-0 backdrop-blur-md gap-2">
           <div className="flex items-center space-x-2 text-slate-200">
-            <Settings2 size={20} className="text-emerald-500" />
-            <h2 className="text-base font-bold uppercase tracking-wider">Properties</h2>
+            <Settings2 size={18} className="text-emerald-500" />
+            <h2 className="text-sm font-bold uppercase tracking-wider">Properties</h2>
           </div>
+          {hasMusicalControls && (
+            <div className="flex bg-slate-800 p-0.5 rounded-lg text-[10px] font-semibold">
+              <button
+                data-testid="properties-mode-musical"
+                onClick={() => setPanelMode('musical')}
+                className={`px-2 py-1 rounded-md transition-colors ${
+                  effectiveMode === 'musical' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Musical
+              </button>
+              <button
+                data-testid="properties-mode-advanced"
+                onClick={() => setPanelMode('advanced')}
+                className={`px-2 py-1 rounded-md transition-colors ${
+                  effectiveMode === 'advanced' ? 'bg-slate-700 text-slate-100' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Advanced
+              </button>
+            </div>
+          )}
           <button 
-            className="text-slate-400 bg-slate-800/50 hover:bg-slate-700/50 rounded-full p-2 transition-colors touch-manipulation" 
+            className="text-slate-400 bg-slate-800/50 hover:bg-slate-700/50 rounded-full p-1.5 transition-colors touch-manipulation" 
             onClick={() => setPropertiesOpen(false)}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Content */}
-        {!selectedNode && !selectedEdge ? (
+        {effectiveMode === 'musical' && fdnNode ? (
+          <div className="overflow-y-auto overscroll-contain flex-1 flex flex-col">
+            <MusicalControlsView
+              presetName={currentPresetName}
+              fdnNode={fdnNode}
+              inDiffNode={inDiffNode}
+              outDiffNode={outDiffNode}
+              updateNodeData={updateNodeData}
+            />
+          </div>
+        ) : !selectedNode && !selectedEdge ? (
           <div className="p-8 flex flex-col items-center justify-center text-slate-500 text-sm flex-1">
             <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4">
               <Settings2 size={24} className="text-slate-600" />
@@ -81,6 +127,301 @@ export function PropertiesPanel() {
         )}
       </div>
     </>
+  );
+}
+
+function MusicalControlsView({
+  presetName,
+  fdnNode,
+  inDiffNode,
+  outDiffNode,
+  updateNodeData,
+}: {
+  presetName: string;
+  fdnNode: any;
+  inDiffNode?: any;
+  outDiffNode?: any;
+  updateNodeData: (nodeId: string, data: any) => void;
+}) {
+  const [mixLaw, setMixLaw] = useState<MixCrossfadeLaw>('linear');
+  const [preDelayMs, setPreDelayMs] = useState<number>(0);
+
+  const fdnParams = (fdnNode.data?.params || {}) as Record<string, any>;
+  const wetMix = Number(fdnParams.wetMix?.value ?? 1);
+  const rt60Sec = Number(fdnParams.rt60Sec?.value ?? 2.8);
+  const hfRatio = Number(fdnParams.hfDecayRatio?.value ?? 0.48);
+  const lfRatio = Number(fdnParams.lfDecayRatio?.value ?? 1.05);
+  const modDepthMs = Number(fdnParams.modDepthMs?.value ?? 0.45);
+  const modRateHz = Number(fdnParams.modRateHz?.value ?? 0.42);
+  const sizeScale = Number(fdnParams.sizeScale?.value ?? 1.0);
+  const freezeOn = Number(fdnParams.freeze?.value ?? 0) >= 0.5;
+  const inDiffGain = Number(inDiffNode?.data?.params?.gain?.value ?? 0.63);
+  const dampingNorm = Math.max(0, Math.min(1, (0.88 - hfRatio) / 0.68));
+  const preDelayMem = estimatePreDelayMemoryBytes(preDelayMs, 48000);
+
+  const setFdnParams = (updates: Record<string, number>) => {
+    const nextParams = { ...fdnParams };
+    for (const [k, v] of Object.entries(updates)) {
+      nextParams[k] = { ...(nextParams[k] || {}), value: v };
+    }
+    updateNodeData(fdnNode.id, { params: nextParams });
+  };
+
+  const handleMixChange = (val: number, law: MixCrossfadeLaw = mixLaw) => {
+    const { dryMix, wetMix: nextWet } = computeMixGains(val, law);
+    setFdnParams({ dryMix, wetMix: nextWet });
+  };
+
+  const handleDiffusionChange = (val: number) => {
+    const g = Math.max(0, Math.min(0.72, val));
+    if (inDiffNode) {
+      updateNodeData(inDiffNode.id, {
+        params: {
+          ...inDiffNode.data.params,
+          gain: { ...inDiffNode.data.params.gain, value: Number(g.toFixed(3)) },
+        },
+      });
+    }
+    if (outDiffNode) {
+      updateNodeData(outDiffNode.id, {
+        params: {
+          ...outDiffNode.data.params,
+          gain: { ...outDiffNode.data.params.gain, value: Number(Math.min(0.66, g * 0.89).toFixed(3)) },
+        },
+      });
+    }
+  };
+
+  return (
+    <div className="p-4 space-y-5 text-xs" data-testid="musical-controls-panel">
+      <div className="bg-amber-950/25 border border-amber-800/40 rounded-xl p-3 space-y-1">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5 text-amber-200 font-bold uppercase tracking-wider text-[11px]">
+            <Sliders size={13} />
+            <span>Musical Controls</span>
+          </div>
+          <span className="text-[10px] font-mono text-emerald-300">HOT RUNTIME</span>
+        </div>
+        <div className="text-[11px] text-slate-300 font-medium truncate">{presetName}</div>
+        <div className="text-[10px] text-slate-400">
+          Maps directly onto causal <span className="font-mono">stereoFdn</span> &amp; diffusers without breaking passivity.
+        </div>
+      </div>
+
+      {/* Mix + Crossfade Law */}
+      <div className="space-y-2">
+        <div className="flex justify-between items-center">
+          <span className="font-semibold text-slate-200 uppercase">Mix</span>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Mix Law"
+              data-testid="musical-mix-law"
+              value={mixLaw}
+              onChange={(e) => {
+                const nextLaw = e.target.value as MixCrossfadeLaw;
+                setMixLaw(nextLaw);
+                handleMixChange(wetMix, nextLaw);
+              }}
+              className="bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-200"
+            >
+              <option value="linear">Linear</option>
+              <option value="equalPower">Equal-Power</option>
+            </select>
+            <span className="font-mono font-bold text-amber-300">{Math.round(wetMix * 100)}%</span>
+          </div>
+        </div>
+        <input
+          type="range"
+          data-testid="musical-control-mix"
+          min={0}
+          max={1}
+          step={0.01}
+          value={wetMix}
+          onChange={(e) => handleMixChange(parseFloat(e.target.value))}
+          className="w-full accent-amber-500"
+        />
+      </div>
+
+      {/* Decay */}
+      <div className="space-y-1.5">
+        <div className="flex justify-between">
+          <span className="font-semibold text-slate-200 uppercase">Decay (RT60)</span>
+          <span className="font-mono font-bold text-emerald-400">{rt60Sec.toFixed(2)} s</span>
+        </div>
+        <input
+          type="range"
+          data-testid="musical-control-decay"
+          min={0.35}
+          max={12.0}
+          step={0.05}
+          value={rt60Sec}
+          onChange={(e) => setFdnParams({ rt60Sec: parseFloat(e.target.value) })}
+          className="w-full accent-emerald-500"
+        />
+      </div>
+
+      {/* Damping (In-loop HF absorption) */}
+      <div className="space-y-1.5">
+        <div className="flex justify-between">
+          <span className="font-semibold text-slate-200 uppercase">Damping (In-Loop HF)</span>
+          <span className="font-mono text-slate-300">
+            {Math.round(dampingNorm * 100)}% <span className="text-slate-500">(HF {hfRatio.toFixed(2)}×)</span>
+          </span>
+        </div>
+        <input
+          type="range"
+          data-testid="musical-control-damping"
+          min={0}
+          max={1}
+          step={0.01}
+          value={dampingNorm}
+          onChange={(e) => {
+            const d = parseFloat(e.target.value);
+            setFdnParams({ hfDecayRatio: Number((0.88 - 0.68 * d).toFixed(3)) });
+          }}
+          className="w-full accent-emerald-500"
+        />
+      </div>
+
+      {/* Bass Decay */}
+      <div className="space-y-1.5">
+        <div className="flex justify-between">
+          <span className="font-semibold text-slate-200 uppercase">Bass Decay (LF Mult)</span>
+          <span className="font-mono text-slate-300">{lfRatio.toFixed(2)}×</span>
+        </div>
+        <input
+          type="range"
+          data-testid="musical-control-bass-decay"
+          min={0.5}
+          max={1.35}
+          step={0.01}
+          value={lfRatio}
+          onChange={(e) => setFdnParams({ lfDecayRatio: parseFloat(e.target.value) })}
+          className="w-full accent-emerald-500"
+        />
+      </div>
+
+      {/* Diffusion */}
+      {inDiffNode && (
+        <div className="space-y-1.5">
+          <div className="flex justify-between">
+            <span className="font-semibold text-slate-200 uppercase">Diffusion Gain</span>
+            <span className="font-mono text-slate-300">{inDiffGain.toFixed(2)}</span>
+          </div>
+          <input
+            type="range"
+            data-testid="musical-control-diffusion"
+            min={0}
+            max={0.72}
+            step={0.01}
+            value={inDiffGain}
+            onChange={(e) => handleDiffusionChange(parseFloat(e.target.value))}
+            className="w-full accent-indigo-400"
+          />
+        </div>
+      )}
+
+      {/* Mod Amount & Rate */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <div className="flex justify-between">
+            <span className="font-semibold text-slate-200 uppercase text-[11px]">Mod Depth</span>
+            <span className="font-mono text-violet-300">{modDepthMs.toFixed(2)} ms</span>
+          </div>
+          <input
+            type="range"
+            data-testid="musical-control-mod-depth"
+            min={0}
+            max={1.2}
+            step={0.02}
+            value={modDepthMs}
+            onChange={(e) => setFdnParams({ modDepthMs: parseFloat(e.target.value) })}
+            className="w-full accent-violet-400"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex justify-between">
+            <span className="font-semibold text-slate-200 uppercase text-[11px]">Mod Rate</span>
+            <span className="font-mono text-violet-300">{modRateHz.toFixed(2)} Hz</span>
+          </div>
+          <input
+            type="range"
+            data-testid="musical-control-mod-rate"
+            min={0.05}
+            max={2.0}
+            step={0.02}
+            value={modRateHz}
+            onChange={(e) => setFdnParams({ modRateHz: parseFloat(e.target.value) })}
+            className="w-full accent-violet-400"
+          />
+        </div>
+      </div>
+
+      {/* Freeze */}
+      <button
+        data-testid="musical-control-freeze"
+        onClick={() => setFdnParams({ freeze: freezeOn ? 0 : 1 })}
+        className={`w-full py-2.5 rounded-xl font-semibold border transition-colors flex items-center justify-center gap-2 ${
+          freezeOn
+            ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+            : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-cyan-500/50'
+        }`}
+      >
+        <Snowflake size={15} />
+        <span>{freezeOn ? 'FREEZE ACTIVE (STATIC_SAFE_FREEZE)' : 'Engage Safe Freeze'}</span>
+      </button>
+
+      {/* Structural Controls — explicitly separated */}
+      <div className="border-t border-slate-800 pt-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            Structural Parameters
+          </span>
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-950/60 border border-amber-700/50 text-amber-200">
+            RECOMPILE / SEPARATE RAM
+          </span>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex justify-between">
+            <span className="font-semibold text-slate-300">Size Scale</span>
+            <span className="font-mono text-amber-300">{sizeScale.toFixed(2)}×</span>
+          </div>
+          <input
+            type="range"
+            data-testid="musical-control-size"
+            min={0.65}
+            max={1.45}
+            step={0.05}
+            value={sizeScale}
+            onChange={(e) => setFdnParams({ sizeScale: parseFloat(e.target.value) })}
+            className="w-full accent-amber-500"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex justify-between">
+            <span className="font-semibold text-slate-300">Pre-Delay Budget Preview</span>
+            <span className="font-mono text-amber-300">
+              {preDelayMs} ms (+{preDelayMem.stereoFloat32KiB.toFixed(2)} KiB)
+            </span>
+          </div>
+          <input
+            type="range"
+            data-testid="musical-control-predelay-preview"
+            min={0}
+            max={100}
+            step={5}
+            value={preDelayMs}
+            onChange={(e) => setPreDelayMs(parseInt(e.target.value, 10))}
+            className="w-full accent-amber-500"
+          />
+          <div className="text-[10px] text-slate-500">
+            Accounted separately from compact tank RAM ({preDelayMem.stereoFloat32Bytes} B stereo Float32 @ 48 kHz).
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

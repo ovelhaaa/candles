@@ -1,0 +1,65 @@
+{
+  "milestone": "M3.5",
+  "reportType": "release_qualification",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:41:23.156Z",
+    "sampleRate": 48000
+  },
+  "technicalQualificationStatus": "PASS",
+  "humanListeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "cppPrototypeStatus": "CPP_PROTOTYPE_PENDING",
+  "primaryReferenceCandidate": {
+    "id": "sig-v1-selective",
+    "version": "1.0.0",
+    "effectiveConfigDigest": "bb0f1a9a3a8724065bc307e5884b57d9"
+  },
+  "gates": {
+    "foundation_integrity_m3_5_0_a_to_i": {
+      "status": "PASS",
+      "detail": "All Phase-A integrity fixes (A..I) verified against live runtime & negative gate tests."
+    },
+    "legacy_golden_baselines_9_of_9": {
+      "status": "PASS",
+      "detail": "Verified 9/9 bit-exact baselines with 0 failures."
+    },
+    "causal_golden_baselines_9_of_9": {
+      "status": "PASS",
+      "detail": "Verified 9/9 bit-exact baselines with 0 failures."
+    },
+    "historical_38_presets_canonical_hashes": {
+      "status": "PASS",
+      "detail": "38/38 historical presets hashed and untouched."
+    },
+    "reference_dsp_package_and_14_fixtures": {
+      "status": "PASS",
+      "detail": "Round-trip passed=true, fixtures=14/14, Float32 maxErr=4.7684e-7."
+    },
+    "parameter_extremes_and_blocksize_independence": {
+      "status": "PASS",
+      "detail": "Block sizes 1..256 bit-exact=true, extremes=10/10."
+    },
+    "extended_stability_limiter_off_zero_recovery": {
+      "status": "PASS",
+      "detail": "7/7 passed, faults=0, recoveries=0."
+    },
+    "memory_budgets_micro_signature_velvet_horizon": {
+      "status": "PASS",
+      "detail": "Micro <=16K & <=8K, Signature <=24K, Velvet <=32K & <=64K, Horizon Freeze hold/exit verified."
+    },
+    "multi_rate_multi_block_benchmarks": {
+      "status": "PASS",
+      "detail": "All 44.1/48/96 kHz × 32..256 block benchmarks realtimeFactor > 1.0 with 0 faults."
+    },
+    "chromium_browser_qualification": {
+      "status": "PASS",
+      "detail": "Live Chromium verification on / and /candles/: PASS."
+    },
+    "human_listening_qualification": {
+      "status": "BLOCKED",
+      "detail": "LISTENING_QUALIFICATION_PENDING — 8 controlled sessions prepared & verified fault-free; awaits real human listening evaluation."
+    }
+  }
+}

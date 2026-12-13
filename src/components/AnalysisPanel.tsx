@@ -46,6 +46,7 @@ import {
   SpectrumCanvas,
   StereoCorrCanvas,
 } from './analysis/AnalysisCharts';
+import { ListeningQualificationTab } from './analysis/ListeningQualificationTab';
 
 type AnalysisTab =
   | 'overview'
@@ -55,7 +56,8 @@ type AnalysisTab =
   | 'stereo'
   | 'density'
   | 'diagnostics'
-  | 'compare';
+  | 'compare'
+  | 'listening';
 
 function fmtSec(m: DecayMetric | undefined): string {
   if (!m || !m.valid || m.valueSec === null) return '— (invalid)';
@@ -293,6 +295,7 @@ export function AnalysisPanel() {
     { id: 'density', label: 'Density' },
     { id: 'diagnostics', label: 'Diagnostics' },
     { id: 'compare', label: `A/B (${snapshots.length})` },
+    { id: 'listening', label: 'Listening' },
   ];
 
   const badgeTone = (cls: string) =>
@@ -598,7 +601,7 @@ export function AnalysisPanel() {
             </div>
           )}
 
-          {!result && activeTab !== 'compare' && (
+          {!result && activeTab !== 'compare' && activeTab !== 'listening' && (
             <div className="py-12 text-center text-slate-400 space-y-2">
               <Activity className="mx-auto text-slate-600" size={28} />
               <p>Run an offline deterministic analysis to inspect decay, spectrum, stereo matrix, and echo density.</p>
@@ -1351,6 +1354,11 @@ export function AnalysisPanel() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB: M3.5 LISTENING QUALIFICATION */}
+          {activeTab === 'listening' && (
+            <ListeningQualificationTab onNotice={(msg) => setExportNotice(msg)} />
           )}
         </div>
       </div>

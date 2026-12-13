@@ -1,0 +1,66 @@
+{
+  "id": "F03_right_impulse",
+  "name": "Right Unit Impulse (RL/RR)",
+  "purpose": "Capture right-to-left and right-to-right stereo cross-coupling response.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 103,
+  "automationEvents": [],
+  "outputDigestHex": "1654a162b3d894986bfda3d0f764c31c",
+  "peakL": 0.077445,
+  "peakR": 0.0545093,
+  "rmsDbL": -42.873,
+  "rmsDbR": -43.282,
+  "totalEnergy": 1.182918,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.0011801026,
+      "outR": -0.0061116032
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.0037985295,
+      "outR": -0.023935536
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.0059441072,
+      "outR": 0.010942972
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": -0.0013213417,
+      "outR": -0.0012779135
+    }
+  ]
+}

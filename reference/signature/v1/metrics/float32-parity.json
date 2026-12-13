@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "candles-reference-dsp-v1.0.0",
+  "candidateId": "sig-v1-selective",
+  "checks": [
+    {
+      "fixtureId": "F04_center_impulse_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 1.6391e-7,
+        "rmsError": 7.4246e-9,
+        "snrDb": 119.86,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000002
+      },
+      "passed": true
+    },
+    {
+      "fixtureId": "F06_seeded_noise_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 4.7684e-7,
+        "rmsError": 6.2017e-8,
+        "snrDb": 119.5,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000001
+      },
+      "passed": true
+    }
+  ]
+}

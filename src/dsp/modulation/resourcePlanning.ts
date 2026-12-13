@@ -6,6 +6,7 @@
  */
 
 import { getInterpolatorSpec } from '../primitives/fractionalDelay';
+import { SINE_LUT_SHARED_BYTES } from './oscillators';
 import type { MemoryProfile } from '../memory/bufferPolicy';
 import type {
   ModulationResourceBreakdown,
@@ -110,6 +111,22 @@ export function estimateModulationResources(
     },
   ];
 
+  // M3.5.0-H: Explicitly account for shared LUT RAM (32,776 B when sine LUT is active!),
+  // coefficients, scratch, audio I/O buffers (128-sample stereo in+out), estimated stack, and peak transition RAM.
+  const usesSineLut = !plan.isStaticBitExact && (plan.mode === 'sine' || plan.mode === 'multiRateSine');
+  const sharedLutRamBytes = usesSineLut ? SINE_LUT_SHARED_BYTES : 0;
+  const readOnlyTablesBytes = usesSineLut ? SINE_LUT_SHARED_BYTES : 0;
+  // Per-line 2-section SOS absorption coefficients (10 f64/line) + matrix views + phase/depth targets
+  const coefficientsBytes = n * 10 * 8 + n * n * 8 + n * 4 * 8;
+  // Scratch vectors (rawDelayed, rView, aOutView, line telemetry accumulators)
+  const scratchBytes = n * 6 * 8;
+  // Reference 128-frame stereo Float32 I/O buffers (inL, inR, outL, outR = 4 * 128 * 4)
+  const audioIoBuffersBytes = 4 * 128 * 4;
+  // Conservative call-frame stack estimate for processBlock()
+  const estimatedStackBytes = 1024;
+  // Peak transition memory (during hot plan swap / double-buffered parameter update)
+  const peakTransitionBytes = totalDelayBufferBytes + modulatorStateBytes + interpolatorStateBytes + coefficientsBytes * 2;
+
   return {
     dimension: n,
     memoryProfile,
@@ -123,6 +140,13 @@ export function estimateModulationResources(
     modulatorStateBytes,
     interpolatorStateBytes,
     totalModulationOverheadBytes,
+    sharedLutRamBytes,
+    readOnlyTablesBytes,
+    coefficientsBytes,
+    scratchBytes,
+    audioIoBuffersBytes,
+    estimatedStackBytes,
+    peakTransitionBytes,
     opsPerSample: {
       modulatorAddSub: modAddSub,
       modulatorMul: modMul,

@@ -1296,6 +1296,134 @@ async function main() {
       modSweepRowCount >= 4 &&
       modApplyBtnWorked;
 
+    // ------------------------------------------------------------------
+    // 4l. M3.5 Signature Series, Musical Controls & Listening Qualification
+    // ------------------------------------------------------------------
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-signature-series"]', { timeout: 5000 });
+    await page.locator('[data-testid="presets-tab-signature-series"]').click();
+    await page.waitForTimeout(200);
+    const sigSeriesPresetCount = await page.locator('[data-testid^="signature-preset-"]').count();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-5-signature-presets.png') });
+
+    const sigSeriesChecks = {};
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.resumeContext();
+    });
+    for (const presetId of ['sig-v1-selective', 'sig-micro-16k', 'velvet-v1-standard', 'horizon-v1-balanced']) {
+      if (!(await page.locator(`[data-testid="signature-preset-${presetId}"]`).isVisible().catch(() => false))) {
+        await page.locator('button[title="Presets"]').click();
+        await page.waitForSelector('[data-testid="presets-tab-signature-series"]', { timeout: 5000 });
+        await page.locator('[data-testid="presets-tab-signature-series"]').click();
+        await page.waitForTimeout(150);
+      }
+      await page.locator(`[data-testid="signature-preset-${presetId}"]`).click();
+      await page.waitForFunction(() => {
+        const st = window.__candlesRuntime?.audioEngine?.getRuntimeStatus?.();
+        return Boolean(st && st.activeEngine === 'causal_topological_v1' && st.runtimeState === 'ACTIVE');
+      }, { timeout: 15000 });
+
+      const check = await page.evaluate(async () => {
+        const { audioEngine, useStore } = window.__candlesRuntime;
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        await audioEngine.resumeContext();
+        let observedPeak = 0;
+        const listener = (l, r) => { observedPeak = Math.max(observedPeak, l, r); };
+        audioEngine.peakListeners.push(listener);
+        audioEngine.playTestImpulse();
+        await sleep(350);
+        const idx = audioEngine.peakListeners.indexOf(listener);
+        if (idx >= 0) audioEngine.peakListeners.splice(idx, 1);
+        const diag = await audioEngine.requestWorkletDiagnostics(3000);
+        const status = audioEngine.getRuntimeStatus();
+        return {
+          presetName: useStore.getState().currentPresetName,
+          activeEngine: status.activeEngine,
+          runtimeState: status.runtimeState,
+          observedPeak: Number(observedPeak.toFixed(6)),
+          faultCount: diag?.performance?.faultCount ?? status.performance?.faultCount ?? 0,
+          memoryBytes: diag?.performance?.memoryBytes ?? status.performance?.memoryBytes ?? 0,
+        };
+      });
+      sigSeriesChecks[presetId] = check;
+    }
+
+    // Re-load Signature Selective and inspect Musical Controls in Properties drawer
+    await page.locator('button[title="Presets"]').click();
+    await page.waitForSelector('[data-testid="presets-tab-signature-series"]', { timeout: 5000 });
+    await page.locator('[data-testid="presets-tab-signature-series"]').click();
+    await page.waitForTimeout(150);
+    await page.locator('[data-testid="signature-preset-sig-v1-selective"]').click();
+    await page.waitForTimeout(300);
+
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      const fdn = st.nodes.find((n) => n.type === 'stereoFdn');
+      if (fdn) {
+        st.setSelectedNode(fdn);
+        st.setPropertiesOpen(true);
+      }
+    });
+    await page.waitForSelector('[data-testid="properties-mode-musical"]', { timeout: 5000 });
+    await page.locator('[data-testid="properties-mode-musical"]').click();
+    await page.waitForSelector('[data-testid="musical-controls-panel"]', { timeout: 5000 });
+    const musicalControlsVisible = await page.locator('[data-testid="musical-controls-panel"]').isVisible();
+    const musicalMixLawVisible = await page.locator('[data-testid="musical-mix-law"]').isVisible();
+    const musicalFreezeVisible = await page.locator('[data-testid="musical-control-freeze"]').isVisible();
+    await page.locator('[data-testid="musical-control-freeze"]').click();
+    await page.waitForTimeout(180);
+    await page.locator('[data-testid="musical-control-freeze"]').click();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-5-musical-controls.png') });
+
+    // Switch back to Advanced mode briefly to confirm non-breaking preservation
+    await page.locator('[data-testid="properties-mode-advanced"]').click();
+    await page.waitForTimeout(150);
+    const advancedModeRestored = !(await page.locator('[data-testid="musical-controls-panel"]').isVisible().catch(() => false));
+    await page.evaluate(() => {
+      const st = window.__candlesRuntime.useStore.getState();
+      st.setSelectedNode(null);
+      st.setPropertiesOpen(false);
+    });
+
+    // Open Analysis Panel -> Listening tab (8 priority sessions, RMS match, Blind A/B/X, Reference Package export)
+    await page.locator('button[title="Acoustic Analysis"]').click();
+    await page.waitForSelector('[data-testid="analysis-tab-listening"]', { timeout: 5000 });
+    await page.locator('[data-testid="analysis-tab-listening"]').click();
+    await page.waitForSelector('[data-testid="listening-qualification-tab"]', { timeout: 5000 });
+    const listeningBadgeText = (await page.locator('[data-testid="listening-status-badge"]').textContent())?.trim() || '';
+    const listeningSessionCount = await page.locator('[data-testid="listening-session-select"] option').count();
+
+    await page.locator('[data-testid="listening-blind-abx-toggle"]').click();
+    await page.waitForTimeout(120);
+    await page.locator('[data-testid="listening-render-session-btn"]').click();
+    await page.waitForSelector('[data-testid="listening-ab-player"]', { timeout: 20000 });
+    const listeningAbPlayerVisible = await page.locator('[data-testid="listening-ab-player"]').isVisible();
+    const listeningSlotXVisible = await page.locator('[data-testid="listening-slot-x"]').isVisible();
+    const refPackageExportBtnVisible = await page.locator('[data-testid="export-reference-package-btn"]').isVisible();
+    await page.screenshot({ path: path.join(screenshotDir, 'm3-5-listening-qualification.png') });
+
+    await page.evaluate(async () => {
+      await window.__candlesRuntime.audioEngine.suspendContext();
+      window.__candlesRuntime.useStore.getState().setAnalysisOpen(false);
+    });
+
+    const allSigSeriesAudioOk = Object.values(sigSeriesChecks).every(
+      (c) => c.activeEngine === 'causal_topological_v1' && c.runtimeState === 'ACTIVE' && c.observedPeak > 0 && c.faultCount === 0,
+    );
+    const m35BrowserOk =
+      sigSeriesPresetCount === 12 &&
+      allSigSeriesAudioOk &&
+      musicalControlsVisible &&
+      musicalMixLawVisible &&
+      musicalFreezeVisible &&
+      advancedModeRestored &&
+      listeningBadgeText === 'LISTENING_QUALIFICATION_PENDING' &&
+      listeningSessionCount === 8 &&
+      listeningAbPlayerVisible &&
+      listeningSlotXVisible &&
+      refPackageExportBtnVisible;
+
     await ctx.close();
 
     const allLegacyPresetsAudioActive = Object.values(presetChecks).every((p) => p.observedPeak > 0);
@@ -1353,7 +1481,8 @@ async function main() {
       m31BrowserOk &&
       m32BrowserOk &&
       m33BrowserOk &&
-      m34BrowserOk;
+      m34BrowserOk &&
+      m35BrowserOk;
 
     const report = {
       schemaVersion: 1,
@@ -1609,6 +1738,43 @@ async function main() {
       ],
     };
 
+    const m35BrowserReport = {
+      schemaVersion: 1,
+      milestone: 'M3.5',
+      reportType: 'browser_qualification',
+      generatedAtIso: startedAt,
+      elapsedMs: Date.now() - t0,
+      ok: m35BrowserOk && ok,
+      status: m35BrowserOk && ok ? 'PASS' : 'FAIL',
+      overallStatus: m35BrowserOk && ok ? 'PASS' : 'FAIL',
+      routesVerified: ['/', '/candles/'],
+      listeningQualificationStatus: 'LISTENING_QUALIFICATION_PENDING',
+      signatureSeriesPresets: {
+        listedPresetCount: sigSeriesPresetCount,
+        liveCausalWorkletChecks: sigSeriesChecks,
+        allSigSeriesAudioOk,
+      },
+      musicalControlsDrawer: {
+        musicalControlsVisible,
+        musicalMixLawVisible,
+        musicalFreezeVisible,
+        advancedModeRestored,
+      },
+      listeningQualificationTab: {
+        statusBadgeText: listeningBadgeText,
+        sessionCount: listeningSessionCount,
+        abPlayerRendered: listeningAbPlayerVisible,
+        blindAbxSlotXVisible: listeningSlotXVisible,
+        refPackageExportBtnVisible,
+      },
+      historicalM23ToM34BrowserGateOk: ok && m31BrowserOk && m32BrowserOk && m33BrowserOk && m34BrowserOk,
+      screenshots: [
+        'reports/screenshots/m3-5-signature-presets.png',
+        'reports/screenshots/m3-5-musical-controls.png',
+        'reports/screenshots/m3-5-listening-qualification.png',
+      ],
+    };
+
     fs.writeFileSync(path.resolve(cwd, 'reports/m1_3_1_browser_verification.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_parity.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m2_3_browser_benchmarks.json'), JSON.stringify(benchReport, null, 2) + '\n', 'utf8');
@@ -1616,13 +1782,14 @@ async function main() {
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_2_browser_qualification.json'), JSON.stringify(m32BrowserReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_3_browser_qualification.json'), JSON.stringify(m33BrowserReport, null, 2) + '\n', 'utf8');
     fs.writeFileSync(path.resolve(cwd, 'reports/m3_4_browser_qualification.json'), JSON.stringify(m34BrowserReport, null, 2) + '\n', 'utf8');
-    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m33BrowserOk, m34BrowserOk, m34BrowserReport }, null, 2));
+    fs.writeFileSync(path.resolve(cwd, 'reports/m3_5_browser_qualification.json'), JSON.stringify(m35BrowserReport, null, 2) + '\n', 'utf8');
+    console.log(JSON.stringify({ ok: report.ok, overallStatus: report.overallStatus, m31BrowserOk, m32BrowserOk, m33BrowserOk, m34BrowserOk, m35BrowserOk, m35BrowserReport }, null, 2));
 
-    if (!ok || !m31BrowserOk || !m32BrowserOk || !m33BrowserOk || !m34BrowserOk) {
-      console.error('M2.3 / M3.1 / M3.2 / M3.3 / M3.4 browser qualification FAILED.');
+    if (!ok || !m31BrowserOk || !m32BrowserOk || !m33BrowserOk || !m34BrowserOk || !m35BrowserOk) {
+      console.error('M2.3 / M3.1 / M3.2 / M3.3 / M3.4 / M3.5 browser qualification FAILED.');
       process.exitCode = 1;
     } else {
-      console.log('M2.3 + M3.1 + M3.2 + M3.3 + M3.4 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
+      console.log('M2.3 + M3.1 + M3.2 + M3.3 + M3.4 + M3.5 browser qualification PASSED on minified Vite production build (root `/` & `/candles/`).');
     }
   } finally {
     if (browser) await browser.close().catch(() => {});

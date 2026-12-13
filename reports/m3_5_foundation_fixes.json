@@ -1,0 +1,76 @@
+{
+  "milestone": "M3.5",
+  "reportType": "foundation_integrity_fixes",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:41:23.156Z",
+    "sampleRate": 48000
+  },
+  "fixes": {
+    "M3.5.0-A_honest_gate_validator": {
+      "status": "PASS",
+      "m34HardcodedPassEliminated": true,
+      "negativeTestOutcomes": {
+        "missingArtifact": "NOT_RUN",
+        "corruptedJson": "FAIL",
+        "oneFailedBaseline": "FAIL",
+        "wrongCount": "FAIL",
+        "wrongRevision": "FAIL"
+      }
+    },
+    "M3.5.0-B_auto_generated_dsp_spec_sync": {
+      "status": "PASS",
+      "extractionTapPosition": "PRE_ABSORPTION_TAP",
+      "effectiveConfigDigest": "bb0f1a9a3a8724065bc307e5884b57d9",
+      "specDocumentVerifiedOnDisk": true
+    },
+    "M3.5.0-C_ltv_vs_lti_stability_distinction": {
+      "status": "PASS",
+      "sampleLtvClassification": "LTV_EMPIRICALLY_QUALIFIED",
+      "isStaticProofOnly": false
+    },
+    "M3.5.0-D_tightened_freeze_eligibility": {
+      "status": "PASS",
+      "freezeLosslessEps": 0.000001,
+      "slightlyExpansiveRejected": {
+        "status": "FREEZE_REJECTED",
+        "operatorClass": "EXPANSIVE_UNSAFE",
+        "reason": "Feedback matrix A is expansive (spectral radius rho(A) = 1.000100 > 1 + 1e-6); lossless Freeze (|H_i|=1) would diverge."
+      },
+      "contractiveDistinguished": {
+        "status": "FREEZE_SUPPORTED",
+        "operatorClass": "CONTRACTIVE_DISSIPATIVE",
+        "reason": "Feedback matrix A is strictly contractive/dissipative (sigma_max <= 0.950000 < 1); Freeze is passive and bounded but will gradually dissipate rather than sustain indefinitely."
+      },
+      "unitaryCertified": {
+        "status": "FREEZE_SUPPORTED",
+        "operatorClass": "LOSSLESS_UNITARY",
+        "reason": "Feedback matrix A is certified unitary/lossless (sigma_max <= 1.000000, rho = 1.000000); static lossless Freeze is passive and bounded."
+      }
+    },
+    "M3.5.0-E_tank_vs_full_preset_reference": {
+      "status": "PASS",
+      "referenceReportPresent": true
+    },
+    "M3.5.0-F_extended_stability_zero_recovery": {
+      "status": "PASS",
+      "note": "Verified below across all dynamic stress cases with limiter OFF and zero recoveryEventCount tolerance."
+    },
+    "M3.5.0-G_objective_pitch_labels_and_honest_listening": {
+      "status": "PASS",
+      "pitchLabelAt0_4Cents": "LOW_ESTIMATED_PITCH_DEVIATION",
+      "listeningStatus": "LISTENING_QUALIFICATION_PENDING"
+    },
+    "M3.5.0-H_shared_lut_and_separated_ram_accounting": {
+      "status": "PASS",
+      "sharedSineLutBytes": 32776,
+      "oscillatorComparisonReportPresent": true
+    },
+    "M3.5.0-I_canonical_preset_hashes_and_18_baselines": {
+      "status": "PASS",
+      "note": "Verified in reports/m3_5_regressions.json against all 38 historical presets and 18/18 frozen baselines."
+    }
+  }
+}

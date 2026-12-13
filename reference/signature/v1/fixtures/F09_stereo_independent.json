@@ -1,0 +1,66 @@
+{
+  "id": "F09_stereo_independent",
+  "name": "Stereo Independent Input (330 Hz L / 495 Hz R)",
+  "purpose": "Verify true stereo decorrelation and channel independence.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 109,
+  "automationEvents": [],
+  "outputDigestHex": "442882cef11f1c572470c0645fb5e337",
+  "peakL": 0.8260665,
+  "peakR": 0.4738003,
+  "rmsDbL": -8.102,
+  "rmsDbR": -13.923,
+  "totalEnergy": 2344.147654,
+  "onsetSampleIndex": 468,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": -0.0065567382,
+      "outR": -0.0065567382
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.075324185,
+      "outR": 0.055390496
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.12146108,
+      "outR": 0.18355453
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.12283057,
+      "outR": 0.087913565
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.36032423,
+      "outR": 0.1964836
+    }
+  ]
+}

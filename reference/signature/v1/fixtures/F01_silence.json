@@ -1,0 +1,61 @@
+{
+  "id": "F01_silence",
+  "name": "Silence (Idle State)",
+  "purpose": "Verify exact zero rest state and absence of DC offset or self-oscillation.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 4096,
+  "seed": 101,
+  "automationEvents": [],
+  "outputDigestHex": "acd19a409677cca39b24c42bb1cb1e62",
+  "peakL": 0,
+  "peakR": 0,
+  "rmsDbL": -240,
+  "rmsDbR": -240,
+  "totalEnergy": 0,
+  "onsetSampleIndex": null,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 4095,
+      "outL": 0,
+      "outR": 0
+    }
+  ]
+}

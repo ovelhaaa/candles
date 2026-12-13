@@ -232,6 +232,90 @@ export function classifyCausalBaselineResult(params: {
   return 'UNVERIFIED_HASH_MISMATCH';
 }
 
+export interface CausalBaselineVerificationResult {
+  overallStatus: 'PASS' | 'FAIL';
+  baselineId: string;
+  summary: {
+    totalPresets: number;
+    bitExactCount: number;
+    numericMatchCount: number;
+    unverifiedMismatchCount: number;
+    failedCount: number;
+  };
+}
+
+export function verifyCausalBaselineReport(outDir: string = DEFAULT_OUT_DIR): CausalBaselineVerificationResult {
+  const manifestPath = path.join(outDir, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) {
+    return {
+      overallStatus: 'FAIL',
+      baselineId: 'missing',
+      summary: {
+        totalPresets: 0,
+        bitExactCount: 0,
+        numericMatchCount: 0,
+        unverifiedMismatchCount: 0,
+        failedCount: 1,
+      },
+    };
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+  let bitExactCount = 0;
+  let numericMatchCount = 0;
+  let unverifiedMismatchCount = 0;
+  let failureCount = 0;
+
+  for (const expected of manifest.presets) {
+    const preset = PRESETS.find((p) => p.id === expected.presetId);
+    if (!preset) {
+      failureCount++;
+      continue;
+    }
+    const actual = computeCausalPresetRecord(preset);
+    const shaMatch = actual.outputSha256 === expected.outputSha256;
+    const sigMatch =
+      actual.graphSignature === expected.graphSignature &&
+      actual.compilationSignature === expected.compilationSignature &&
+      actual.scheduleSignature === expected.scheduleSignature;
+    const sampleCountMatch = actual.sampleCount === expected.sampleCount;
+    const faultsOk = actual.faultCount === 0 && !actual.nonFiniteDetected;
+
+    const classification = classifyCausalBaselineResult({
+      shaMatch,
+      sigMatch,
+      faultsOk,
+      sampleCountMatch,
+      sampleComparison: null,
+    });
+
+    if (classification === 'BIT-EXACT') {
+      bitExactCount++;
+    } else if (classification === 'NUMERIC-MATCH') {
+      numericMatchCount++;
+    } else if (classification === 'UNVERIFIED_HASH_MISMATCH') {
+      unverifiedMismatchCount++;
+      failureCount++;
+    } else {
+      failureCount++;
+    }
+  }
+
+  const totalPresets = Array.isArray(manifest.presets) ? manifest.presets.length : 0;
+  const overallStatus = failureCount === 0 && bitExactCount === totalPresets && totalPresets > 0 ? 'PASS' : 'FAIL';
+  return {
+    overallStatus,
+    baselineId: String(manifest.baselineId ?? 'm2_3_causal'),
+    summary: {
+      totalPresets,
+      bitExactCount,
+      numericMatchCount,
+      unverifiedMismatchCount,
+      failedCount: failureCount,
+    },
+  };
+}
+
 function verifyBaseline(outDir: string) {
   const manifestPath = path.join(outDir, 'manifest.json');
   if (!fs.existsSync(manifestPath)) {

@@ -152,8 +152,8 @@ export interface ResolvedModulationPlan {
 
 export type PitchRegimeClass =
   | 'STATIC'
-  | 'SUBTLE_INVISIBLE'
-  | 'ORGANIC_WARM'
+  | 'LOW_ESTIMATED_PITCH_DEVIATION'
+  | 'MODERATE_ESTIMATED_PITCH_DEVIATION'
   | 'NOTICEABLE_MOTION'
   | 'CREATIVE_CHORUS';
 
@@ -212,6 +212,14 @@ export interface ModulationResourceBreakdown {
   modulatorStateBytes: number;
   interpolatorStateBytes: number;
   totalModulationOverheadBytes: number;
+  /** M3.5.0-H: Explicitly separated shared LUT / read-only table / scratch / I/O / stack accounting */
+  sharedLutRamBytes: number;
+  readOnlyTablesBytes: number;
+  coefficientsBytes: number;
+  scratchBytes: number;
+  audioIoBuffersBytes: number;
+  estimatedStackBytes: number;
+  peakTransitionBytes: number;
   opsPerSample: {
     modulatorAddSub: number;
     modulatorMul: number;

@@ -1,0 +1,66 @@
+{
+  "id": "F05_antiphase_impulse",
+  "name": "Anti-Phase Impulse (+1 / -1)",
+  "purpose": "Verify differential stereo handling and absence of destructive cancellation collapse.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "seed": 105,
+  "automationEvents": [],
+  "outputDigestHex": "4e6d21c57b6db5d4112e300fff479086",
+  "peakL": 0.1059373,
+  "peakR": 0.0809673,
+  "rmsDbL": -39.66,
+  "rmsDbR": -40.336,
+  "totalEnergy": 2.408473,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": 0.0011904353,
+      "outR": -0.00082659826
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.016911099,
+      "outR": 0.045215797
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": 0.0060487175,
+      "outR": -0.002796001
+    },
+    {
+      "sampleIndex": 23999,
+      "outL": 0.0032943296,
+      "outR": -0.0010080645
+    }
+  ]
+}

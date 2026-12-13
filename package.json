@@ -117,7 +117,13 @@
     "experiment:delay-design": "tsx scripts/experiment-delay-design.ts",
     "experiment:compact-signature": "tsx scripts/experiment-compact-signature.ts",
     "benchmark:modulation": "tsx scripts/benchmark-modulation.ts",
-    "report:m3-4": "tsx scripts/generate-m3-4-reports.ts"
+    "report:m3-4": "tsx scripts/generate-m3-4-reports.ts",
+    "reference:signature": "tsx scripts/generate-reference-package.ts",
+    "experiment:m3-5:signature": "tsx scripts/experiment-signature-controlled.ts",
+    "experiment:m3-5:families": "tsx scripts/experiment-families-and-resources.ts",
+    "benchmark:m3-5": "tsx scripts/benchmark-m3-5.ts",
+    "report:m3-5": "tsx scripts/generate-m3-5-reports.ts",
+    "test:m3-5": "tsx --test tests/m3_5/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

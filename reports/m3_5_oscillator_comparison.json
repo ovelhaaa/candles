@@ -1,0 +1,129 @@
+{
+  "milestone": "M3.5",
+  "experiment": "M3.5.0-H_LUT_SIZE_PRECISION_AND_Q32_PHASE",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:26:02.011Z",
+    "sampleRate": 48000
+  },
+  "currentJsSharedSineLutBytes": 32776,
+  "currentJsSharedSineLutKiB": 32.01,
+  "recommendationForCppReference": {
+    "preferredLut": "512-point or 1024-point Float32 const ROM table in Flash (2052 B or 4100 B ROM, 0 B SRAM) with Uint32 Q32 phase accumulator",
+    "lutFreeAlternative": "SmoothRandom (Xorshift32 + cubic-Hermite interpolation): 0 B LUT ROM/SRAM, deterministic integer PRNG state"
+  },
+  "variants": [
+    {
+      "intervals": 128,
+      "precision": "Float64",
+      "phaseKind": "Float64",
+      "tableBytes": 1032,
+      "maxAmplitudeErrorVsMathSin": 0.00030109,
+      "rmsAmplitudeErrorVsMathSin": 0.00015553,
+      "maxPhaseErrorRad": 2.057e-11,
+      "maxDelayPositionErrorSamples": 0.0065036,
+      "peakPitchErrorCents": 0.053986
+    },
+    {
+      "intervals": 128,
+      "precision": "Float32",
+      "phaseKind": "Q32_Uint32",
+      "tableBytes": 516,
+      "maxAmplitudeErrorVsMathSin": 0.00032026,
+      "rmsAmplitudeErrorVsMathSin": 0.00016447,
+      "maxPhaseErrorRad": 0.00011179,
+      "maxDelayPositionErrorSamples": 0.0069176,
+      "peakPitchErrorCents": 0.05583
+    },
+    {
+      "intervals": 256,
+      "precision": "Float64",
+      "phaseKind": "Float64",
+      "tableBytes": 2056,
+      "maxAmplitudeErrorVsMathSin": 0.000075292,
+      "rmsAmplitudeErrorVsMathSin": 0.000038884,
+      "maxPhaseErrorRad": 2.057e-11,
+      "maxDelayPositionErrorSamples": 0.0016263,
+      "peakPitchErrorCents": 0.026965
+    },
+    {
+      "intervals": 256,
+      "precision": "Float32",
+      "phaseKind": "Q32_Uint32",
+      "tableBytes": 1028,
+      "maxAmplitudeErrorVsMathSin": 0.00012883,
+      "rmsAmplitudeErrorVsMathSin": 0.000061463,
+      "maxPhaseErrorRad": 0.00011179,
+      "maxDelayPositionErrorSamples": 0.0027826,
+      "peakPitchErrorCents": 0.028867
+    },
+    {
+      "intervals": 512,
+      "precision": "Float64",
+      "phaseKind": "Float64",
+      "tableBytes": 4104,
+      "maxAmplitudeErrorVsMathSin": 0.000018824,
+      "rmsAmplitudeErrorVsMathSin": 0.000009721,
+      "maxPhaseErrorRad": 2.057e-11,
+      "maxDelayPositionErrorSamples": 0.00040661,
+      "peakPitchErrorCents": 0.013451
+    },
+    {
+      "intervals": 512,
+      "precision": "Float32",
+      "phaseKind": "Q32_Uint32",
+      "tableBytes": 2052,
+      "maxAmplitudeErrorVsMathSin": 0.00010287,
+      "rmsAmplitudeErrorVsMathSin": 0.000047025,
+      "maxPhaseErrorRad": 0.00011179,
+      "maxDelayPositionErrorSamples": 0.002222,
+      "peakPitchErrorCents": 0.015411
+    },
+    {
+      "intervals": 1024,
+      "precision": "Float64",
+      "phaseKind": "Float64",
+      "tableBytes": 8200,
+      "maxAmplitudeErrorVsMathSin": 0.0000047062,
+      "rmsAmplitudeErrorVsMathSin": 0.0000024303,
+      "maxPhaseErrorRad": 2.057e-11,
+      "maxDelayPositionErrorSamples": 0.00010165,
+      "peakPitchErrorCents": 0.006693
+    },
+    {
+      "intervals": 1024,
+      "precision": "Float32",
+      "phaseKind": "Q32_Uint32",
+      "tableBytes": 4100,
+      "maxAmplitudeErrorVsMathSin": 0.00010017,
+      "rmsAmplitudeErrorVsMathSin": 0.000045668,
+      "maxPhaseErrorRad": 0.00011179,
+      "maxDelayPositionErrorSamples": 0.0021636,
+      "peakPitchErrorCents": 0.0088939
+    },
+    {
+      "intervals": 4096,
+      "precision": "Float64",
+      "phaseKind": "Float64",
+      "tableBytes": 32776,
+      "maxAmplitudeErrorVsMathSin": 2.9414e-7,
+      "rmsAmplitudeErrorVsMathSin": 1.5189e-7,
+      "maxPhaseErrorRad": 2.057e-11,
+      "maxDelayPositionErrorSamples": 0.0000063533,
+      "peakPitchErrorCents": 0.0016246
+    },
+    {
+      "intervals": 4096,
+      "precision": "Float32",
+      "phaseKind": "Q32_Uint32",
+      "tableBytes": 16388,
+      "maxAmplitudeErrorVsMathSin": 0.00009971,
+      "rmsAmplitudeErrorVsMathSin": 0.000045476,
+      "maxPhaseErrorRad": 0.00011179,
+      "maxDelayPositionErrorSamples": 0.0021537,
+      "peakPitchErrorCents": 0.0039016
+    }
+  ]
+}

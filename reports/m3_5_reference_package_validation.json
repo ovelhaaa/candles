@@ -1,0 +1,79 @@
+{
+  "milestone": "M3.5",
+  "report": "reference_package_validation",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-13T20:24:39.182Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "packageId": "sig-v1-selective@1.0.0",
+  "digests": {
+    "graphDigest": "51874c58096a1c9b1d03cd6af73b5fe6",
+    "graphIrDigest": "40153c6063cf3bf844b74dcabc2679a8",
+    "effectiveConfigDigest": "bb0f1a9a3a8724065bc307e5884b57d9",
+    "matricesDigest": "beedbcd98449342c826042ba261e0299",
+    "absorptionDigest": "aaed2a476116489bf40a246437214d2c",
+    "modulationDigest": "e55c7b2c7e2fd16c7cd4494d186bbfdb",
+    "fixturesDigest": "0dfe6f706e121a663a50c421dfdb7f10"
+  },
+  "fixtureCount": 14,
+  "extractionTapPosition": "PRE_ABSORPTION_TAP",
+  "specSynced": true,
+  "roundTripValidation": {
+    "passed": true,
+    "checks": {
+      "configDigestMatch": true,
+      "tapMatch": true,
+      "coeffsMatch": true,
+      "matricesMatch": true,
+      "fixturesMatch": true,
+      "float32AllPassed": true,
+      "all14FixturesPresent": true
+    },
+    "errors": []
+  },
+  "float32Parity": [
+    {
+      "fixtureId": "F04_center_impulse_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 1.6391e-7,
+        "rmsError": 7.4246e-9,
+        "snrDb": 119.86,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000002
+      },
+      "passed": true
+    },
+    {
+      "fixtureId": "F06_seeded_noise_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 4.7684e-7,
+        "rmsError": 6.2017e-8,
+        "snrDb": 119.5,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000001
+      },
+      "passed": true
+    }
+  ],
+  "status": "PASS"
+}

@@ -1,0 +1,2787 @@
+{
+  "irSchemaVersion": 2,
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "dspContractVersion": 1,
+  "temporalSemantics": "causal_topological_v1",
+  "executionNotice": "causal_execution_headless_qualified_m2_2",
+  "conservativeCausality": false,
+  "sampleRate": 48000,
+  "memoryProfile": "compact",
+  "sourceSummary": {
+    "originalVisualNodeCount": 5,
+    "expandedDspNodeCount": 5,
+    "dspEdgeCount": 4,
+    "macroExpandedNodeCount": 0
+  },
+  "nodeTemporalResolutions": [
+    {
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "bypassed": false,
+      "isStateful": true,
+      "supportsStateSplit": true,
+      "minIntrinsicDelaySamples": 8,
+      "feedthroughPairs": [
+        {
+          "inputPortId": "in",
+          "outputPortId": "out",
+          "isControlParam": false,
+          "hasDirectFeedthrough": false,
+          "channelCoupling": "coupled_stereo",
+          "reason": "stereoFdn with dryMix === 0 and zero D reads strictly from past mono delay buffers (m_i >= 8) with zero direct feedthrough.",
+          "isConditional": true
+        },
+        {
+          "inputPortId": "param-feedbackGain",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "stereoFdn read-stage gain/damping/wetMix CV enters output extraction instantaneously.",
+          "isConditional": false
+        },
+        {
+          "inputPortId": "param-damping",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "stereoFdn read-stage gain/damping/wetMix CV enters output extraction instantaneously.",
+          "isConditional": false
+        },
+        {
+          "inputPortId": "param-wetMix",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "stereoFdn read-stage gain/damping/wetMix CV enters output extraction instantaneously.",
+          "isConditional": false
+        },
+        {
+          "inputPortId": "param-dryMix",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "stereoFdn dryMix CV enters direct feedthrough instantaneously.",
+          "isConditional": false
+        }
+      ],
+      "bypassIntroducedDirectFeedthrough": false,
+      "readStateInputPorts": [],
+      "computeInputPorts": [],
+      "writeStateInputPorts": [
+        "in"
+      ],
+      "readStateParams": [
+        "feedbackGain",
+        "damping",
+        "wetMix",
+        "freeze"
+      ],
+      "computeParams": [],
+      "writeStateParams": [
+        "dimension",
+        "matrixFamily",
+        "sparseMode",
+        "injectionFamily",
+        "extractionFamily",
+        "coupling",
+        "delayStrategy",
+        "minDelayMs",
+        "maxDelayMs",
+        "freeze",
+        "seed",
+        "matrixA",
+        "matrixB",
+        "matrixC"
+      ],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "causalityAssumptions": [
+        {
+          "nodeId": "fdn",
+          "nodeType": "stereoFdn",
+          "paramName": "dryMix",
+          "kind": "zero_gain",
+          "expectedValue": 0,
+          "note": "Schedule assumes stereoFdn.dryMix === 0 and D === 0 (strictly delayed READ_STATE); setting dryMix !== 0 introduces direct feedthrough and requires recompilation."
+        },
+        {
+          "nodeId": "fdn",
+          "nodeType": "stereoFdn",
+          "paramName": "bypassed",
+          "kind": "active_not_bypassed",
+          "expectedValue": false,
+          "note": "Active stereoFdn with dryMix === 0 breaks external algebraic loops via internal mono delays m_i >= 8."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "nodeId": "in",
+      "nodeType": "audioIn",
+      "bypassed": false,
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "minIntrinsicDelaySamples": 0,
+      "feedthroughPairs": [],
+      "bypassIntroducedDirectFeedthrough": false,
+      "readStateInputPorts": [],
+      "computeInputPorts": [],
+      "writeStateInputPorts": [],
+      "readStateParams": [],
+      "computeParams": [],
+      "writeStateParams": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "causalityAssumptions": [],
+      "notes": []
+    },
+    {
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "bypassed": false,
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "minIntrinsicDelaySamples": 0,
+      "feedthroughPairs": [
+        {
+          "inputPortId": "in",
+          "outputPortId": "out",
+          "isControlParam": false,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "independent_lr",
+          "reason": "Causal diffuserBank preserves direct feedthrough (-1)^K * prod(g_k) * x[n] (gain=0.63, gainCV=false, conservative=false).",
+          "isConditional": true
+        },
+        {
+          "inputPortId": "param-gain",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "diffuserBank param-gain enters stage output instantaneously.",
+          "isConditional": false
+        }
+      ],
+      "bypassIntroducedDirectFeedthrough": false,
+      "readStateInputPorts": [],
+      "computeInputPorts": [
+        "in"
+      ],
+      "writeStateInputPorts": [],
+      "readStateParams": [],
+      "computeParams": [
+        "stages",
+        "strategy",
+        "minDelayMs",
+        "maxDelayMs",
+        "gain",
+        "pattern",
+        "seed",
+        "stereoSpread"
+      ],
+      "writeStateParams": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "causalityAssumptions": [],
+      "notes": []
+    },
+    {
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "bypassed": false,
+      "isStateful": false,
+      "supportsStateSplit": false,
+      "minIntrinsicDelaySamples": 0,
+      "feedthroughPairs": [
+        {
+          "inputPortId": "in",
+          "outputPortId": "__sink__",
+          "isControlParam": false,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "independent_lr",
+          "reason": "AudioOut consumes input signal instantaneously.",
+          "isConditional": false
+        },
+        {
+          "inputPortId": "param-gain",
+          "outputPortId": "__sink__",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "AudioOut gain CV scales host output instantaneously.",
+          "isConditional": false
+        }
+      ],
+      "bypassIntroducedDirectFeedthrough": false,
+      "readStateInputPorts": [],
+      "computeInputPorts": [
+        "in"
+      ],
+      "writeStateInputPorts": [],
+      "readStateParams": [],
+      "computeParams": [
+        "gain",
+        "limiter"
+      ],
+      "writeStateParams": [],
+      "primaryOutputPorts": [],
+      "causalityAssumptions": [],
+      "notes": []
+    },
+    {
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "bypassed": false,
+      "isStateful": true,
+      "supportsStateSplit": false,
+      "minIntrinsicDelaySamples": 0,
+      "feedthroughPairs": [
+        {
+          "inputPortId": "in",
+          "outputPortId": "out",
+          "isControlParam": false,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "independent_lr",
+          "reason": "Causal diffuserBank preserves direct feedthrough (-1)^K * prod(g_k) * x[n] (gain=0.56, gainCV=false, conservative=false).",
+          "isConditional": true
+        },
+        {
+          "inputPortId": "param-gain",
+          "outputPortId": "out",
+          "isControlParam": true,
+          "hasDirectFeedthrough": true,
+          "channelCoupling": "control_scalar",
+          "reason": "diffuserBank param-gain enters stage output instantaneously.",
+          "isConditional": false
+        }
+      ],
+      "bypassIntroducedDirectFeedthrough": false,
+      "readStateInputPorts": [],
+      "computeInputPorts": [
+        "in"
+      ],
+      "writeStateInputPorts": [],
+      "readStateParams": [],
+      "computeParams": [
+        "stages",
+        "strategy",
+        "minDelayMs",
+        "maxDelayMs",
+        "gain",
+        "pattern",
+        "seed",
+        "stereoSpread"
+      ],
+      "writeStateParams": [],
+      "primaryOutputPorts": [
+        "out"
+      ],
+      "causalityAssumptions": [],
+      "notes": []
+    }
+  ],
+  "causalityAssumptions": [
+    {
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "bypassed",
+      "kind": "active_not_bypassed",
+      "expectedValue": false,
+      "note": "Active stereoFdn with dryMix === 0 breaks external algebraic loops via internal mono delays m_i >= 8."
+    },
+    {
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "dryMix",
+      "kind": "zero_gain",
+      "expectedValue": 0,
+      "note": "Schedule assumes stereoFdn.dryMix === 0 and D === 0 (strictly delayed READ_STATE); setting dryMix !== 0 introduces direct feedthrough and requires recompilation."
+    }
+  ],
+  "signalSlots": [
+    {
+      "id": "sig:fdn:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:fdn:read_state",
+      "sourceNodeId": "fdn",
+      "sourcePortId": "out",
+      "consumerOpIds": [
+        "op:fdn:write_state",
+        "op:out_diff:route:in"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:in:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:in:io_input",
+      "sourceNodeId": "in",
+      "sourcePortId": "out",
+      "consumerOpIds": [
+        "op:in_diff:route:in"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:in_diff:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:in_diff:compute",
+      "sourceNodeId": "in_diff",
+      "sourcePortId": "out",
+      "consumerOpIds": [
+        "op:fdn:route:in"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:out_diff:out",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:out_diff:compute",
+      "sourceNodeId": "out_diff",
+      "sourcePortId": "out",
+      "consumerOpIds": [
+        "op:out:route:in"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:route:fdn:in",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:fdn:route:in",
+      "sourceNodeId": "fdn",
+      "sourcePortId": "in",
+      "consumerOpIds": [
+        "op:fdn:write_state"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:route:in_diff:in",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:in_diff:route:in",
+      "sourceNodeId": "in_diff",
+      "sourcePortId": "in",
+      "consumerOpIds": [
+        "op:in_diff:compute"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:route:out:in",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:out:route:in",
+      "sourceNodeId": "out",
+      "sourcePortId": "in",
+      "consumerOpIds": [
+        "op:out:io_output"
+      ],
+      "frameBytes": 8
+    },
+    {
+      "id": "sig:route:out_diff:in",
+      "kind": "signal",
+      "layout": "stereo",
+      "producerOpId": "op:out_diff:route:in",
+      "sourceNodeId": "out_diff",
+      "sourcePortId": "in",
+      "consumerOpIds": [
+        "op:out_diff:compute"
+      ],
+      "frameBytes": 8
+    }
+  ],
+  "parameterSlots": [
+    {
+      "id": "param:fdn:absorptionMode",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "absorptionMode",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3
+    },
+    {
+      "id": "param:fdn:absorptionTopology",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "absorptionTopology",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:coupling",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "coupling",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:customDelaysMs",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "customDelaysMs",
+      "valueKind": "number_array",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "number_array",
+        "values": []
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "empty_array"
+    },
+    {
+      "id": "param:fdn:damping",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "damping",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.18
+      },
+      "smoothingTimeMs": 8,
+      "valueSummary": 0.18
+    },
+    {
+      "id": "param:fdn:delayStrategy",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "delayStrategy",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:fdn:dimension",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "dimension",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 4
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 4
+    },
+    {
+      "id": "param:fdn:dryMix",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "dryMix",
+      "valueKind": "scalar",
+      "mutability": "conditional",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 6,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:extractionFamily",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "extractionFamily",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:feedbackGain",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "feedbackGain",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.84
+      },
+      "smoothingTimeMs": 8,
+      "valueSummary": 0.84
+    },
+    {
+      "id": "param:fdn:freeze",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "freeze",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:hfCrossoverHz",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "hfCrossoverHz",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3000
+      },
+      "smoothingTimeMs": 12,
+      "valueSummary": 3000
+    },
+    {
+      "id": "param:fdn:hfDecayRatio",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "hfDecayRatio",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.48
+      },
+      "smoothingTimeMs": 12,
+      "valueSummary": 0.48
+    },
+    {
+      "id": "param:fdn:injectionFamily",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "injectionFamily",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:lfCrossoverHz",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "lfCrossoverHz",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 240
+      },
+      "smoothingTimeMs": 12,
+      "valueSummary": 240
+    },
+    {
+      "id": "param:fdn:lfDecayRatio",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "lfDecayRatio",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1.05
+      },
+      "smoothingTimeMs": 12,
+      "valueSummary": 1.05
+    },
+    {
+      "id": "param:fdn:matrixA",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "matrixA",
+      "valueKind": "matrix",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "matrix",
+        "rows": 0,
+        "columns": 0,
+        "coefficients": [],
+        "matrixKind": "generic"
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "0x0_matrix"
+    },
+    {
+      "id": "param:fdn:matrixB",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "matrixB",
+      "valueKind": "matrix",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "matrix",
+        "rows": 0,
+        "columns": 0,
+        "coefficients": [],
+        "matrixKind": "generic"
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "0x0_matrix"
+    },
+    {
+      "id": "param:fdn:matrixC",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "matrixC",
+      "valueKind": "matrix",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "matrix",
+        "rows": 0,
+        "columns": 0,
+        "coefficients": [],
+        "matrixKind": "generic"
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "0x0_matrix"
+    },
+    {
+      "id": "param:fdn:matrixD",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "matrixD",
+      "valueKind": "matrix",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "matrix",
+        "rows": 0,
+        "columns": 0,
+        "coefficients": [],
+        "matrixKind": "generic"
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "0x0_matrix"
+    },
+    {
+      "id": "param:fdn:matrixFamily",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "matrixFamily",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:maxDelayMs",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "maxDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 28.1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 28.1
+    },
+    {
+      "id": "param:fdn:minDelayMs",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "minDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 9.7
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 9.7
+    },
+    {
+      "id": "param:fdn:modDepthMs",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modDepthMs",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.45
+      },
+      "smoothingTimeMs": 10,
+      "valueSummary": 0.45
+    },
+    {
+      "id": "param:fdn:modInterpolation",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modInterpolation",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:fdn:modLineMask",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modLineMask",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 12
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 12
+    },
+    {
+      "id": "param:fdn:modPhaseMode",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modPhaseMode",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:fdn:modRateHz",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modRateHz",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.42
+      },
+      "smoothingTimeMs": 8,
+      "valueSummary": 0.42
+    },
+    {
+      "id": "param:fdn:modRateSpread",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modRateSpread",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.25
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0.25
+    },
+    {
+      "id": "param:fdn:modSeed",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modSeed",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3401
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3401
+    },
+    {
+      "id": "param:fdn:modSmoothCurve",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modSmoothCurve",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:modulationEnabled",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modulationEnabled",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:fdn:modulationMode",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modulationMode",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:fdn:modulationSafetyPolicy",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "modulationSafetyPolicy",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:fdn:perLineDepthMs",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "perLineDepthMs",
+      "valueKind": "number_array",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "number_array",
+        "values": []
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "empty_array"
+    },
+    {
+      "id": "param:fdn:perLinePhaseNorm",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "perLinePhaseNorm",
+      "valueKind": "number_array",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "number_array",
+        "values": []
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "empty_array"
+    },
+    {
+      "id": "param:fdn:perLineRateHz",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "perLineRateHz",
+      "valueKind": "number_array",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "number_array",
+        "values": []
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "empty_array"
+    },
+    {
+      "id": "param:fdn:perLineSeeds",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "perLineSeeds",
+      "valueKind": "number_array",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "number_array",
+        "values": []
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": "empty_array"
+    },
+    {
+      "id": "param:fdn:rt60Sec",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "rt60Sec",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2.8
+      },
+      "smoothingTimeMs": 12,
+      "valueSummary": 2.8
+    },
+    {
+      "id": "param:fdn:seed",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "seed",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3308
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3308
+    },
+    {
+      "id": "param:fdn:sizeScale",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "sizeScale",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:fdn:sparseMode",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "sparseMode",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:fdn:wetMix",
+      "kind": "parameter",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "paramName": "wetMix",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 6,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:in_diff:gain",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "mutability": "conditional",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.63
+      },
+      "smoothingTimeMs": 8,
+      "valueSummary": 0.63
+    },
+    {
+      "id": "param:in_diff:maxDelayMs",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "maxDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 7.3
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 7.3
+    },
+    {
+      "id": "param:in_diff:minDelayMs",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "minDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2.1
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2.1
+    },
+    {
+      "id": "param:in_diff:pattern",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "pattern",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:in_diff:seed",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "seed",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3308
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3308
+    },
+    {
+      "id": "param:in_diff:stages",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "stages",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3
+    },
+    {
+      "id": "param:in_diff:stereoSpread",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "stereoSpread",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.36
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0.36
+    },
+    {
+      "id": "param:in_diff:strategy",
+      "kind": "parameter",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "strategy",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:out:gain",
+      "kind": "parameter",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1
+      },
+      "smoothingTimeMs": 6,
+      "valueSummary": 1
+    },
+    {
+      "id": "param:out:limiter",
+      "kind": "parameter",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "paramName": "limiter",
+      "valueKind": "scalar",
+      "mutability": "runtime_mutable",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0
+    },
+    {
+      "id": "param:out_diff:gain",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "gain",
+      "valueKind": "scalar",
+      "mutability": "conditional",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.56
+      },
+      "smoothingTimeMs": 8,
+      "valueSummary": 0.56
+    },
+    {
+      "id": "param:out_diff:maxDelayMs",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "maxDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 5.3
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 5.3
+    },
+    {
+      "id": "param:out_diff:minDelayMs",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "minDelayMs",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 1.7
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 1.7
+    },
+    {
+      "id": "param:out_diff:pattern",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "pattern",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:out_diff:seed",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "seed",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 3318
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 3318
+    },
+    {
+      "id": "param:out_diff:stages",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "stages",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    },
+    {
+      "id": "param:out_diff:stereoSpread",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "stereoSpread",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 0.42
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 0.42
+    },
+    {
+      "id": "param:out_diff:strategy",
+      "kind": "parameter",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "paramName": "strategy",
+      "valueKind": "scalar",
+      "mutability": "structural",
+      "hasCvModulation": false,
+      "cvSignalSlotId": null,
+      "value": {
+        "kind": "scalar",
+        "value": 2
+      },
+      "smoothingTimeMs": 0,
+      "valueSummary": 2
+    }
+  ],
+  "stateSlots": [
+    {
+      "id": "state:fdn",
+      "kind": "state",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "stateKind": "stereo_fdn_state",
+      "scalarFieldCount": 64,
+      "logicalBytes": 256,
+      "fields": [
+        {
+          "name": "lpState",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 0
+        },
+        {
+          "name": "lpNext",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 0
+        },
+        {
+          "name": "rVec",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 0
+        },
+        {
+          "name": "aOut",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 0
+        },
+        {
+          "name": "lineMeta",
+          "format": "int32",
+          "length": 32,
+          "initialValue": 0
+        }
+      ],
+      "readerOpIds": [
+        "op:fdn:read_state",
+        "op:fdn:write_state"
+      ],
+      "writerOpIds": [
+        "op:fdn:write_state"
+      ],
+      "initialValuePolicy": "zeroed_deterministic"
+    },
+    {
+      "id": "state:in_diff",
+      "kind": "state",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "stateKind": "diffuser_bank_state",
+      "scalarFieldCount": 50,
+      "logicalBytes": 200,
+      "fields": [
+        {
+          "name": "stageMults",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 1
+        },
+        {
+          "name": "stageMeta",
+          "format": "int32",
+          "length": 42,
+          "initialValue": 0
+        }
+      ],
+      "readerOpIds": [
+        "op:in_diff:compute"
+      ],
+      "writerOpIds": [
+        "op:in_diff:compute"
+      ],
+      "initialValuePolicy": "zeroed_deterministic"
+    },
+    {
+      "id": "state:out_diff",
+      "kind": "state",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "stateKind": "diffuser_bank_state",
+      "scalarFieldCount": 50,
+      "logicalBytes": 200,
+      "fields": [
+        {
+          "name": "stageMults",
+          "format": "float64",
+          "length": 8,
+          "initialValue": 1
+        },
+        {
+          "name": "stageMeta",
+          "format": "int32",
+          "length": 42,
+          "initialValue": 0
+        }
+      ],
+      "readerOpIds": [
+        "op:out_diff:compute"
+      ],
+      "writerOpIds": [
+        "op:out_diff:compute"
+      ],
+      "initialValuePolicy": "zeroed_deterministic"
+    }
+  ],
+  "bufferSlots": [
+    {
+      "id": "buf:fdn",
+      "kind": "buffer",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "channels": 1,
+      "sampleFormat": "float32",
+      "requestedDelayMs": 70.88,
+      "modulationMarginMs": 1.08,
+      "requiredSamples": 3402,
+      "interpolationGuardSamples": 84,
+      "capacitySamples": 3486,
+      "allocatedBytes": 13944,
+      "profile": "compact",
+      "reason": "compact stereoFdn (N=4, mod=multiRateSine/cubic): 4 mono Float32 delay lines (3486 samples total, 13944 B; saves 13944 B vs stereo-duplicated lines)",
+      "readerOpIds": [
+        "op:fdn:read_state"
+      ],
+      "writerOpIds": [
+        "op:fdn:write_state"
+      ]
+    },
+    {
+      "id": "buf:in_diff",
+      "kind": "buffer",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "channels": 2,
+      "sampleFormat": "float32",
+      "requestedDelayMs": 13.48,
+      "modulationMarginMs": 0,
+      "requiredSamples": 653,
+      "interpolationGuardSamples": 0,
+      "capacitySamples": 653,
+      "allocatedBytes": 5224,
+      "profile": "compact",
+      "reason": "compact diffuserBank (3 stages, primeOriented): contiguous stereo buffer (653 samples/ch)",
+      "readerOpIds": [
+        "op:in_diff:compute"
+      ],
+      "writerOpIds": [
+        "op:in_diff:compute"
+      ]
+    },
+    {
+      "id": "buf:out_diff",
+      "kind": "buffer",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "channels": 2,
+      "sampleFormat": "float32",
+      "requestedDelayMs": 7.13,
+      "modulationMarginMs": 0,
+      "requiredSamples": 346,
+      "interpolationGuardSamples": 0,
+      "capacitySamples": 346,
+      "allocatedBytes": 2768,
+      "profile": "compact",
+      "reason": "compact diffuserBank (2 stages, primeOriented): contiguous stereo buffer (346 samples/ch)",
+      "readerOpIds": [
+        "op:out_diff:compute"
+      ],
+      "writerOpIds": [
+        "op:out_diff:compute"
+      ]
+    }
+  ],
+  "routingDescriptors": [
+    {
+      "id": "route:fdn:in",
+      "targetNodeId": "fdn",
+      "targetPortId": "in",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:fdn:in",
+      "transfers": [
+        {
+          "edgeId": "e2",
+          "sourceNodeId": "in_diff",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in_diff:out",
+          "sourceChannel": "both",
+          "targetChannel": "both",
+          "accumulationOrder": 0
+        }
+      ],
+      "fanInCount": 1
+    },
+    {
+      "id": "route:in_diff:in",
+      "targetNodeId": "in_diff",
+      "targetPortId": "in",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:in_diff:in",
+      "transfers": [
+        {
+          "edgeId": "e1",
+          "sourceNodeId": "in",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:in:out",
+          "sourceChannel": "both",
+          "targetChannel": "both",
+          "accumulationOrder": 0
+        }
+      ],
+      "fanInCount": 1
+    },
+    {
+      "id": "route:out:in",
+      "targetNodeId": "out",
+      "targetPortId": "in",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:out:in",
+      "transfers": [
+        {
+          "edgeId": "e4",
+          "sourceNodeId": "out_diff",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:out_diff:out",
+          "sourceChannel": "both",
+          "targetChannel": "both",
+          "accumulationOrder": 0
+        }
+      ],
+      "fanInCount": 1
+    },
+    {
+      "id": "route:out_diff:in",
+      "targetNodeId": "out_diff",
+      "targetPortId": "in",
+      "isControlPort": false,
+      "outputSignalSlotId": "sig:route:out_diff:in",
+      "transfers": [
+        {
+          "edgeId": "e3",
+          "sourceNodeId": "fdn",
+          "sourcePortId": "out",
+          "sourceSignalSlotId": "sig:fdn:out",
+          "sourceChannel": "both",
+          "targetChannel": "both",
+          "accumulationOrder": 0
+        }
+      ],
+      "fanInCount": 1
+    }
+  ],
+  "operations": [
+    {
+      "id": "op:fdn:read_state",
+      "kind": "READ_STATE",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "label": "stereoFdn.read_state (fdn)",
+      "bypassed": false,
+      "inputBindings": [],
+      "outputBindings": [
+        {
+          "portId": "out",
+          "signalSlotId": "sig:fdn:out"
+        }
+      ],
+      "inputSignalSlotIds": [],
+      "outputSignalSlotIds": [
+        "sig:fdn:out"
+      ],
+      "parameterSlotIds": [
+        "param:fdn:damping",
+        "param:fdn:feedbackGain",
+        "param:fdn:freeze",
+        "param:fdn:wetMix"
+      ],
+      "readStateSlotIds": [
+        "state:fdn"
+      ],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [
+        "buf:fdn"
+      ],
+      "writeBufferSlotIds": [],
+      "outputPortIds": [
+        "out"
+      ],
+      "inputPortIds": [],
+      "traceability": {
+        "dspNodeId": "fdn",
+        "dspNodeType": "stereoFdn",
+        "visualNodeId": "fdn"
+      }
+    },
+    {
+      "id": "op:fdn:route:in",
+      "kind": "ROUTE_SIGNAL",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "label": "route -> fdn.in (1x)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "src-0",
+          "signalSlotId": "sig:in_diff:out",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:fdn:in"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:in_diff:out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:fdn:in"
+      ],
+      "parameterSlotIds": [],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "routingDescriptorId": "route:fdn:in",
+      "outputPortIds": [
+        "in"
+      ],
+      "inputPortIds": [
+        "src-0"
+      ],
+      "traceability": {
+        "dspNodeId": "fdn",
+        "dspNodeType": "stereoFdn",
+        "visualNodeId": "fdn",
+        "sourceEdgeIds": [
+          "e2"
+        ]
+      }
+    },
+    {
+      "id": "op:fdn:write_state",
+      "kind": "WRITE_STATE",
+      "nodeId": "fdn",
+      "nodeType": "stereoFdn",
+      "label": "stereoFdn.write_state (fdn)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "out",
+          "signalSlotId": "sig:fdn:out",
+          "isControlPort": false,
+          "defaultValue": 0
+        },
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:fdn:in",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [],
+      "inputSignalSlotIds": [
+        "sig:fdn:out",
+        "sig:route:fdn:in"
+      ],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:fdn:coupling",
+        "param:fdn:delayStrategy",
+        "param:fdn:dimension",
+        "param:fdn:extractionFamily",
+        "param:fdn:freeze",
+        "param:fdn:injectionFamily",
+        "param:fdn:matrixA",
+        "param:fdn:matrixB",
+        "param:fdn:matrixC",
+        "param:fdn:matrixFamily",
+        "param:fdn:maxDelayMs",
+        "param:fdn:minDelayMs",
+        "param:fdn:seed",
+        "param:fdn:sparseMode"
+      ],
+      "readStateSlotIds": [
+        "state:fdn"
+      ],
+      "writeStateSlotIds": [
+        "state:fdn"
+      ],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [
+        "buf:fdn"
+      ],
+      "outputPortIds": [],
+      "inputPortIds": [
+        "out",
+        "in"
+      ],
+      "traceability": {
+        "dspNodeId": "fdn",
+        "dspNodeType": "stereoFdn",
+        "visualNodeId": "fdn"
+      }
+    },
+    {
+      "id": "op:in:io_input",
+      "kind": "IO_INPUT",
+      "nodeId": "in",
+      "nodeType": "audioIn",
+      "label": "audioIn (in)",
+      "bypassed": false,
+      "inputBindings": [],
+      "outputBindings": [
+        {
+          "portId": "out",
+          "signalSlotId": "sig:in:out"
+        }
+      ],
+      "inputSignalSlotIds": [],
+      "outputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "parameterSlotIds": [],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "outputPortIds": [
+        "out"
+      ],
+      "inputPortIds": [],
+      "traceability": {
+        "dspNodeId": "in",
+        "dspNodeType": "audioIn",
+        "visualNodeId": "in"
+      }
+    },
+    {
+      "id": "op:in_diff:compute",
+      "kind": "COMPUTE",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "label": "diffuserBank (in_diff)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:in_diff:in",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "out",
+          "signalSlotId": "sig:in_diff:out"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:route:in_diff:in"
+      ],
+      "outputSignalSlotIds": [
+        "sig:in_diff:out"
+      ],
+      "parameterSlotIds": [
+        "param:in_diff:gain",
+        "param:in_diff:maxDelayMs",
+        "param:in_diff:minDelayMs",
+        "param:in_diff:pattern",
+        "param:in_diff:seed",
+        "param:in_diff:stages",
+        "param:in_diff:stereoSpread",
+        "param:in_diff:strategy"
+      ],
+      "readStateSlotIds": [
+        "state:in_diff"
+      ],
+      "writeStateSlotIds": [
+        "state:in_diff"
+      ],
+      "readBufferSlotIds": [
+        "buf:in_diff"
+      ],
+      "writeBufferSlotIds": [
+        "buf:in_diff"
+      ],
+      "outputPortIds": [
+        "out"
+      ],
+      "inputPortIds": [
+        "in"
+      ],
+      "traceability": {
+        "dspNodeId": "in_diff",
+        "dspNodeType": "diffuserBank",
+        "visualNodeId": "in_diff"
+      }
+    },
+    {
+      "id": "op:in_diff:route:in",
+      "kind": "ROUTE_SIGNAL",
+      "nodeId": "in_diff",
+      "nodeType": "diffuserBank",
+      "label": "route -> in_diff.in (1x)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "src-0",
+          "signalSlotId": "sig:in:out",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:in_diff:in"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:in:out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:in_diff:in"
+      ],
+      "parameterSlotIds": [],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "routingDescriptorId": "route:in_diff:in",
+      "outputPortIds": [
+        "in"
+      ],
+      "inputPortIds": [
+        "src-0"
+      ],
+      "traceability": {
+        "dspNodeId": "in_diff",
+        "dspNodeType": "diffuserBank",
+        "visualNodeId": "in_diff",
+        "sourceEdgeIds": [
+          "e1"
+        ]
+      }
+    },
+    {
+      "id": "op:out:io_output",
+      "kind": "IO_OUTPUT",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "label": "audioOut (out)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:out:in",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [],
+      "inputSignalSlotIds": [
+        "sig:route:out:in"
+      ],
+      "outputSignalSlotIds": [],
+      "parameterSlotIds": [
+        "param:out:gain",
+        "param:out:limiter"
+      ],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "outputPortIds": [],
+      "inputPortIds": [
+        "in"
+      ],
+      "traceability": {
+        "dspNodeId": "out",
+        "dspNodeType": "audioOut",
+        "visualNodeId": "out"
+      }
+    },
+    {
+      "id": "op:out:route:in",
+      "kind": "ROUTE_SIGNAL",
+      "nodeId": "out",
+      "nodeType": "audioOut",
+      "label": "route -> out.in (1x)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "src-0",
+          "signalSlotId": "sig:out_diff:out",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:out:in"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:out_diff:out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:out:in"
+      ],
+      "parameterSlotIds": [],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "routingDescriptorId": "route:out:in",
+      "outputPortIds": [
+        "in"
+      ],
+      "inputPortIds": [
+        "src-0"
+      ],
+      "traceability": {
+        "dspNodeId": "out",
+        "dspNodeType": "audioOut",
+        "visualNodeId": "out",
+        "sourceEdgeIds": [
+          "e4"
+        ]
+      }
+    },
+    {
+      "id": "op:out_diff:compute",
+      "kind": "COMPUTE",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "label": "diffuserBank (out_diff)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:out_diff:in",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "out",
+          "signalSlotId": "sig:out_diff:out"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:route:out_diff:in"
+      ],
+      "outputSignalSlotIds": [
+        "sig:out_diff:out"
+      ],
+      "parameterSlotIds": [
+        "param:out_diff:gain",
+        "param:out_diff:maxDelayMs",
+        "param:out_diff:minDelayMs",
+        "param:out_diff:pattern",
+        "param:out_diff:seed",
+        "param:out_diff:stages",
+        "param:out_diff:stereoSpread",
+        "param:out_diff:strategy"
+      ],
+      "readStateSlotIds": [
+        "state:out_diff"
+      ],
+      "writeStateSlotIds": [
+        "state:out_diff"
+      ],
+      "readBufferSlotIds": [
+        "buf:out_diff"
+      ],
+      "writeBufferSlotIds": [
+        "buf:out_diff"
+      ],
+      "outputPortIds": [
+        "out"
+      ],
+      "inputPortIds": [
+        "in"
+      ],
+      "traceability": {
+        "dspNodeId": "out_diff",
+        "dspNodeType": "diffuserBank",
+        "visualNodeId": "out_diff"
+      }
+    },
+    {
+      "id": "op:out_diff:route:in",
+      "kind": "ROUTE_SIGNAL",
+      "nodeId": "out_diff",
+      "nodeType": "diffuserBank",
+      "label": "route -> out_diff.in (1x)",
+      "bypassed": false,
+      "inputBindings": [
+        {
+          "portId": "src-0",
+          "signalSlotId": "sig:fdn:out",
+          "isControlPort": false,
+          "defaultValue": 0
+        }
+      ],
+      "outputBindings": [
+        {
+          "portId": "in",
+          "signalSlotId": "sig:route:out_diff:in"
+        }
+      ],
+      "inputSignalSlotIds": [
+        "sig:fdn:out"
+      ],
+      "outputSignalSlotIds": [
+        "sig:route:out_diff:in"
+      ],
+      "parameterSlotIds": [],
+      "readStateSlotIds": [],
+      "writeStateSlotIds": [],
+      "readBufferSlotIds": [],
+      "writeBufferSlotIds": [],
+      "routingDescriptorId": "route:out_diff:in",
+      "outputPortIds": [
+        "in"
+      ],
+      "inputPortIds": [
+        "src-0"
+      ],
+      "traceability": {
+        "dspNodeId": "out_diff",
+        "dspNodeType": "diffuserBank",
+        "visualNodeId": "out_diff",
+        "sourceEdgeIds": [
+          "e3"
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "dep:00001",
+      "fromOpId": "op:fdn:read_state",
+      "toOpId": "op:fdn:write_state",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "sourcePortId": "out",
+      "targetPortId": "out",
+      "signalSlotId": "sig:fdn:out",
+      "reason": "Signal slot \"sig:fdn:out\" produced by \"op:fdn:read_state\" is read instantaneously by \"op:fdn:write_state\"."
+    },
+    {
+      "id": "dep:00002",
+      "fromOpId": "op:fdn:read_state",
+      "toOpId": "op:fdn:write_state",
+      "kind": "state_read_before_write",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": false,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "bufferSlotId": "buf:fdn",
+      "reason": "op:fdn:read_state must read sample n-k history from buf:fdn before op:fdn:write_state overwrites it at sample n."
+    },
+    {
+      "id": "dep:00003",
+      "fromOpId": "op:fdn:read_state",
+      "toOpId": "op:fdn:write_state",
+      "kind": "state_read_before_write",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": false,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "stateSlotId": "state:fdn",
+      "reason": "op:fdn:read_state must read sample n-k history from state:fdn before op:fdn:write_state overwrites it at sample n."
+    },
+    {
+      "id": "dep:00004",
+      "fromOpId": "op:fdn:read_state",
+      "toOpId": "op:out_diff:route:in",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "out_diff",
+      "sourcePortId": "out",
+      "targetPortId": "in",
+      "sourceEdgeId": "e3",
+      "signalSlotId": "sig:fdn:out",
+      "reason": "Signal edge \"e3\" (fdn.out -> out_diff.in) feeds signal routing instantaneously."
+    },
+    {
+      "id": "dep:00005",
+      "fromOpId": "op:fdn:route:in",
+      "toOpId": "op:fdn:write_state",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "sourcePortId": "in",
+      "targetPortId": "in",
+      "signalSlotId": "sig:route:fdn:in",
+      "reason": "Signal slot \"sig:route:fdn:in\" produced by \"op:fdn:route:in\" is read instantaneously by \"op:fdn:write_state\"."
+    },
+    {
+      "id": "dep:00006",
+      "fromOpId": "op:fdn:write_state",
+      "toOpId": "op:fdn:read_state",
+      "kind": "previous_state",
+      "enforcesWithinSampleOrder": false,
+      "isInstantaneousDataflow": false,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "bufferSlotId": "buf:fdn",
+      "reason": "op:fdn:write_state commits state/buffer history at sample n consumed by op:fdn:read_state at sample n+1 (z^-1 boundary)."
+    },
+    {
+      "id": "dep:00007",
+      "fromOpId": "op:fdn:write_state",
+      "toOpId": "op:fdn:read_state",
+      "kind": "previous_state",
+      "enforcesWithinSampleOrder": false,
+      "isInstantaneousDataflow": false,
+      "sourceNodeId": "fdn",
+      "targetNodeId": "fdn",
+      "stateSlotId": "state:fdn",
+      "reason": "op:fdn:write_state commits state/buffer history at sample n consumed by op:fdn:read_state at sample n+1 (z^-1 boundary)."
+    },
+    {
+      "id": "dep:00008",
+      "fromOpId": "op:in:io_input",
+      "toOpId": "op:in_diff:route:in",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "in",
+      "targetNodeId": "in_diff",
+      "sourcePortId": "out",
+      "targetPortId": "in",
+      "sourceEdgeId": "e1",
+      "signalSlotId": "sig:in:out",
+      "reason": "Signal edge \"e1\" (in.out -> in_diff.in) feeds signal routing instantaneously."
+    },
+    {
+      "id": "dep:00009",
+      "fromOpId": "op:in_diff:compute",
+      "toOpId": "op:fdn:route:in",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "in_diff",
+      "targetNodeId": "fdn",
+      "sourcePortId": "out",
+      "targetPortId": "in",
+      "sourceEdgeId": "e2",
+      "signalSlotId": "sig:in_diff:out",
+      "reason": "Signal edge \"e2\" (in_diff.out -> fdn.in) feeds signal routing instantaneously."
+    },
+    {
+      "id": "dep:00010",
+      "fromOpId": "op:in_diff:route:in",
+      "toOpId": "op:in_diff:compute",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "in_diff",
+      "targetNodeId": "in_diff",
+      "sourcePortId": "in",
+      "targetPortId": "in",
+      "signalSlotId": "sig:route:in_diff:in",
+      "reason": "Signal slot \"sig:route:in_diff:in\" produced by \"op:in_diff:route:in\" is read instantaneously by \"op:in_diff:compute\"."
+    },
+    {
+      "id": "dep:00011",
+      "fromOpId": "op:out:route:in",
+      "toOpId": "op:out:io_output",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "out",
+      "targetNodeId": "out",
+      "sourcePortId": "in",
+      "targetPortId": "in",
+      "signalSlotId": "sig:route:out:in",
+      "reason": "Signal slot \"sig:route:out:in\" produced by \"op:out:route:in\" is read instantaneously by \"op:out:io_output\"."
+    },
+    {
+      "id": "dep:00012",
+      "fromOpId": "op:out_diff:compute",
+      "toOpId": "op:out:route:in",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "out_diff",
+      "targetNodeId": "out",
+      "sourcePortId": "out",
+      "targetPortId": "in",
+      "sourceEdgeId": "e4",
+      "signalSlotId": "sig:out_diff:out",
+      "reason": "Signal edge \"e4\" (out_diff.out -> out.in) feeds signal routing instantaneously."
+    },
+    {
+      "id": "dep:00013",
+      "fromOpId": "op:out_diff:route:in",
+      "toOpId": "op:out_diff:compute",
+      "kind": "instantaneous_signal",
+      "enforcesWithinSampleOrder": true,
+      "isInstantaneousDataflow": true,
+      "sourceNodeId": "out_diff",
+      "targetNodeId": "out_diff",
+      "sourcePortId": "in",
+      "targetPortId": "in",
+      "signalSlotId": "sig:route:out_diff:in",
+      "reason": "Signal slot \"sig:route:out_diff:in\" produced by \"op:out_diff:route:in\" is read instantaneously by \"op:out_diff:compute\"."
+    }
+  ],
+  "dependencyAnalysis": {
+    "totalOperations": 10,
+    "totalDependencies": 13,
+    "instantaneousSignalCount": 9,
+    "instantaneousParamCount": 0,
+    "previousStateCount": 2,
+    "stateReadBeforeWriteCount": 2,
+    "structuralCount": 0,
+    "fullGraphSccs": [
+      {
+        "id": "scc_full:0001",
+        "operationIds": [
+          "op:fdn:read_state",
+          "op:fdn:write_state"
+        ],
+        "nodeIds": [
+          "fdn"
+        ],
+        "isTrivial": false,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0002",
+        "operationIds": [
+          "op:fdn:route:in"
+        ],
+        "nodeIds": [
+          "fdn"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0003",
+        "operationIds": [
+          "op:in:io_input"
+        ],
+        "nodeIds": [
+          "in"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0004",
+        "operationIds": [
+          "op:in_diff:compute"
+        ],
+        "nodeIds": [
+          "in_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0005",
+        "operationIds": [
+          "op:in_diff:route:in"
+        ],
+        "nodeIds": [
+          "in_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0006",
+        "operationIds": [
+          "op:out:io_output"
+        ],
+        "nodeIds": [
+          "out"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0007",
+        "operationIds": [
+          "op:out:route:in"
+        ],
+        "nodeIds": [
+          "out"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0008",
+        "operationIds": [
+          "op:out_diff:compute"
+        ],
+        "nodeIds": [
+          "out_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_full:0009",
+        "operationIds": [
+          "op:out_diff:route:in"
+        ],
+        "nodeIds": [
+          "out_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      }
+    ],
+    "instantaneousSccs": [
+      {
+        "id": "scc_inst:0001",
+        "operationIds": [
+          "op:fdn:read_state"
+        ],
+        "nodeIds": [
+          "fdn"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0002",
+        "operationIds": [
+          "op:fdn:route:in"
+        ],
+        "nodeIds": [
+          "fdn"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0003",
+        "operationIds": [
+          "op:fdn:write_state"
+        ],
+        "nodeIds": [
+          "fdn"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0004",
+        "operationIds": [
+          "op:in:io_input"
+        ],
+        "nodeIds": [
+          "in"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0005",
+        "operationIds": [
+          "op:in_diff:compute"
+        ],
+        "nodeIds": [
+          "in_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0006",
+        "operationIds": [
+          "op:in_diff:route:in"
+        ],
+        "nodeIds": [
+          "in_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0007",
+        "operationIds": [
+          "op:out:io_output"
+        ],
+        "nodeIds": [
+          "out"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0008",
+        "operationIds": [
+          "op:out:route:in"
+        ],
+        "nodeIds": [
+          "out"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0009",
+        "operationIds": [
+          "op:out_diff:compute"
+        ],
+        "nodeIds": [
+          "out_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      },
+      {
+        "id": "scc_inst:0010",
+        "operationIds": [
+          "op:out_diff:route:in"
+        ],
+        "nodeIds": [
+          "out_diff"
+        ],
+        "isTrivial": true,
+        "hasSelfLoop": false,
+        "containsAlgebraicCycle": false
+      }
+    ],
+    "algebraicCycles": [],
+    "hasAlgebraicCycles": false
+  },
+  "schedule": {
+    "algorithm": "kahn_deterministic_lexicographic",
+    "orderedOperationIds": [
+      "op:fdn:read_state",
+      "op:in:io_input",
+      "op:in_diff:route:in",
+      "op:in_diff:compute",
+      "op:fdn:route:in",
+      "op:fdn:write_state",
+      "op:out_diff:route:in",
+      "op:out_diff:compute",
+      "op:out:route:in",
+      "op:out:io_output"
+    ],
+    "operationDepths": {
+      "op:fdn:read_state": 0,
+      "op:in:io_input": 0,
+      "op:in_diff:route:in": 1,
+      "op:in_diff:compute": 2,
+      "op:fdn:route:in": 3,
+      "op:fdn:write_state": 4,
+      "op:out_diff:route:in": 1,
+      "op:out_diff:compute": 2,
+      "op:out:route:in": 3,
+      "op:out:io_output": 4
+    },
+    "criticalPathLength": 5,
+    "scheduleSignature": "46a83aedb22b7fd7d5ecb98b09ce8849feac603ea94978c456fbd7f79d5223fb",
+    "verification": {
+      "valid": true,
+      "checkedOperationCount": 10,
+      "checkedDependencyCount": 13,
+      "allOperationsPresentOnce": true,
+      "allInstantaneousDepsSatisfied": true,
+      "allStateReadBeforeWriteSatisfied": true,
+      "allSignalSlotsDefinedBeforeUse": true,
+      "allParameterSlotsResolved": true,
+      "allStateAndBufferSlotsResolved": true,
+      "errors": []
+    }
+  },
+  "resourcePlan": {
+    "sampleRate": 48000,
+    "memoryProfile": "compact",
+    "budgetBytes": 67108864,
+    "exceedsBudget": false,
+    "logicalSignalSlotBytes": 64,
+    "logicalStateBytes": 656,
+    "dspDelayBufferBytes": 21936,
+    "totalLogicalDspBytes": 22656,
+    "estimatedJsRuntimeOverheadBytes": 11040,
+    "estimatedTotalJsWorkingSetBytes": 33696,
+    "conceptualCompiledBackendBytes": 22608,
+    "signalSlotCount": 8,
+    "conceptualAliasedSignalSlotCount": 2,
+    "conceptualSignalSlotSavingsBytes": 48,
+    "parameterSlotCount": 61,
+    "stateSlotCount": 3,
+    "bufferSlotCount": 3,
+    "slotLifetimes": [
+      {
+        "slotId": "sig:fdn:out",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 0,
+        "lastUseStep": 6,
+        "spanSteps": 6,
+        "conceptualAliasGroup": 0
+      },
+      {
+        "slotId": "sig:in:out",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 1,
+        "lastUseStep": 2,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 1
+      },
+      {
+        "slotId": "sig:route:in_diff:in",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 2,
+        "lastUseStep": 3,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 1
+      },
+      {
+        "slotId": "sig:in_diff:out",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 3,
+        "lastUseStep": 4,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 1
+      },
+      {
+        "slotId": "sig:route:fdn:in",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 4,
+        "lastUseStep": 5,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 1
+      },
+      {
+        "slotId": "sig:route:out_diff:in",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 6,
+        "lastUseStep": 7,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 0
+      },
+      {
+        "slotId": "sig:out_diff:out",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 7,
+        "lastUseStep": 8,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 0
+      },
+      {
+        "slotId": "sig:route:out:in",
+        "layout": "stereo",
+        "frameBytes": 8,
+        "birthStep": 8,
+        "lastUseStep": 9,
+        "spanSteps": 1,
+        "conceptualAliasGroup": 0
+      }
+    ],
+    "computationalCost": {
+      "addSubOpsPerSample": 82,
+      "mulOpsPerSample": 88,
+      "bufferReadsPerSample": 14,
+      "bufferWritesPerSample": 14,
+      "interpolationsPerSample": 2,
+      "matrixMulOpsPerSample": 20,
+      "transcendentalOpsPerSample": 0,
+      "dynamicCoeffUpdatesPerSample": 0,
+      "hasDataDependentOperations": false,
+      "dataDependentNodeIds": [],
+      "disclaimer": "Static per-sample operation-count inventory derived from primitive mathematical models. Not a measured CPU %, MCPS, or MCU real-time deadline guarantee."
+    },
+    "disclaimer": "Separates logical DSP memory (signal slots, scalar states, delay buffers), estimated JS runtime wrapper overhead, and conceptual flat-array backend footprint (non-mutating register aliasing estimate). Does not represent measured V8 heap or compiled C++/MCU binary SRAM."
+  },
+  "diagnostics": [],
+  "signatures": {
+    "sourceGraphSignature": "c011728eb85a84416aed7b5b9952c258abddf0e3edb978d41e4edb7900de7bf4",
+    "compilationSignature": "86b4f37d17d2296079b7401dab093286493833ceb6b835d91a3b5baf62220cb8",
+    "scheduleSignature": "46a83aedb22b7fd7d5ecb98b09ce8849feac603ea94978c456fbd7f79d5223fb",
+    "integrityHashSha256": "eaff7e3074a97b9f6374b7aa6886d03824912d3989a033c3b51818b4c56a5b85"
+  }
+}

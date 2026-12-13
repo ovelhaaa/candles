@@ -28,8 +28,8 @@ import type {
  */
 export function classifyPitchRegime(peakPitchCentsAbs: number): PitchRegimeClass {
   if (!Number.isFinite(peakPitchCentsAbs) || peakPitchCentsAbs <= 1e-6) return 'STATIC';
-  if (peakPitchCentsAbs < 3.0) return 'SUBTLE_INVISIBLE';
-  if (peakPitchCentsAbs < 10.0) return 'ORGANIC_WARM';
+  if (peakPitchCentsAbs < 3.0) return 'LOW_ESTIMATED_PITCH_DEVIATION';
+  if (peakPitchCentsAbs < 10.0) return 'MODERATE_ESTIMATED_PITCH_DEVIATION';
   if (peakPitchCentsAbs < 25.0) return 'NOTICEABLE_MOTION';
   return 'CREATIVE_CHORUS';
 }
@@ -51,14 +51,14 @@ export function computePitchDeviationFromVelocity(
   const excessivePitchWarning = peakPitchCentsAbs > 15.0;
 
   let note = 'Static delay line (zero Doppler pitch shift).';
-  if (regime === 'SUBTLE_INVISIBLE') {
-    note = `Ultra-subtle pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak): suitable for acoustic/piano tails.`;
-  } else if (regime === 'ORGANIC_WARM') {
-    note = `Organic pitch motion (${peakPitchCentsAbs.toFixed(2)} cents peak): smooth tail modulation without strong detune.`;
+  if (regime === 'LOW_ESTIMATED_PITCH_DEVIATION') {
+    note = `Low estimated Doppler pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak); audibility depends on source material and requires human listening.`;
+  } else if (regime === 'MODERATE_ESTIMATED_PITCH_DEVIATION') {
+    note = `Moderate estimated pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak); verify audibility on sustained tonal material.`;
   } else if (regime === 'NOTICEABLE_MOTION') {
-    note = `Noticeable pitch motion (${peakPitchCentsAbs.toFixed(2)} cents peak): audible on sustained pitched tones.`;
+    note = `Elevated estimated pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak); likely audible on sustained pitched tones.`;
   } else if (regime === 'CREATIVE_CHORUS') {
-    note = `Creative chorus/vibrato regime (${peakPitchCentsAbs.toFixed(2)} cents peak): explicit pitch shimmer/detune.`;
+    note = `High estimated pitch excursion (${peakPitchCentsAbs.toFixed(2)} cents peak): explicit chorus/vibrato modulation regime.`;
   }
 
   return {

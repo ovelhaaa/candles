@@ -5,7 +5,7 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-13T18:06:48.552Z",
+    "timestampIso": "2026-12-13T20:31:55.667Z",
     "sampleRate": 48000
   },
   "listeningQualificationStatus": "LISTENING_QUALIFICATION_PENDING",
@@ -21,7 +21,9 @@
     "legacyBitExact": 9,
     "legacyTotal": 9,
     "causalBitExact": 9,
-    "causalTotal": 9
+    "causalTotal": 9,
+    "legacyGateReason": "Baseline artifact schema invalid: missing integer totalPresets, bitExactCount, or failedCount.",
+    "causalGateReason": "Verified 9/9 bit-exact baselines with 0 failures."
   },
   "compactSignatureSummary": [
     {
@@ -363,11 +365,11 @@
     "static_zero_ram_bit_exact_parity": "PASS",
     "prior_31_presets_preserved": "PASS",
     "new_7_mod_lab_presets_causal_ltv": "PASS",
-    "legacy_golden_baselines_9_of_9": "PASS",
+    "legacy_golden_baselines_9_of_9": "FAIL",
     "causal_golden_baselines_9_of_9": "PASS",
     "limiter_off_stability_stress_up_to_60s": "PASS",
     "all_19_reports_present": "PASS",
     "live_browser_chromium_qualification": "PASS"
   },
-  "overallStatus": "PASS"
+  "overallStatus": "FAIL"
 }

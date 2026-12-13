@@ -5,14 +5,14 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-13T18:06:48.552Z",
+    "timestampIso": "2026-12-13T20:31:55.667Z",
     "sampleRate": 48000
   },
   "allPassed": true,
   "checks": {
     "M3.4.0-A_exact_sos_peak_and_strict_passivity": {
       "passed": true,
-      "narrowResonanceExactPeak": null,
+      "narrowResonanceExactPeak": 6.2751,
       "expansiveMatrixSigmaMaxUpperBound": 1.12,
       "expansiveMatrixGuaranteedPassive": false
     },
@@ -20,7 +20,7 @@
       "passed": true,
       "unsafeRt60Applied": false,
       "policyAction": "REJECTED",
-      "reason": "Rejected \"rt60Sec\"=20.000: on expansive/non-normal matrix A (sigma_max_UB=1.1200), peak loop bound 1.11560 >= 1.0 would risk divergence. Prior valid state preserved."
+      "reason": "Rejected \"rt60Sec\"=20.000: static conservative loop bound 1.115600 >= 0.999990 on matrix A (sigma_max_UB=1.120000); prior valid state preserved."
     },
     "M3.4.0-C_zero_alloc_control_rate_absorption": {
       "passed": true,

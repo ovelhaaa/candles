@@ -110,7 +110,7 @@ test('Analytical Doppler pitch deviation formula matches exact physical relation
   const expectedCentsDown = Math.abs(1200 * Math.log2(1 - expectedV));
   assert.ok(Math.abs(est.maxVelocitySamplesPerSample - expectedV) < 1e-7);
   assert.ok(Math.abs(est.peakPitchCentsAbs - expectedCentsDown) < 1e-3);
-  assert.equal(est.regime, 'SUBTLE_INVISIBLE');
+  assert.equal(est.regime, 'LOW_ESTIMATED_PITCH_DEVIATION');
   assert.equal(est.excessivePitchWarning, false);
 
   const high = computePitchDeviationFromVelocity(0.015, 0.01);

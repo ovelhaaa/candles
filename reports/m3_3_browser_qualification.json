@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.3",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-13T18:04:44.898Z",
-  "elapsedMs": 102686,
+  "generatedAtIso": "2026-12-13T20:39:15.371Z",
+  "elapsedMs": 109510,
   "ok": true,
   "overallStatus": "PASS",
   "routesVerified": [

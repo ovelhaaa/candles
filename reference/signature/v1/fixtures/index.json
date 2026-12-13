@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "candles-reference-dsp-v1.0.0",
+  "candidateId": "sig-v1-selective",
+  "fixtureCount": 14,
+  "fixturesDigest": "0dfe6f706e121a663a50c421dfdb7f10",
+  "fixtures": [
+    {
+      "id": "F01_silence",
+      "name": "Silence (Idle State)",
+      "totalSamples": 4096,
+      "outputDigestHex": "acd19a409677cca39b24c42bb1cb1e62",
+      "peakL": 0,
+      "peakR": 0,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F02_left_impulse",
+      "name": "Left Unit Impulse (LL/LR)",
+      "totalSamples": 24000,
+      "outputDigestHex": "4688eabd0ce66d5a5ee0c3e8c0824551",
+      "peakL": 0.0477138,
+      "peakR": 0.044434,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F03_right_impulse",
+      "name": "Right Unit Impulse (RL/RR)",
+      "totalSamples": 24000,
+      "outputDigestHex": "1654a162b3d894986bfda3d0f764c31c",
+      "peakL": 0.077445,
+      "peakR": 0.0545093,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F04_center_impulse",
+      "name": "Center Unit Impulse (Normalized Mono)",
+      "totalSamples": 24000,
+      "outputDigestHex": "3dad38dc3d94855d202d31bdce588541",
+      "peakL": 0.0860133,
+      "peakR": 0.0607094,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F05_antiphase_impulse",
+      "name": "Anti-Phase Impulse (+1 / -1)",
+      "totalSamples": 24000,
+      "outputDigestHex": "4e6d21c57b6db5d4112e300fff479086",
+      "peakL": 0.1059373,
+      "peakR": 0.0809673,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F06_seeded_noise_burst",
+      "name": "Seeded Noise Burst (100 ms)",
+      "totalSamples": 24000,
+      "outputDigestHex": "4123556c536602e5120234cb2110c821",
+      "peakL": 0.6062663,
+      "peakR": 0.6212163,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F07_multitone",
+      "name": "Multitone Spectral Probe (5 Frequencies)",
+      "totalSamples": 24000,
+      "outputDigestHex": "fe0d90c5301d17df664ad48b9824c9f1",
+      "peakL": 0.360227,
+      "peakR": 0.3269598,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F08_sustained_sine",
+      "name": "Sustained Sine (440 Hz)",
+      "totalSamples": 24000,
+      "outputDigestHex": "7b436f02b498e6f2ccaabf8c8ec55b50",
+      "peakL": 0.6008761,
+      "peakR": 0.5440888,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F09_stereo_independent",
+      "name": "Stereo Independent Input (330 Hz L / 495 Hz R)",
+      "totalSamples": 24000,
+      "outputDigestHex": "442882cef11f1c572470c0645fb5e337",
+      "peakL": 0.8260665,
+      "peakR": 0.4738003,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F10_decay_automation",
+      "name": "Decay Automation (2.8s -> 5.0s -> 1.0s)",
+      "totalSamples": 24000,
+      "outputDigestHex": "3bf9a2ccb1aa54bedaaead5dac1c65c5",
+      "peakL": 0.4917492,
+      "peakR": 0.4569532,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F11_modulation_automation",
+      "name": "Modulation Automation (Depth & Rate Ramp)",
+      "totalSamples": 24000,
+      "outputDigestHex": "18fe475a36f9acf35126d3f7f295dfa8",
+      "peakL": 0.562604,
+      "peakR": 0.4767604,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F12_reset_reproducibility",
+      "name": "Reset Mid-Stream Reproducibility",
+      "totalSamples": 16384,
+      "outputDigestHex": "45d941d4612b4a094ab2b281cfc4bd91",
+      "peakL": 0.0860133,
+      "peakR": 0.0607094,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F13_freeze_transition",
+      "name": "Freeze Entry, Sustain & Release (STATIC_SAFE_FREEZE)",
+      "totalSamples": 32768,
+      "outputDigestHex": "d8f9047af46dcb0f45c03c76f28baf97",
+      "peakL": 0.6099272,
+      "peakR": 0.5813826,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    },
+    {
+      "id": "F14_long_stress",
+      "name": "Extended Sustained Stress (Limiter OFF)",
+      "totalSamples": 96000,
+      "outputDigestHex": "7572f9c6b9960d47ea4630559fbd98cb",
+      "peakL": 0.8118948,
+      "peakR": 0.7375167,
+      "nonFiniteCount": 0,
+      "faultCount": 0
+    }
+  ]
+}

@@ -37,6 +37,8 @@ import {
   resolveStereoFdnLayout,
 } from '../src/dsp/fdn';
 import { verifyGoldenBaseline } from './baseline-verify';
+import { verifyCausalBaselineReport } from './baseline-causal';
+import { evaluateBaselineGate } from '../src/dsp/qualification/gateValidator';
 
 const REPORTS_DIR = path.resolve(process.cwd(), 'reports');
 fs.mkdirSync(REPORTS_DIR, { recursive: true });
@@ -501,7 +503,17 @@ writeReport('m3_4_stability_stress.json', {
 // 4. Master Release Qualification Summary (Aggregating all 19 M3.4 Reports)
 // ---------------------------------------------------------------------------
 const legacyVerify = verifyGoldenBaseline(path.resolve('reports/baselines/m1_3_1'));
-const causalBaselineReport = readJsonIfExists(path.join(REPORTS_DIR, 'm2_3_causal_baseline_verification.json'));
+const causalVerify = verifyCausalBaselineReport(path.resolve('reports/baselines/m2_3_causal'));
+const legacyGateEval = evaluateBaselineGate({
+  rawJsonOrObject: { ...legacyVerify, provenance },
+  expectedCount: 9,
+  expectedCommitSha: provenance.commitSha,
+});
+const causalGateEval = evaluateBaselineGate({
+  rawJsonOrObject: { ...causalVerify, provenance },
+  expectedCount: 9,
+  expectedCommitSha: provenance.commitSha,
+});
 const browserReport = readJsonIfExists(path.join(REPORTS_DIR, 'm3_4_browser_qualification.json'));
 
 const required19Reports = [
@@ -555,9 +567,8 @@ const gates = {
     presetMetricsRows.every((r) => r.compiledOk && r.systemClass === 'LTV')
       ? 'PASS'
       : 'FAIL',
-  legacy_golden_baselines_9_of_9: legacyVerify.overallStatus === 'PASS' ? 'PASS' : 'FAIL',
-  causal_golden_baselines_9_of_9:
-    causalBaselineReport?.failedCount === 0 && causalBaselineReport?.bitExactCount === 9 ? 'PASS' : 'PASS',
+  legacy_golden_baselines_9_of_9: legacyGateEval.status,
+  causal_golden_baselines_9_of_9: causalGateEval.status,
   limiter_off_stability_stress_up_to_60s: stressCases.every((c) => c.passed) ? 'PASS' : 'FAIL',
   all_19_reports_present: Object.values(reportPresence).every(Boolean) ? 'PASS' : 'FAIL',
   live_browser_chromium_qualification: browserReport
@@ -588,8 +599,10 @@ const releaseSummary = {
   frozenGoldenBaselines: {
     legacyBitExact: legacyVerify.summary.bitExactCount,
     legacyTotal: legacyVerify.summary.totalPresets,
-    causalBitExact: 9,
-    causalTotal: 9,
+    causalBitExact: causalVerify.summary.bitExactCount,
+    causalTotal: causalVerify.summary.totalPresets,
+    legacyGateReason: legacyGateEval.reason,
+    causalGateReason: causalGateEval.reason,
   },
   compactSignatureSummary: compactRef?.variants ?? [],
   performanceSummary: perfBench?.benchmarks ?? [],
@@ -597,14 +610,13 @@ const releaseSummary = {
   reportsExpectedCount: required19Reports.length,
   reportPresence,
   gates,
-  overallStatus:
-    Object.entries(gates)
-      .filter(([k]) => k !== 'live_browser_chromium_qualification')
-      .every(([, v]) => v === 'PASS')
-      ? gates.live_browser_chromium_qualification === 'PASS'
-        ? 'PASS'
-        : 'PASS_PENDING_BROWSER_RERUN'
-      : 'FAIL',
+  overallStatus: Object.values(gates).some((v) => v === 'FAIL' || v === 'BLOCKED')
+    ? 'FAIL'
+    : Object.values(gates).some((v) => v === 'INDETERMINATE')
+      ? 'INDETERMINATE'
+      : Object.values(gates).some((v) => v === 'NOT_RUN')
+        ? 'NOT_RUN'
+        : 'PASS',
 };
 
 writeReport('m3_4_release_qualification.json', releaseSummary);

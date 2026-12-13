@@ -1,0 +1,66 @@
+{
+  "id": "F12_reset_reproducibility",
+  "name": "Reset Mid-Stream Reproducibility",
+  "purpose": "Verify reset() restores exact deterministic zero state and initial modulator phases.",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 16384,
+  "seed": 112,
+  "automationEvents": [],
+  "outputDigestHex": "45d941d4612b4a094ab2b281cfc4bd91",
+  "peakL": 0.0860133,
+  "peakR": 0.0607094,
+  "rmsDbL": -36.166,
+  "rmsDbR": -36.779,
+  "totalEnergy": 3.700235,
+  "onsetSampleIndex": 467,
+  "nonFiniteCount": 0,
+  "faultCount": 0,
+  "sampleCheckpoints": [
+    {
+      "sampleIndex": 0,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 16,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 128,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 512,
+      "outL": 0,
+      "outR": 0
+    },
+    {
+      "sampleIndex": 1024,
+      "outL": -0.0011697693,
+      "outR": -0.013049804
+    },
+    {
+      "sampleIndex": 2048,
+      "outL": 0.024508156,
+      "outR": -0.0026552766
+    },
+    {
+      "sampleIndex": 4096,
+      "outL": -0.005839495,
+      "outR": 0.019089947
+    },
+    {
+      "sampleIndex": 16383,
+      "outL": 0.0062739654,
+      "outR": -0.0038212314
+    }
+  ]
+}
