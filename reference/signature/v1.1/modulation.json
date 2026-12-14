@@ -1,0 +1,69 @@
+{
+  "enabled": true,
+  "isStaticBitExact": false,
+  "mode": "multiRateSine",
+  "interpolation": "cubic",
+  "phaseMode": "quadrature",
+  "smoothRandomCurve": "smoothstep",
+  "safetyPolicy": "balancedMusical",
+  "lineMask": 12,
+  "activeLineCount": 2,
+  "maxDepthMs": 0.45,
+  "estimatedPeakPitchCents": 2.3977,
+  "estimatedPeakVelocity": 0.00138401,
+  "freezePolicy": "STATIC_SAFE_FREEZE",
+  "prngAlgorithm": "XorShift32 (seed derived via SplitMix-style line hash, strictly deterministic)",
+  "lutSpec": {
+    "used": true,
+    "size": 4096,
+    "sharedTableBytesF64": 32776,
+    "recommendedCppFlashLutIntervals": 512,
+    "recommendedCppPhaseType": "uint32_t_Q32"
+  },
+  "lines": [
+    {
+      "lineIndex": 0,
+      "active": false,
+      "depthMs": 0,
+      "depthSamples": 0,
+      "rateHz": 0.348498,
+      "initialPhaseNorm": 0,
+      "seed": 3227223213,
+      "minInstantDelaySamples": 467,
+      "maxInstantDelaySamples": 467
+    },
+    {
+      "lineIndex": 1,
+      "active": false,
+      "depthMs": 0,
+      "depthSamples": 0,
+      "rateHz": 0.459768,
+      "initialPhaseNorm": 0.25,
+      "seed": 1663763697,
+      "minInstantDelaySamples": 661,
+      "maxInstantDelaySamples": 661
+    },
+    {
+      "lineIndex": 2,
+      "active": true,
+      "depthMs": 0.45,
+      "depthSamples": 21.6,
+      "rateHz": 0.382241,
+      "initialPhaseNorm": 0.5,
+      "seed": 3053952568,
+      "minInstantDelaySamples": 925.4,
+      "maxInstantDelaySamples": 968.6
+    },
+    {
+      "lineIndex": 3,
+      "active": true,
+      "depthMs": 0.45,
+      "depthSamples": 21.6,
+      "rateHz": 0.489492,
+      "initialPhaseNorm": 0.75,
+      "seed": 602593611,
+      "minInstantDelaySamples": 1305.4,
+      "maxInstantDelaySamples": 1348.6
+    }
+  ]
+}

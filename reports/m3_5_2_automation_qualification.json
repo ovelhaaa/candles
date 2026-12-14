@@ -1,0 +1,1156 @@
+{
+  "milestone": "M3.5.2",
+  "report": "automation_qualification",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:00:47.883Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "m35ForensicExplanation": {
+    "historicalObservation": "In M3.5 reports/m3_5_stability.json (`stab_sig_selective_rapid_automation`), 32/48 updates succeeded and 16/48 failed.",
+    "rootCause": "All 16 rejected updates were `modDepthMs` updates (`0.05 ms` / `0.45 ms`). In `sig-v1-selective` (`modLineMask = 0b1100`, `compact` profile), inactive static lines 0 and 1 have 2-sample headroom while active modulated lines 2 and 3 have 24-sample headroom (`0.50 ms`). `preparePlan.ts` previously computed `minAllocatedHeadroomSamples` across ALL 4 lines instead of active modulated lines, collapsing the runtime limit to `2 - 1 = 1 sample (0.0208 ms)` and falsely rejecting every `modDepthMs > 0.02 ms` update (including `F11_modulation_automation`).",
+    "fixApplied": "Updated `src/dsp/executor/preparation/preparePlan.ts` to compute `minAllocatedHeadroomSamples` and `minCausalMarginSamples` across active modulated lines (`modLineActive[i] === 1`), falling back to all lines only when modulation is static. Post-fix: 48/48 rapid automation updates within active-line headroom (<= 0.479 ms) succeed, while out-of-headroom requests (e.g. 0.75 ms) are cleanly rejected with `BUFFER_RESIZE_REQUIRED`.",
+    "postFixRapid48Accepted": 48,
+    "postFixRapid48Requested": 48
+  },
+  "expansiveMatrixFreezeRejection": {
+    "freezeRejected": true,
+    "policyAction": "REJECTED",
+    "reason": "Freeze rejected (FREEZE_REJECTED): feedback matrix A is not certified passive for lossless Freeze."
+  },
+  "transitions": [
+    {
+      "id": "auto_rapid_48_m35_repro",
+      "description": "Exact 48-update M3.5 rapid automation sequence (post selective-headroom fix: 48/48 accepted)",
+      "totalSamples": 432000,
+      "updatesRequested": 48,
+      "updatesAccepted": 48,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.674238,
+      "maxBoundaryStepDelta": 0.354892,
+      "finalTankEnergy": 0,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 8960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 13056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 28800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 32896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 36992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 52864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 56960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 61056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 76800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 80896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 84992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 100864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 104960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 109056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 124800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 128896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 132992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 148864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 152960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 157056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 172800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 176896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 180992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 196864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 200960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 205056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 220800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 224896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 228992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 244864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 248960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 253056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 268800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 272896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 276992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 292864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 296960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 301056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 316800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 320896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 324992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 340864,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 5.5,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 344960,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.85,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 349056,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 364800,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 368896,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 372992,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_decay_short_to_long",
+      "description": "Decay short -> long (0.6 s -> 6.0 s)",
+      "totalSamples": 96000,
+      "updatesRequested": 2,
+      "updatesAccepted": 2,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.609844,
+      "maxBoundaryStepDelta": 0.204267,
+      "finalTankEnergy": 0.00001086,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 0.6,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 6,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_decay_long_to_short",
+      "description": "Decay long -> short (6.0 s -> 0.8 s)",
+      "totalSamples": 96000,
+      "updatesRequested": 2,
+      "updatesAccepted": 2,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.69632,
+      "maxBoundaryStepDelta": 0.204267,
+      "finalTankEnergy": 0,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 6,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "rt60Sec",
+          "value": 0.8,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.rt60Sec\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_damping_hf_sweep",
+      "description": "HF damping transitions (0.25 -> 0.90 -> 0.35)",
+      "totalSamples": 96000,
+      "updatesRequested": 3,
+      "updatesAccepted": 3,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.647488,
+      "maxBoundaryStepDelta": 0.204267,
+      "finalTankEnergy": 0.00043855,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.9,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 49152,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "hfDecayRatio",
+          "value": 0.35,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.hfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_bass_lf_sweep",
+      "description": "Bass decay transitions (0.75 -> 1.35 -> 1.05)",
+      "totalSamples": 96000,
+      "updatesRequested": 3,
+      "updatesAccepted": 3,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.653425,
+      "maxBoundaryStepDelta": 0.204267,
+      "finalTankEnergy": 0.00051502,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "lfDecayRatio",
+          "value": 0.75,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.lfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "lfDecayRatio",
+          "value": 1.35,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.lfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 49152,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "lfDecayRatio",
+          "value": 1.05,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.lfDecayRatio\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_mod_zero_to_active_to_zero",
+      "description": "Modulation depth 0 -> 0.45 ms -> 0 (static fast-path return)",
+      "totalSamples": 96000,
+      "updatesRequested": 3,
+      "updatesAccepted": 3,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 2.081676,
+      "maxBoundaryStepDelta": 0.067591,
+      "finalTankEnergy": 4299.74695548,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 57344,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_mod_rate_sweep",
+      "description": "Phase-continuous modulation rate transitions (0.25 -> 0.90 -> 0.42 Hz)",
+      "totalSamples": 96000,
+      "updatesRequested": 3,
+      "updatesAccepted": 3,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 1.390287,
+      "maxBoundaryStepDelta": 0.048805,
+      "finalTankEnergy": 1309.9469673,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modRateHz",
+          "value": 0.25,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modRateHz\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 24576,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modRateHz",
+          "value": 0.9,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modRateHz\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 49152,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modRateHz",
+          "value": 0.42,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modRateHz\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_legitimate_rejections",
+      "description": "Explicit out-of-envelope rejections (modDepthMs > active headroom, size recompile)",
+      "totalSamples": 48000,
+      "updatesRequested": 3,
+      "updatesAccepted": 1,
+      "updatesRejected": 2,
+      "allExpectationsMet": true,
+      "peakOutput": 0.653697,
+      "maxBoundaryStepDelta": 0.204267,
+      "finalTankEnergy": 0.12210711,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 4096,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.75,
+          "accepted": false,
+          "expectedAccepted": false,
+          "policyAction": "BUFFER_RESIZE_REQUIRED",
+          "reason": "Rejected modDepthMs=0.75 ms (36.0 smp): exceeds pre-allocated headroom (24 smp). Recompile required."
+        },
+        {
+          "atSample": 8192,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "delayScale",
+          "value": 1.25,
+          "accepted": false,
+          "expectedAccepted": false,
+          "policyAction": "REJECTED",
+          "reason": "Unknown/unregistered parameter \"delayScale\" for primitive \"stereoFdn\" — conservatively rejected."
+        },
+        {
+          "atSample": 12288,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "modDepthMs",
+          "value": 0.45,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.modDepthMs\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    },
+    {
+      "id": "auto_reset_mid_tail",
+      "description": "Reset mid-tail determinism & clean silence recovery",
+      "totalSamples": 48000,
+      "updatesRequested": 1,
+      "updatesAccepted": 1,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.653697,
+      "maxBoundaryStepDelta": 0.105745,
+      "finalTankEnergy": 0,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 12288,
+          "type": "reset",
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "RESET_APPLIED"
+        }
+      ]
+    },
+    {
+      "id": "auto_freeze_enter_exit",
+      "description": "Freeze enter (STATIC_SAFE_FREEZE) -> sustain -> exit",
+      "totalSamples": 96000,
+      "updatesRequested": 2,
+      "updatesAccepted": 2,
+      "updatesRejected": 0,
+      "allExpectationsMet": true,
+      "peakOutput": 0.653697,
+      "maxBoundaryStepDelta": 0.102998,
+      "finalTankEnergy": 0.02725964,
+      "nonFiniteCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "events": [
+        {
+          "atSample": 8192,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "freeze",
+          "value": 1,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.freeze\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        },
+        {
+          "atSample": 49152,
+          "type": "param",
+          "nodeId": "fdn",
+          "param": "freeze",
+          "value": 0,
+          "accepted": true,
+          "expectedAccepted": true,
+          "policyAction": "HOT_UPDATE",
+          "reason": "Parameter \"stereoFdn.freeze\" is runtime-mutable without altering direct feedthrough or buffer capacity."
+        }
+      ]
+    }
+  ],
+  "frozenMusicalParameterContract": {
+    "coreCpp1RealtimeControls": [
+      "mix",
+      "decay",
+      "damping",
+      "bassDecay",
+      "modAmount",
+      "modRate"
+    ],
+    "secondaryOrRecompileControls": [
+      {
+        "control": "diffusion",
+        "status": "OPTIONAL_REALTIME_SMOOTHED",
+        "note": "Input/output diffuser gain hot-update (smoothed); fixed stage topology."
+      },
+      {
+        "control": "stereoWidth",
+        "status": "OPTIONAL_POST_MATRIX_GAIN",
+        "note": "M/S post-stage width outside FDN core; optional wrapper in CPP.1."
+      },
+      {
+        "control": "size",
+        "status": "RECOMPILE_OR_REPREPARE_REQUIRED",
+        "note": "Alters nominal delay lengths & buffer capacities; never hot-updated inside audio callback."
+      },
+      {
+        "control": "preDelay",
+        "status": "SEPARATE_OPTIONAL_MODULE",
+        "note": "Accounted outside 21.42 KiB FDN+diffuser RAM budget (~38.4 KiB for 100 ms stereo)."
+      },
+      {
+        "control": "freeze",
+        "status": "OPTIONAL_OUTSIDE_INITIAL_CPP1_CORE",
+        "note": "Qualified separately via STATIC_SAFE_FREEZE; keep optional in CPP.1b to minimize initial core state machine."
+      }
+    ],
+    "controlDefinitions": [
+      {
+        "id": "mix",
+        "label": "Mix",
+        "scope": "shared",
+        "unit": "%",
+        "min": 0,
+        "max": 1,
+        "defaultValue": 1,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Maps dryMix & wetMix via selectable linear (1-m, m) or equal-power (cos(m*pi/2), sin(m*pi/2)) law; 1.0 preserves strict wet-only analysis."
+      },
+      {
+        "id": "decay",
+        "label": "Decay",
+        "scope": "shared",
+        "unit": "s",
+        "min": 0.35,
+        "max": 12,
+        "defaultValue": 2.8,
+        "step": 0.05,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Maps directly to stereoFdn.rt60Sec with smooth internal dissipation-rate interpolation (preserves tail without resetting buffers)."
+      },
+      {
+        "id": "damping",
+        "label": "Damping",
+        "scope": "shared",
+        "unit": "%",
+        "min": 0,
+        "max": 1,
+        "defaultValue": 0.56,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Maps inversely to internal loop stereoFdn.hfDecayRatio = 0.88 - 0.68 * damping (true in-loop HF absorption, distinct from post-output Tone EQ)."
+      },
+      {
+        "id": "bassDecay",
+        "label": "Bass Decay",
+        "scope": "shared",
+        "unit": "×",
+        "min": 0.5,
+        "max": 1.35,
+        "defaultValue": 1.05,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Maps directly to internal loop stereoFdn.lfDecayRatio (three-band first-order shelf low-frequency decay multiplier)."
+      },
+      {
+        "id": "diffusion",
+        "label": "Diffusion",
+        "scope": "shared",
+        "unit": "%",
+        "min": 0,
+        "max": 1,
+        "defaultValue": 0.85,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Scales input/output diffuserBank all-pass gains proportionally within passive bounds [0.0, 0.72] without mutating stage topology."
+      },
+      {
+        "id": "modAmount",
+        "label": "Mod Amount",
+        "scope": "shared",
+        "unit": "%",
+        "min": 0,
+        "max": 1,
+        "defaultValue": 0.5,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Scales stereoFdn.modDepthMs within the pre-allocated safe headroom envelope (never triggers audio-thread buffer reallocation)."
+      },
+      {
+        "id": "modRate",
+        "label": "Mod Rate",
+        "scope": "shared",
+        "unit": "Hz",
+        "min": 0.05,
+        "max": 2,
+        "defaultValue": 0.42,
+        "step": 0.01,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Maps directly to stereoFdn.modRateHz updating phase increments continuously without resetting oscillator phase."
+      },
+      {
+        "id": "stereoWidth",
+        "label": "Stereo Width",
+        "scope": "shared",
+        "unit": "×",
+        "min": 0,
+        "max": 1.5,
+        "defaultValue": 1,
+        "step": 0.02,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Output Mid/Side balance (0 = mono sum for compatibility check, 1.0 = natural FDN extraction; bounded <= 1.5 to prevent artificial Side inflation)."
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "scope": "structural",
+        "unit": "×",
+        "min": 0.65,
+        "max": 1.45,
+        "defaultValue": 1,
+        "step": 0.05,
+        "hotRuntimeUpdate": false,
+        "mappingDescription": "STRUCTURAL PARAMETER: Scales FDN delay geometry (stereoFdn.sizeScale), recalculates capacities & per-line absorption, and requires deterministic plan recompile."
+      },
+      {
+        "id": "preDelay",
+        "label": "Pre-Delay",
+        "scope": "structural",
+        "unit": "ms",
+        "min": 0,
+        "max": 100,
+        "defaultValue": 0,
+        "step": 1,
+        "hotRuntimeUpdate": false,
+        "mappingDescription": "STRUCTURAL / SEPARATE MEMORY BUDGET: Optional stereo pre-delay (100 ms @ 48 kHz Float32 = 38.4 kB additional RAM, always accounted separately from tank RAM)."
+      },
+      {
+        "id": "tone",
+        "label": "Tone",
+        "scope": "family_specific",
+        "unit": "tilt",
+        "min": -1,
+        "max": 1,
+        "defaultValue": 0,
+        "step": 0.05,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Optional post-reverb output spectral tilt, kept strictly independent of in-loop frequency-dependent absorption."
+      },
+      {
+        "id": "freeze",
+        "label": "Freeze",
+        "scope": "shared",
+        "unit": "on/off",
+        "min": 0,
+        "max": 1,
+        "defaultValue": 0,
+        "step": 1,
+        "hotRuntimeUpdate": true,
+        "mappingDescription": "Engages STATIC_SAFE_FREEZE on certified unitary matrices (smoothly ramps modulation to 0 before holding lossless feedback; rejected on expansive matrices)."
+      }
+    ]
+  },
+  "status": "PASS"
+}

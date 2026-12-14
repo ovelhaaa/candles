@@ -1,0 +1,44 @@
+{
+  "id": "F01_silence",
+  "name": "Silence (Zero Input)",
+  "purpose": "Verify exact zero-state output, zero DC offset, and zero denormal drift.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 8192,
+  "channels": 2,
+  "seed": 101,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F01_silence.in.f32le.bin",
+  "inputPcmByteLength": 65536,
+  "inputPcmSha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+  "outputPcmFile": "fixtures/F01_silence.out.f32le.bin",
+  "outputPcmByteLength": 65536,
+  "outputPcmSha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+  "legacySparseDigestHex": "56dfc563343c2241",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0,
+    "peakR": 0,
+    "rmsDbL": null,
+    "rmsDbR": null,
+    "totalEnergy": 0,
+    "onsetSampleIndex": null,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

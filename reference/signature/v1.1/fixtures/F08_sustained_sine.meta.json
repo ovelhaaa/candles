@@ -1,0 +1,44 @@
+{
+  "id": "F08_sustained_sine",
+  "name": "Sustained Sine (440 Hz)",
+  "purpose": "Verify time-varying modulation sideband envelope on pitched tonal input.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "channels": 2,
+  "seed": 108,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F08_sustained_sine.in.f32le.bin",
+  "inputPcmByteLength": 192000,
+  "inputPcmSha256": "faa3a8e49fd99fd8fa6b66dfa71c5744f537e051236deb71db26a8eb69affa48",
+  "outputPcmFile": "fixtures/F08_sustained_sine.out.f32le.bin",
+  "outputPcmByteLength": 192000,
+  "outputPcmSha256": "fc6bcf9f05478f8cc8b6205b44cede1dae8d53348d4b84390f149de0fed72135",
+  "legacySparseDigestHex": "12113b1ee0ccf01a",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.60087609,
+    "peakR": 0.54408884,
+    "rmsDbL": -13.347,
+    "rmsDbR": -13.761,
+    "totalEnergy": 2120.05543607,
+    "onsetSampleIndex": 468,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "milestone": "M3.5.2",
+  "report": "native_port_readiness",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:02:02.745Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "packageFormatVersion": "1.1.0",
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": "2",
+  "portReadinessStatus": "NATIVE_PORT_READY",
+  "maximumAllowedStatusForM352": "NATIVE_PORT_READY",
+  "humanListeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "cppPrototypeStatus": "CPP_PROTOTYPE_PENDING",
+  "wasmPortStatus": "WASM_PORT_PENDING",
+  "hardwarePortStatus": "HARDWARE_PORT_PENDING",
+  "siliconMeasured": false,
+  "gates": {
+    "packageIntegrityTwoProcess": "PASS",
+    "packageCorruption12Cases": "PASS",
+    "pcmFixtureValidation14": "PASS",
+    "executorTraceValidation": "PASS",
+    "automationQualification48": "PASS",
+    "internalEnergyStability11": "PASS",
+    "correctedSidebandsHighRes": "PASS",
+    "measuredDecayMatching": "PASS",
+    "legacyBaselines9": "PASS",
+    "causalBaselines9": "PASS"
+  },
+  "baselineGateDetails": {
+    "legacy": {
+      "status": "PASS",
+      "reason": "Verified 9/9 bit-exact baselines with 0 failures.",
+      "verifiedCount": 9,
+      "expectedCount": 9,
+      "failedCount": 0,
+      "bitExactPerformed": true,
+      "revisionStatus": "UNAVAILABLE_NO_GIT"
+    },
+    "causal": {
+      "status": "PASS",
+      "reason": "Verified 9/9 bit-exact baselines with 0 failures.",
+      "verifiedCount": 9,
+      "expectedCount": 9,
+      "failedCount": 0,
+      "bitExactPerformed": true,
+      "revisionStatus": "UNAVAILABLE_NO_GIT"
+    }
+  },
+  "status": "PASS"
+}

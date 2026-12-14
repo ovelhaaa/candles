@@ -1,0 +1,179 @@
+{
+  "controls": [
+    {
+      "id": "mix",
+      "label": "Mix",
+      "scope": "shared",
+      "unit": "%",
+      "min": 0,
+      "max": 1,
+      "defaultValue": 1,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Maps dryMix & wetMix via selectable linear (1-m, m) or equal-power (cos(m*pi/2), sin(m*pi/2)) law; 1.0 preserves strict wet-only analysis."
+    },
+    {
+      "id": "decay",
+      "label": "Decay",
+      "scope": "shared",
+      "unit": "s",
+      "min": 0.35,
+      "max": 12,
+      "defaultValue": 2.8,
+      "step": 0.05,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Maps directly to stereoFdn.rt60Sec with smooth internal dissipation-rate interpolation (preserves tail without resetting buffers)."
+    },
+    {
+      "id": "damping",
+      "label": "Damping",
+      "scope": "shared",
+      "unit": "%",
+      "min": 0,
+      "max": 1,
+      "defaultValue": 0.56,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Maps inversely to internal loop stereoFdn.hfDecayRatio = 0.88 - 0.68 * damping (true in-loop HF absorption, distinct from post-output Tone EQ)."
+    },
+    {
+      "id": "bassDecay",
+      "label": "Bass Decay",
+      "scope": "shared",
+      "unit": "×",
+      "min": 0.5,
+      "max": 1.35,
+      "defaultValue": 1.05,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Maps directly to internal loop stereoFdn.lfDecayRatio (three-band first-order shelf low-frequency decay multiplier)."
+    },
+    {
+      "id": "diffusion",
+      "label": "Diffusion",
+      "scope": "shared",
+      "unit": "%",
+      "min": 0,
+      "max": 1,
+      "defaultValue": 0.85,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Scales input/output diffuserBank all-pass gains proportionally within passive bounds [0.0, 0.72] without mutating stage topology."
+    },
+    {
+      "id": "modAmount",
+      "label": "Mod Amount",
+      "scope": "shared",
+      "unit": "%",
+      "min": 0,
+      "max": 1,
+      "defaultValue": 0.5,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Scales stereoFdn.modDepthMs within the pre-allocated safe headroom envelope (never triggers audio-thread buffer reallocation)."
+    },
+    {
+      "id": "modRate",
+      "label": "Mod Rate",
+      "scope": "shared",
+      "unit": "Hz",
+      "min": 0.05,
+      "max": 2,
+      "defaultValue": 0.42,
+      "step": 0.01,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Maps directly to stereoFdn.modRateHz updating phase increments continuously without resetting oscillator phase."
+    },
+    {
+      "id": "stereoWidth",
+      "label": "Stereo Width",
+      "scope": "shared",
+      "unit": "×",
+      "min": 0,
+      "max": 1.5,
+      "defaultValue": 1,
+      "step": 0.02,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Output Mid/Side balance (0 = mono sum for compatibility check, 1.0 = natural FDN extraction; bounded <= 1.5 to prevent artificial Side inflation)."
+    },
+    {
+      "id": "size",
+      "label": "Size",
+      "scope": "structural",
+      "unit": "×",
+      "min": 0.65,
+      "max": 1.45,
+      "defaultValue": 1,
+      "step": 0.05,
+      "hotRuntimeUpdate": false,
+      "mappingDescription": "STRUCTURAL PARAMETER: Scales FDN delay geometry (stereoFdn.sizeScale), recalculates capacities & per-line absorption, and requires deterministic plan recompile."
+    },
+    {
+      "id": "preDelay",
+      "label": "Pre-Delay",
+      "scope": "structural",
+      "unit": "ms",
+      "min": 0,
+      "max": 100,
+      "defaultValue": 0,
+      "step": 1,
+      "hotRuntimeUpdate": false,
+      "mappingDescription": "STRUCTURAL / SEPARATE MEMORY BUDGET: Optional stereo pre-delay (100 ms @ 48 kHz Float32 = 38.4 kB additional RAM, always accounted separately from tank RAM)."
+    },
+    {
+      "id": "tone",
+      "label": "Tone",
+      "scope": "family_specific",
+      "unit": "tilt",
+      "min": -1,
+      "max": 1,
+      "defaultValue": 0,
+      "step": 0.05,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Optional post-reverb output spectral tilt, kept strictly independent of in-loop frequency-dependent absorption."
+    },
+    {
+      "id": "freeze",
+      "label": "Freeze",
+      "scope": "shared",
+      "unit": "on/off",
+      "min": 0,
+      "max": 1,
+      "defaultValue": 0,
+      "step": 1,
+      "hotRuntimeUpdate": true,
+      "mappingDescription": "Engages STATIC_SAFE_FREEZE on certified unitary matrices (smoothly ramps modulation to 0 before holding lossless feedback; rejected on expansive matrices)."
+    }
+  ],
+  "exposedControls": [
+    "mix",
+    "decay",
+    "damping",
+    "bassDecay",
+    "diffusion",
+    "modAmount",
+    "modRate",
+    "stereoWidth",
+    "size",
+    "freeze"
+  ],
+  "defaultValues": {
+    "mix": 1,
+    "mixLaw": "linear",
+    "decay": 2.8,
+    "size": 1,
+    "damping": 0.59,
+    "bassDecay": 1.05,
+    "diffusion": 0.85,
+    "modAmount": 1,
+    "modRate": 0.42,
+    "stereoWidth": 1,
+    "preDelay": 0,
+    "tone": 0,
+    "freeze": false
+  },
+  "qualifiedDecayRangeSec": [
+    0.35,
+    8
+  ]
+}

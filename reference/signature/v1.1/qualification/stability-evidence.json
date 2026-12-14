@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "candles-stability-evidence-v1.1.0",
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "sampleRate": 48000,
+  "ltvStabilityClass": "LTV_EMPIRICALLY_QUALIFIED",
+  "stabilityEvidenceBinding": {
+    "evidenceBound": true,
+    "boundEffectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+    "boundExecutorVersion": "candles-causal-executor-m2.2.0",
+    "boundSampleRate": 48000,
+    "reportPath": "reports/m3_5_2_internal_energy_stability.json"
+  },
+  "float32PrecisionCheck": [
+    {
+      "fixtureId": "F04_center_impulse_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 1.6391e-7,
+        "rmsError": 7.4246e-9,
+        "snrDb": 119.86,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000002
+      },
+      "passed": true
+    },
+    {
+      "fixtureId": "F06_seeded_noise_fdn_core",
+      "tolerances": {
+        "maxAbsErrorLimit": 0.0001,
+        "rmsErrorLimit": 0.00002,
+        "minSnrDb": 75,
+        "minCorrelation": 0.99999,
+        "maxEnergyDeviationDb": 0.05
+      },
+      "measured": {
+        "maxAbsError": 4.7684e-7,
+        "rmsError": 6.2017e-8,
+        "snrDb": 119.5,
+        "correlation": 1,
+        "onsetParityExact": true,
+        "energyDeviationDb": 0.000001
+      },
+      "passed": true
+    }
+  ]
+}

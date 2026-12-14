@@ -34,6 +34,8 @@ import { evaluateSafeMathAst } from '../../primitives/safeMathExpr';
 import {
   CausalExecutor,
   EXECUTOR_STATE_LAYOUT_VERSION,
+  ExecutorDetailedFdnEnergyBreakdown,
+  ExecutorDetailedInternalEnergyReport,
   ExecutorDiagnostics,
   ExecutorInternalEnergyReport,
   ExecutorMemoryStats,
@@ -42,6 +44,11 @@ import {
   ExecutorOptions,
   ExecutorPerOutputTelemetry,
   ExecutorPrepareResult,
+  ExecutorTraceDiffuserSnapshot,
+  ExecutorTraceDiffuserStageSnapshot,
+  ExecutorTraceFdnLineSnapshot,
+  ExecutorTraceFdnSnapshot,
+  ExecutorTraceSampleSnapshot,
   NodeStateTransferDecision,
   NodeStateTransferDecisionKind,
   ParameterUpdateOptions,
@@ -148,6 +155,42 @@ export class CandlesCausalExecutor implements CausalExecutor {
 
   // Active smooth node fast counter (0 => skip smoothing pass completely)
   private activeSmoothNodeCount = 0;
+
+  // M3.5.2 Opt-in Reference Trace Mode (ZERO hot-path overhead or allocation when disabled)
+  private traceEnabled = false;
+  private traceSchedule: Int32Array = new Int32Array(0);
+  private traceCursor = 0;
+  private traceGlobalSampleIndex = 0;
+  private traceSnapshots: ExecutorTraceSampleSnapshot[] = [];
+
+  enableReferenceTrace(checkpointSamples: number[]): void {
+    const uniqueSorted = Array.from(
+      new Set(
+        checkpointSamples
+          .filter((s) => Number.isFinite(s) && s >= 0)
+          .map((s) => Math.floor(s)),
+      ),
+    ).sort((a, b) => a - b);
+    this.traceSchedule = Int32Array.from(uniqueSorted);
+    this.traceCursor = 0;
+    this.traceGlobalSampleIndex = 0;
+    this.traceSnapshots = [];
+    this.traceEnabled = uniqueSorted.length > 0;
+  }
+
+  disableReferenceTrace(): void {
+    this.traceEnabled = false;
+  }
+
+  clearReferenceTrace(): void {
+    this.traceCursor = 0;
+    this.traceGlobalSampleIndex = 0;
+    this.traceSnapshots = [];
+  }
+
+  getReferenceTraceSnapshots(): ExecutorTraceSampleSnapshot[] {
+    return this.traceSnapshots;
+  }
 
   prepare(ir: GraphIR, options: ExecutorOptions = {}): ExecutorPrepareResult {
     // Transactional: prepare candidate plan completely BEFORE touching `this.plan`
@@ -1500,6 +1543,42 @@ export class CandlesCausalExecutor implements CausalExecutor {
       this.diagSamplesVerified++;
     }
 
+    const traceSampleIdx = this.traceGlobalSampleIndex;
+    const captureTrace =
+      this.traceEnabled &&
+      this.traceCursor < this.traceSchedule.length &&
+      traceSampleIdx === this.traceSchedule[this.traceCursor];
+    this.traceGlobalSampleIndex = traceSampleIdx + 1;
+
+    let currentTrace: ExecutorTraceSampleSnapshot | null = null;
+    let traceFdnByNodeIdx: Map<number, ExecutorTraceFdnSnapshot> | null = null;
+    if (captureTrace) {
+      this.traceCursor++;
+      traceFdnByNodeIdx = new Map();
+      currentTrace = {
+        sampleIndex: traceSampleIdx,
+        samplesProcessedSinceReset: this.samplesProcessed - 1,
+        resetCount: this.resetCount,
+        sampleIndexConvention: 'ZERO_BASED_GLOBAL_SAMPLE',
+        beforeAfterSemantics:
+          'BEFORE_CAPTURED_PRIOR_TO_INSTRUCTION_LOOP_AFTER_CAPTURED_POST_WRITE_STATE',
+        inputL: safeInL,
+        inputR: safeInR,
+        outputL: 0,
+        outputR: 0,
+        activeSmoothNodeCountBefore: this.activeSmoothNodeCount,
+        activeSmoothNodeCountAfter: 0,
+        diffusers: [],
+        fdns: [],
+        diagnostics: {
+          nonFiniteCount: this.nonFiniteCount,
+          overflowCount: this.overflowCount,
+          faultCount: this.faultCount,
+          recoveryCount: this.recoveryCount,
+        },
+      };
+    }
+
     // 1. Single-update smoothing step ONCE per active node per sample
     //    Guarantees split ops (READ_STATE / COMPUTE / WRITE_STATE) and FDN rows
     //    observe the EXACT SAME effective parameter value on sample n!
@@ -1942,10 +2021,101 @@ export class CandlesCausalExecutor implements CausalExecutor {
           let wetL = 0;
           let wetR = 0;
 
+          const modModeNames = ['static', 'sine_indep', 'sine_quadrature', 'smooth_random'] as const;
+          const modInterpNames = ['integer', 'linear', 'cubic', 'allpass1'] as const;
+
+          let traceFdn: ExecutorTraceFdnSnapshot | null = null;
+          if (captureTrace && currentTrace && traceFdnByNodeIdx) {
+            let totalEBefore = 0;
+            let filterEBefore = 0;
+            const traceLines: ExecutorTraceFdnLineSnapshot[] = [];
+            for (let i = 0; i < dim; i++) {
+              const eLine = sfdn.lineStoredEnergy[i];
+              totalEBefore += eLine;
+              const s1z1 = sfdn.s1_z1[i];
+              const s1z2 = sfdn.s1_z2[i];
+              const s2z1 = sfdn.s2_z1[i];
+              const s2z2 = sfdn.s2_z2[i];
+              filterEBefore += s1z1 * s1z1 + s1z2 * s1z2 + s2z1 * s2z1 + s2z2 * s2z2;
+              traceLines.push({
+                lineIndex: i,
+                nominalDelaySamples: delays[i],
+                capacitySamples: caps[i],
+                instantDelaySamples: delays[i],
+                intDelayD0: delays[i],
+                fracMu: 0,
+                modActive: sfdn.modLineActive[i] === 1,
+                modMode: modModeNames[sfdn.modModeIndex] ?? 'static',
+                modInterpolation: modInterpNames[sfdn.modInterpIndex] ?? 'cubic',
+                modDepthTargetSamples: sfdn.modDepthTargetSamples[i],
+                modDepthCurrSamplesBefore: sfdn.modDepthCurrSamples[i],
+                modDepthCurrSamplesAfter: sfdn.modDepthCurrSamples[i],
+                modPhaseBefore: sfdn.modPhase[i],
+                modPhaseAfter: sfdn.modPhase[i],
+                modPhaseInc: sfdn.modPhaseInc[i],
+                modOscOutput: 0,
+                modPrngStateBefore: sfdn.modPrngState[i],
+                modPrngStateAfter: sfdn.modPrngState[i],
+                writePtrBefore: ptrs[i],
+                writePtrAfter: ptrs[i],
+                readSample: 0,
+                absorbedSample: 0,
+                s1Z1Before: s1z1,
+                s1Z2Before: s1z2,
+                s2Z1Before: s2z1,
+                s2Z2Before: s2z2,
+                s1Z1After: s1z1,
+                s1Z2After: s1z2,
+                s2Z1After: s2z1,
+                s2Z2After: s2z2,
+                matrixOutSample: 0,
+                injectionSample: 0,
+                writtenSampleFloat64: 0,
+                writtenSampleFloat32: 0,
+                storedEnergyBefore: eLine,
+                storedEnergyAfter: eLine,
+              });
+            }
+            traceFdn = {
+              nodeId: node.nodeId,
+              dimension: dim,
+              extractionTapPosition: sfdn.extractionTapPosition,
+              freezeRequested,
+              modFreezeRampingToStatic: false,
+              effectiveFreeze: false,
+              modIsStaticFastPathBefore: sfdn.modIsStaticFastPath === 1,
+              modIsStaticFastPathAfter: sfdn.modIsStaticFastPath === 1,
+              absSmoothingActiveBefore: sfdn.absSmoothingActive === 1,
+              absSmoothingActiveAfter: sfdn.absSmoothingActive === 1,
+              smoothRt60SecAfter: dissipationRateToRt60(sfdn.smoothGammaMid),
+              smoothHfRatioAfter: sfdn.smoothHfRatio,
+              smoothLfRatioAfter: sfdn.smoothLfRatio,
+              wetMix,
+              dryMix: node.pDryMix >= 0 ? pc[node.pDryMix] : 0,
+              preMixWetL: 0,
+              preMixWetR: 0,
+              inputL: 0,
+              inputR: 0,
+              outputL: 0,
+              outputR: 0,
+              totalStoredEnergyBefore: totalEBefore,
+              totalStoredEnergyAfter: totalEBefore,
+              filterStateEnergyBefore: filterEBefore,
+              filterStateEnergyAfter: filterEBefore,
+              lines: traceLines,
+            };
+            traceFdnByNodeIdx.set(node.nodeIdx, traceFdn);
+            currentTrace.fdns.push(traceFdn);
+          }
+
           if (sfdn.modIsStaticFastPath === 1) {
             // M3.2 / M3.3 100% BIT-EXACT STATIC INTEGER FAST PATH (ZERO modulation overhead!)
             sfdn.modFreezeRampingToStatic = 0;
             const freeze = freezeRequested;
+            if (traceFdn) {
+              traceFdn.effectiveFreeze = freeze;
+              traceFdn.modFreezeRampingToStatic = false;
+            }
             if (sfdn.absorptionModeIndex === 0) {
               let fbGain = node.pFeedbackGain >= 0 ? pc[node.pFeedbackGain] : 0.84;
               if (node.cvFeedbackGain >= 0) fbGain += sig[node.cvFeedbackGain << 1];
@@ -1971,6 +2141,12 @@ export class CandlesCausalExecutor implements CausalExecutor {
                 f[16 + i] = r;
                 wetL += matC[i] * r;
                 wetR += matC[dim + i] * r;
+                if (traceFdn) {
+                  traceFdn.lines[i].readSample = u;
+                  traceFdn.lines[i].instantDelaySamples = delays[i];
+                  traceFdn.lines[i].intDelayD0 = delays[i];
+                  traceFdn.lines[i].fracMu = 0;
+                }
               }
             } else {
               if (sfdn.absSmoothingActive === 1) {
@@ -2020,6 +2196,12 @@ export class CandlesCausalExecutor implements CausalExecutor {
                 lineReadSumSq[i] += u * u;
                 wetL += matC[i] * u;
                 wetR += matC[dim + i] * u;
+                if (traceFdn) {
+                  traceFdn.lines[i].readSample = u;
+                  traceFdn.lines[i].instantDelaySamples = delays[i];
+                  traceFdn.lines[i].intDelayD0 = delays[i];
+                  traceFdn.lines[i].fracMu = 0;
+                }
               }
             }
           } else {
@@ -2059,6 +2241,11 @@ export class CandlesCausalExecutor implements CausalExecutor {
             } else if (!freezeRequested && maxTargetDepth === 0 && maxCurrDepth === 0) {
               // Smooth transition back to 0 complete -> restore static fast path!
               sfdn.modIsStaticFastPath = 1;
+            }
+
+            if (traceFdn) {
+              traceFdn.effectiveFreeze = effectiveFreeze;
+              traceFdn.modFreezeRampingToStatic = sfdn.modFreezeRampingToStatic === 1;
             }
 
             if (sfdn.absorptionModeIndex >= 1 && sfdn.absSmoothingActive === 1) {
@@ -2120,6 +2307,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
               const p = ptrs[i];
               const currD = modDepthCurr[i];
               let u: number;
+              let qVal = 0;
               if (modActive[i] === 1 && currD > 0) {
                 const q =
                   modModeIdx === 3
@@ -2133,6 +2321,7 @@ export class CandlesCausalExecutor implements CausalExecutor {
                         modCurveIdx,
                       )
                     : stepLutSineOscillator(sfdn.modPhase, sfdn.modPhaseInc, i);
+                qVal = q;
                 let dInst = m0 + q * currD;
                 if (dInst < modMinD[i]) dInst = modMinD[i];
                 else if (dInst > modMaxD[i]) dInst = modMaxD[i];
@@ -2166,6 +2355,19 @@ export class CandlesCausalExecutor implements CausalExecutor {
 
               rawDelayed[i] = u;
               lineReadSumSq[i] += u * u;
+              if (traceFdn) {
+                const tl = traceFdn.lines[i];
+                const dNow = modInst[i];
+                const d0 = Math.floor(dNow);
+                tl.modDepthCurrSamplesAfter = currD;
+                tl.modPhaseAfter = sfdn.modPhase[i];
+                tl.modPrngStateAfter = sfdn.modPrngState[i];
+                tl.modOscOutput = qVal;
+                tl.instantDelaySamples = dNow;
+                tl.intDelayD0 = d0;
+                tl.fracMu = dNow - d0;
+                tl.readSample = u;
+              }
               if (sfdn.absorptionModeIndex === 0) {
                 const lp = oneMinusDampLegacy * u + effDampLegacy * f[i];
                 const r = effGainLegacy * lp;
@@ -2181,6 +2383,17 @@ export class CandlesCausalExecutor implements CausalExecutor {
           }
           yL = wetMix * wetL;
           yR = wetMix * wetR;
+          if (traceFdn) {
+            traceFdn.preMixWetL = wetL;
+            traceFdn.preMixWetR = wetR;
+            traceFdn.outputL = yL;
+            traceFdn.outputR = yR;
+            traceFdn.modIsStaticFastPathAfter = sfdn.modIsStaticFastPath === 1;
+            traceFdn.absSmoothingActiveAfter = sfdn.absSmoothingActive === 1;
+            traceFdn.smoothRt60SecAfter = dissipationRateToRt60(sfdn.smoothGammaMid);
+            traceFdn.smoothHfRatioAfter = sfdn.smoothHfRatio;
+            traceFdn.smoothLfRatioAfter = sfdn.smoothLfRatio;
+          }
         }
 
         // Guard READ_STATE output
@@ -2367,6 +2580,12 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const isStaticFast = sfdn.modIsStaticFastPath === 1;
           const activeResyncLine = sfdn.resyncLineIdx;
 
+          const traceFdnW = captureTrace && traceFdnByNodeIdx ? traceFdnByNodeIdx.get(node.nodeIdx) ?? null : null;
+          if (traceFdnW) {
+            traceFdnW.inputL = xL;
+            traceFdnW.inputR = xR;
+          }
+
           let anyFault = false;
           let faultIsNonFinite = false;
           for (let i = 0; i < dim; i++) {
@@ -2410,6 +2629,20 @@ export class CandlesCausalExecutor implements CausalExecutor {
             const mag = Math.abs(s);
             if (mag > linePeak[i]) linePeak[i] = mag;
             lineSumSq[i] += s * s;
+
+            if (traceFdnW) {
+              const tl = traceFdnW.lines[i];
+              tl.absorbedSample = f[16 + i];
+              tl.s1Z1After = sfdn.s1_z1[i];
+              tl.s1Z2After = sfdn.s1_z2[i];
+              tl.s2Z1After = sfdn.s2_z1[i];
+              tl.s2Z2After = sfdn.s2_z2[i];
+              tl.matrixOutSample = f[24 + i];
+              tl.injectionSample = inj;
+              tl.writtenSampleFloat64 = s;
+              tl.writtenSampleFloat32 = s32;
+              tl.writePtrAfter = ptrs[i];
+            }
           }
 
           // M3.4.0-E: Bounded O(1)-per-sample distributed Energy Flow resync (ZERO 4096-sample spikes!)
@@ -2443,6 +2676,23 @@ export class CandlesCausalExecutor implements CausalExecutor {
               sfdn.resyncLineAccum = acc;
               sfdn.resyncSamplePos = endPos;
             }
+          }
+
+          if (traceFdnW) {
+            let totalEAfter = 0;
+            let filterEAfter = 0;
+            for (let i = 0; i < dim; i++) {
+              const eAfter = lineStoredEnergy[i];
+              traceFdnW.lines[i].storedEnergyAfter = eAfter;
+              totalEAfter += eAfter;
+              const s1z1 = sfdn.s1_z1[i];
+              const s1z2 = sfdn.s1_z2[i];
+              const s2z1 = sfdn.s2_z1[i];
+              const s2z2 = sfdn.s2_z2[i];
+              filterEAfter += s1z1 * s1z1 + s1z2 * s1z2 + s2z1 * s2z1 + s2z2 * s2z2;
+            }
+            traceFdnW.totalStoredEnergyAfter = totalEAfter;
+            traceFdnW.filterStateEnergyAfter = filterEAfter;
           }
 
           if (anyFault) {
@@ -3171,6 +3421,10 @@ export class CandlesCausalExecutor implements CausalExecutor {
         if (node.cvGain >= 0) baseG += sig[node.cvGain << 1];
         baseG = clampVal(baseG, DSP_POLICY.diffusionGain[0], DSP_POLICY.diffusionGain[1]);
 
+        const inDiffL = sL;
+        const inDiffR = sR;
+        const traceStages: ExecutorTraceDiffuserStageSnapshot[] | null = captureTrace ? [] : null;
+
         for (let k = 0; k < stages; k++) {
           const off = i32[k];
           const lenL = i32[8 + k];
@@ -3183,16 +3437,49 @@ export class CandlesCausalExecutor implements CausalExecutor {
           const vL = sL + gk * dL;
           sL = dL - gk * vL;
           bufL[off + pL] = vL;
-          i32[24 + k] = pL + 1 >= lenL ? 0 : pL + 1;
+          const nextPL = pL + 1 >= lenL ? 0 : pL + 1;
+          i32[24 + k] = nextPL;
 
           const dR = bufR[off + pR];
           const vR = sR + gk * dR;
           sR = dR - gk * vR;
           bufR[off + pR] = vR;
-          i32[32 + k] = pR + 1 >= lenR ? 0 : pR + 1;
+          const nextPR = pR + 1 >= lenR ? 0 : pR + 1;
+          i32[32 + k] = nextPR;
+
+          if (traceStages) {
+            traceStages.push({
+              stageIndex: k,
+              gain: gk,
+              delayLenL: lenL,
+              delayLenR: lenR,
+              ptrLBefore: pL,
+              ptrRBefore: pR,
+              ptrLAfter: nextPL,
+              ptrRAfter: nextPR,
+              delayedL: dL,
+              delayedR: dR,
+              writtenL: Math.fround(vL),
+              writtenR: Math.fround(vR),
+              outL: sL,
+              outR: sR,
+            });
+          }
         }
         yL = sL;
         yR = sR;
+        if (currentTrace && traceStages) {
+          const snap: ExecutorTraceDiffuserSnapshot = {
+            nodeId: node.nodeId,
+            inputL: inDiffL,
+            inputR: inDiffR,
+            baseGain: baseG,
+            stages: traceStages,
+            outputL: yL,
+            outputR: yR,
+          };
+          currentTrace.diffusers.push(snap);
+        }
       } else if (t === 'nestedAllpass') {
         const buf = buffers[node.bufferIdx];
         const st = states[node.stateIdx];
@@ -3378,6 +3665,21 @@ export class CandlesCausalExecutor implements CausalExecutor {
           dryMix = clampVal(dryMix, DSP_POLICY.stereoFdnMix[0], DSP_POLICY.stereoFdnMix[1]);
           yL = wetL + dryMix * xL;
           yR = wetR + dryMix * xR;
+          if (captureTrace && traceFdnByNodeIdx) {
+            const tf = traceFdnByNodeIdx.get(node.nodeIdx);
+            if (tf) {
+              tf.dryMix = dryMix;
+              tf.outputL = yL;
+              tf.outputR = yR;
+            }
+          }
+        }
+        if (captureTrace && traceFdnByNodeIdx && node.stereoFdn.hasCustomD) {
+          const tf = traceFdnByNodeIdx.get(node.nodeIdx);
+          if (tf) {
+            tf.outputL = yL;
+            tf.outputR = yR;
+          }
         }
       }
 
@@ -3445,6 +3747,18 @@ export class CandlesCausalExecutor implements CausalExecutor {
 
     this.lastOutL = finalOutL;
     this.lastOutR = finalOutR;
+    if (currentTrace) {
+      currentTrace.outputL = finalOutL;
+      currentTrace.outputR = finalOutR;
+      currentTrace.activeSmoothNodeCountAfter = this.activeSmoothNodeCount;
+      currentTrace.diagnostics = {
+        nonFiniteCount: this.nonFiniteCount,
+        overflowCount: this.overflowCount,
+        faultCount: this.faultCount,
+        recoveryCount: this.recoveryCount,
+      };
+      this.traceSnapshots.push(currentTrace);
+    }
   }
 
   processSample(inL: number, inR: number): readonly [number, number] {
@@ -3540,6 +3854,101 @@ export class CandlesCausalExecutor implements CausalExecutor {
       maxNodeEnergy,
       rms: totalSamples > 0 ? Math.sqrt(totalBufferEnergy / totalSamples) : 0,
       perNode,
+    };
+  }
+
+  getDetailedInternalEnergy(): ExecutorDetailedInternalEnergyReport {
+    const base = this.getInternalBufferEnergy();
+    const plan = this.plan;
+    if (!plan) {
+      return {
+        totalBufferEnergy: 0,
+        totalFdnNominalWindowEnergy: 0,
+        totalFdnFullCapacityEnergy: 0,
+        totalFilterStateEnergy: 0,
+        totalTankEnergy: 0,
+        fdnEnergyWindowDefinition: 'NOMINAL_DELAY_WINDOW_M_I',
+        perNode: [],
+        fdnBreakdown: [],
+      };
+    }
+
+    let totalFdnNominalWindowEnergy = 0;
+    let totalFdnFullCapacityEnergy = 0;
+    let totalFilterStateEnergy = 0;
+    const fdnBreakdown: ExecutorDetailedFdnEnergyBreakdown[] = [];
+
+    for (let i = 0; i < plan.nodes.length; i++) {
+      const n = plan.nodes[i];
+      if (!n.stereoFdn || n.bufferIdx < 0) continue;
+      const sfdn = n.stereoFdn;
+      const buf = plan.buffers[n.bufferIdx];
+      const bufL = buf.bufferL;
+      const dim = sfdn.dimension;
+      const perLineNominalEnergy: number[] = [];
+      const perLineFullCapacityEnergy: number[] = [];
+      const perLineFilterStateEnergy: number[] = [];
+      let nomSum = 0;
+      let fullSum = 0;
+      let filtSum = 0;
+
+      for (let k = 0; k < dim; k++) {
+        const off = sfdn.lineOffsets[k];
+        const cap = sfdn.lineCaps[k];
+        const del = sfdn.lineDelays[k];
+        const ptr = sfdn.linePtrs[k];
+
+        // Exact direct scan of nominal delay window [ptr - del, ptr) for qualification accuracy
+        let eNom = 0;
+        for (let age = 1; age <= del; age++) {
+          let idx = ptr - age;
+          if (idx < 0) idx += cap;
+          const v = bufL[off + idx];
+          eNom += v * v;
+        }
+        let eFull = 0;
+        for (let pos = 0; pos < cap; pos++) {
+          const v = bufL[off + pos];
+          eFull += v * v;
+        }
+        const s1z1 = sfdn.s1_z1[k];
+        const s1z2 = sfdn.s1_z2[k];
+        const s2z1 = sfdn.s2_z1[k];
+        const s2z2 = sfdn.s2_z2[k];
+        const eFilt = s1z1 * s1z1 + s1z2 * s1z2 + s2z1 * s2z1 + s2z2 * s2z2;
+
+        perLineNominalEnergy.push(eNom);
+        perLineFullCapacityEnergy.push(eFull);
+        perLineFilterStateEnergy.push(eFilt);
+        nomSum += eNom;
+        fullSum += eFull;
+        filtSum += eFilt;
+      }
+
+      totalFdnNominalWindowEnergy += nomSum;
+      totalFdnFullCapacityEnergy += fullSum;
+      totalFilterStateEnergy += filtSum;
+      fdnBreakdown.push({
+        nodeId: n.nodeId,
+        dimension: dim,
+        nominalWindowEnergy: nomSum,
+        fullCapacityEnergy: fullSum,
+        filterStateEnergy: filtSum,
+        perLineNominalEnergy,
+        perLineFullCapacityEnergy,
+        perLineFilterStateEnergy,
+      });
+    }
+
+    return {
+      totalBufferEnergy: base.totalBufferEnergy,
+      totalFdnNominalWindowEnergy,
+      totalFdnFullCapacityEnergy,
+      totalFilterStateEnergy,
+      totalTankEnergy: totalFdnNominalWindowEnergy + totalFilterStateEnergy,
+      fdnEnergyWindowDefinition: 'NOMINAL_DELAY_WINDOW_M_I',
+      perNode: base.perNode,
+      fdnBreakdown,
     };
   }
 

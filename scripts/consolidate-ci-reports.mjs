@@ -270,6 +270,20 @@ function main() {
     runId,
   });
 
+  const m352Consolidated = consolidateMilestone({
+    milestone: 'M3.5.2',
+    schemaVersion: 1,
+    mergedDir,
+    browserDir,
+    baseFile: 'm3_5_2_native_port_readiness.json',
+    browserFile: 'm3_5_browser_qualification.json',
+    verifyGate,
+    verifyRes,
+    browserRes,
+    commitSha,
+    runId,
+  });
+
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(
     path.resolve(outDir, 'm2_3_validation_report.json'),
@@ -301,6 +315,11 @@ function main() {
     JSON.stringify(m35Consolidated, null, 2) + '\n',
     'utf8',
   );
+  fs.writeFileSync(
+    path.resolve(outDir, 'm3_5_2_native_port_readiness.json'),
+    JSON.stringify(m352Consolidated, null, 2) + '\n',
+    'utf8',
+  );
 
   const summary = {
     consolidatedAt: new Date().toISOString(),
@@ -321,6 +340,15 @@ function main() {
         failedGates: m35Consolidated.failedGates,
         notRunGates: m35Consolidated.notRunGates,
       },
+      M3_5_2: {
+        technicalStatus: m352Consolidated.overallStatus,
+        portReadinessStatus: m352Consolidated.overallStatus === 'PASS' ? (m352Consolidated.portReadinessStatus || 'NATIVE_PORT_READY') : 'REFERENCE_INCOMPLETE',
+        humanListeningStatus: 'LISTENING_QUALIFICATION_PENDING',
+        cppPrototypeStatus: 'CPP_PROTOTYPE_PENDING',
+        siliconMeasured: false,
+        failedGates: m352Consolidated.failedGates,
+        notRunGates: m352Consolidated.notRunGates,
+      },
     },
   };
   console.log(JSON.stringify(summary, null, 2));
@@ -331,7 +359,8 @@ function main() {
     m32Consolidated.overallStatus !== 'PASS' ||
     m33Consolidated.overallStatus !== 'PASS' ||
     m34Consolidated.overallStatus !== 'PASS' ||
-    m35Consolidated.overallStatus !== 'PASS'
+    m35Consolidated.overallStatus !== 'PASS' ||
+    m352Consolidated.overallStatus !== 'PASS'
   ) {
     process.exitCode = 1;
   }

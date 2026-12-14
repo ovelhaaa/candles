@@ -1,0 +1,109 @@
+{
+  "sampleRate": 48000,
+  "inputDiffuser": {
+    "nodeId": "in_diff",
+    "label": "Compact Input Diffuser",
+    "stages": 3,
+    "strategy": "primeOriented",
+    "pattern": "alternating",
+    "nominalGain": 0.63,
+    "stageGains": [
+      0.63,
+      -0.63,
+      0.63
+    ],
+    "stageDelaysSamplesL": [
+      101,
+      191,
+      349
+    ],
+    "stageDelaysSamplesR": [
+      102,
+      192,
+      353
+    ],
+    "stageOffsetsSamples": [
+      0,
+      104,
+      298
+    ],
+    "totalCapacitySamplesPerChannel": 653,
+    "stereoDelayBytes": 5224,
+    "seed": 3308,
+    "stereoSpread": 0.36,
+    "processingEquation": "For each stage k: d = buf[read]; v = x + g_k * d; y = d - g_k * v; buf[write] = v"
+  },
+  "fdnLines": [
+    {
+      "lineIndex": 0,
+      "nominalDelaySamples": 467,
+      "nominalDelayMs": 9.7292,
+      "guardSamples": 4,
+      "headroomSamples": 2,
+      "capacitySamples": 477,
+      "contiguousOffsetSamples": 0,
+      "delayBytesFloat32": 1908
+    },
+    {
+      "lineIndex": 1,
+      "nominalDelaySamples": 661,
+      "nominalDelayMs": 13.7708,
+      "guardSamples": 4,
+      "headroomSamples": 2,
+      "capacitySamples": 671,
+      "contiguousOffsetSamples": 477,
+      "delayBytesFloat32": 2684
+    },
+    {
+      "lineIndex": 2,
+      "nominalDelaySamples": 947,
+      "nominalDelayMs": 19.7292,
+      "guardSamples": 4,
+      "headroomSamples": 24,
+      "capacitySamples": 979,
+      "contiguousOffsetSamples": 1148,
+      "delayBytesFloat32": 3916
+    },
+    {
+      "lineIndex": 3,
+      "nominalDelaySamples": 1327,
+      "nominalDelayMs": 27.6458,
+      "guardSamples": 4,
+      "headroomSamples": 24,
+      "capacitySamples": 1359,
+      "contiguousOffsetSamples": 2127,
+      "delayBytesFloat32": 5436
+    }
+  ],
+  "outputDiffuser": {
+    "nodeId": "out_diff",
+    "label": "Compact Output Diffuser",
+    "stages": 2,
+    "strategy": "primeOriented",
+    "pattern": "alternating",
+    "nominalGain": 0.56,
+    "stageGains": [
+      0.56,
+      -0.56
+    ],
+    "stageDelaysSamplesL": [
+      83,
+      251
+    ],
+    "stageDelaysSamplesR": [
+      86,
+      256
+    ],
+    "stageOffsetsSamples": [
+      0,
+      88
+    ],
+    "totalCapacitySamplesPerChannel": 346,
+    "stereoDelayBytes": 2768,
+    "seed": 3318,
+    "stereoSpread": 0.42,
+    "processingEquation": "For each stage k: d = buf[read]; v = x + g_k * d; y = d - g_k * v; buf[write] = v"
+  },
+  "totalDelayRamBytes": 21936,
+  "totalDelayRamKiB": 21.42
+}

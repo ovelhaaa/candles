@@ -1,0 +1,44 @@
+{
+  "id": "F09_stereo_independent",
+  "name": "Stereo Independent Input (330 Hz L / 495 Hz R)",
+  "purpose": "Verify true stereo decorrelation and channel independence.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "channels": 2,
+  "seed": 109,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F09_stereo_independent.in.f32le.bin",
+  "inputPcmByteLength": 192000,
+  "inputPcmSha256": "cada3fb5e8dd53474d7641debdffa44fbca99e125a8eec9497805220ec87dba5",
+  "outputPcmFile": "fixtures/F09_stereo_independent.out.f32le.bin",
+  "outputPcmByteLength": 192000,
+  "outputPcmSha256": "eade851f7383a5e6cc73f145d087ec86ba0f6a57e44245a9be1da5ae20bbe91d",
+  "legacySparseDigestHex": "4002111da92f271b",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.82606649,
+    "peakR": 0.47380033,
+    "rmsDbL": -8.102,
+    "rmsDbR": -13.923,
+    "totalEnergy": 4688.29530839,
+    "onsetSampleIndex": 468,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

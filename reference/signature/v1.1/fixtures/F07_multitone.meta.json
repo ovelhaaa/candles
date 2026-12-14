@@ -1,0 +1,44 @@
+{
+  "id": "F07_multitone",
+  "name": "Deterministic 5-Tone Multitone (137/440/1180/3150/7400 Hz)",
+  "purpose": "Verify 3-band shelving frequency response across LF, mid, and HF bands.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "channels": 2,
+  "seed": 107,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F07_multitone.in.f32le.bin",
+  "inputPcmByteLength": 192000,
+  "inputPcmSha256": "d3cd449a85f5930fa8331cc80b434cafea1d20f118f91744b2543f81ef9b9f27",
+  "outputPcmFile": "fixtures/F07_multitone.out.f32le.bin",
+  "outputPcmByteLength": 192000,
+  "outputPcmSha256": "89d6bd35d7a30990a7a819e0944b2af0be4d0d121afb328b54f39e1718709d59",
+  "legacySparseDigestHex": "27bfe034e2cc0907",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.36022699,
+    "peakR": 0.32695985,
+    "rmsDbL": -20.231,
+    "rmsDbR": -21.759,
+    "totalEnergy": 387.61596511,
+    "onsetSampleIndex": 468,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

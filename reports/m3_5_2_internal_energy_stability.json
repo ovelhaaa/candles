@@ -1,0 +1,3538 @@
+{
+  "milestone": "M3.5.2",
+  "report": "internal_energy_stability",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:00:52.819Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "sampleRate": 48000,
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "limiterEnabled": false,
+  "fdnEnergyWindowDefinition": "NOMINAL_DELAY_WINDOW_M_I",
+  "stabilityClassificationWithoutEvidence": "STATIC_CONSERVATIVE_BOUND",
+  "stabilityClassificationWithBoundEvidence": "LTV_EMPIRICALLY_QUALIFIED",
+  "evidenceBindingVerification": {
+    "exactConfigBound": true,
+    "mutatedConfigRejectedInheritance": true,
+    "mutatedConfigClass": "STATIC_CONSERVATIVE_BOUND",
+    "verified": true
+  },
+  "freezeQualification": {
+    "freezeEligibility": "FREEZE_SUPPORTED",
+    "freezeOperatorClass": "LOSSLESS_UNITARY",
+    "freezePolicy": "STATIC_SAFE_FREEZE",
+    "sustainDriftDb": 0,
+    "passed": true,
+    "cpp1CoreRecommendation": "OPTIONAL_OUTSIDE_INITIAL_CPP1_CORE: STATIC_SAFE_FREEZE is fully qualified in JS reference; recommend shipping initial CPP.1 core without Freeze state machine and adding Freeze as an explicit CPP.1b optional feature flag."
+  },
+  "scenariosPassed": 11,
+  "scenariosTotal": 11,
+  "scenarios": [
+    {
+      "id": "E01_impulse",
+      "label": "Unit Center Impulse (5 s)",
+      "durationSec": 5,
+      "limiterEnabled": false,
+      "peakOutput": 0.086013,
+      "maxTankEnergy": 0.154676,
+      "maxFilterStateEnergy": 0,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 12032,
+          "timeSec": 0.2507,
+          "fdnNominalWindowEnergy": 0.15467584,
+          "fdnFullCapacityEnergy": 0.15896394,
+          "filterStateEnergy": 4e-8,
+          "totalTankEnergy": 0.15467588,
+          "totalBufferEnergy": 0.20563747,
+          "perLineNominalEnergy": [
+            0.01847731,
+            0.02858999,
+            0.04157848,
+            0.06603005
+          ]
+        },
+        {
+          "sampleIndex": 24064,
+          "timeSec": 0.5013,
+          "fdnNominalWindowEnergy": 0.02213928,
+          "fdnFullCapacityEnergy": 0.02278054,
+          "filterStateEnergy": 1e-8,
+          "totalTankEnergy": 0.02213929,
+          "totalBufferEnergy": 0.02863743,
+          "perLineNominalEnergy": [
+            0.00371206,
+            0.00395418,
+            0.00593414,
+            0.0085389
+          ]
+        },
+        {
+          "sampleIndex": 36096,
+          "timeSec": 0.752,
+          "fdnNominalWindowEnergy": 0.00429593,
+          "fdnFullCapacityEnergy": 0.00442723,
+          "filterStateEnergy": 3e-8,
+          "totalTankEnergy": 0.00429596,
+          "totalBufferEnergy": 0.00547509,
+          "perLineNominalEnergy": [
+            0.00085114,
+            0.00087047,
+            0.00100869,
+            0.00156563
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 0.00102503,
+          "fdnFullCapacityEnergy": 0.00106213,
+          "filterStateEnergy": 1e-8,
+          "totalTankEnergy": 0.00102504,
+          "totalBufferEnergy": 0.00129915,
+          "perLineNominalEnergy": [
+            0.00014683,
+            0.00019119,
+            0.00030422,
+            0.00038279
+          ]
+        },
+        {
+          "sampleIndex": 60032,
+          "timeSec": 1.2507,
+          "fdnNominalWindowEnergy": 0.00025494,
+          "fdnFullCapacityEnergy": 0.00026043,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00025494,
+          "totalBufferEnergy": 0.00031798,
+          "perLineNominalEnergy": [
+            0.0000627,
+            0.00003142,
+            0.00006413,
+            0.00009669
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 0.00006731,
+          "fdnFullCapacityEnergy": 0.00006812,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00006731,
+          "totalBufferEnergy": 0.00008565,
+          "perLineNominalEnergy": [
+            0.00001482,
+            0.00001363,
+            0.00001999,
+            0.00001887
+          ]
+        },
+        {
+          "sampleIndex": 84096,
+          "timeSec": 1.752,
+          "fdnNominalWindowEnergy": 0.00001822,
+          "fdnFullCapacityEnergy": 0.00001855,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00001822,
+          "totalBufferEnergy": 0.00002391,
+          "perLineNominalEnergy": [
+            0.00000456,
+            0.00000404,
+            0.00000464,
+            0.00000497
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 0.00000512,
+          "fdnFullCapacityEnergy": 0.00000522,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000512,
+          "totalBufferEnergy": 0.00000681,
+          "perLineNominalEnergy": [
+            0.00000147,
+            7.1e-7,
+            0.00000163,
+            0.00000131
+          ]
+        },
+        {
+          "sampleIndex": 108032,
+          "timeSec": 2.2507,
+          "fdnNominalWindowEnergy": 0.00000144,
+          "fdnFullCapacityEnergy": 0.00000145,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000144,
+          "totalBufferEnergy": 0.00000182,
+          "perLineNominalEnergy": [
+            2.8e-7,
+            3.6e-7,
+            4.7e-7,
+            3.4e-7
+          ]
+        },
+        {
+          "sampleIndex": 120064,
+          "timeSec": 2.5013,
+          "fdnNominalWindowEnergy": 4.1e-7,
+          "fdnFullCapacityEnergy": 4.1e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 4.1e-7,
+          "totalBufferEnergy": 5.2e-7,
+          "perLineNominalEnergy": [
+            1e-7,
+            6e-8,
+            1.3e-7,
+            1.1e-7
+          ]
+        },
+        {
+          "sampleIndex": 132096,
+          "timeSec": 2.752,
+          "fdnNominalWindowEnergy": 1.1e-7,
+          "fdnFullCapacityEnergy": 1.2e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 1.1e-7,
+          "totalBufferEnergy": 1.5e-7,
+          "perLineNominalEnergy": [
+            2e-8,
+            2e-8,
+            3e-8,
+            3e-8
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 3e-8,
+          "fdnFullCapacityEnergy": 4e-8,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 3e-8,
+          "totalBufferEnergy": 4e-8,
+          "perLineNominalEnergy": [
+            1e-8,
+            1e-8,
+            1e-8,
+            1e-8
+          ]
+        },
+        {
+          "sampleIndex": 156032,
+          "timeSec": 3.2507,
+          "fdnNominalWindowEnergy": 1e-8,
+          "fdnFullCapacityEnergy": 1e-8,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 1e-8,
+          "totalBufferEnergy": 1e-8,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 168064,
+          "timeSec": 3.5013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 180096,
+          "timeSec": 3.752,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 192000,
+          "timeSec": 4,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 204032,
+          "timeSec": 4.2507,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 228096,
+          "timeSec": 4.752,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 240000,
+          "timeSec": 5,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E02_noise_burst",
+      "label": "200 ms Noise Burst + 4.8 s Tail",
+      "durationSec": 5,
+      "limiterEnabled": false,
+      "peakOutput": 0.832086,
+      "maxTankEnergy": 106.63462,
+      "maxFilterStateEnergy": 0.000026,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 12032,
+          "timeSec": 0.2507,
+          "fdnNominalWindowEnergy": 106.6345935,
+          "fdnFullCapacityEnergy": 110.32784829,
+          "filterStateEnergy": 0.00002625,
+          "totalTankEnergy": 106.63461975,
+          "totalBufferEnergy": 139.74406013,
+          "perLineNominalEnergy": [
+            15.41326029,
+            16.64076328,
+            33.41434159,
+            41.16622834
+          ]
+        },
+        {
+          "sampleIndex": 24064,
+          "timeSec": 0.5013,
+          "fdnNominalWindowEnergy": 10.33504736,
+          "fdnFullCapacityEnergy": 10.47531066,
+          "filterStateEnergy": 7.3e-7,
+          "totalTankEnergy": 10.33504809,
+          "totalBufferEnergy": 13.24211864,
+          "perLineNominalEnergy": [
+            1.38517389,
+            1.92199608,
+            3.01137878,
+            4.01649861
+          ]
+        },
+        {
+          "sampleIndex": 36096,
+          "timeSec": 0.752,
+          "fdnNominalWindowEnergy": 1.8163719,
+          "fdnFullCapacityEnergy": 1.86868438,
+          "filterStateEnergy": 0.00000398,
+          "totalTankEnergy": 1.81637588,
+          "totalBufferEnergy": 2.38227497,
+          "perLineNominalEnergy": [
+            0.2719692,
+            0.31537456,
+            0.44876062,
+            0.78026753
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 0.40602698,
+          "fdnFullCapacityEnergy": 0.42529771,
+          "filterStateEnergy": 7e-7,
+          "totalTankEnergy": 0.40602767,
+          "totalBufferEnergy": 0.51375105,
+          "perLineNominalEnergy": [
+            0.09447995,
+            0.05499495,
+            0.09419135,
+            0.16236072
+          ]
+        },
+        {
+          "sampleIndex": 60032,
+          "timeSec": 1.2507,
+          "fdnNominalWindowEnergy": 0.10095034,
+          "fdnFullCapacityEnergy": 0.1019071,
+          "filterStateEnergy": 2e-8,
+          "totalTankEnergy": 0.10095036,
+          "totalBufferEnergy": 0.13904063,
+          "perLineNominalEnergy": [
+            0.0195724,
+            0.01717073,
+            0.0316375,
+            0.03256971
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 0.02661325,
+          "fdnFullCapacityEnergy": 0.02703253,
+          "filterStateEnergy": 1e-8,
+          "totalTankEnergy": 0.02661326,
+          "totalBufferEnergy": 0.03340779,
+          "perLineNominalEnergy": [
+            0.00507844,
+            0.00532838,
+            0.00947228,
+            0.00673416
+          ]
+        },
+        {
+          "sampleIndex": 84096,
+          "timeSec": 1.752,
+          "fdnNominalWindowEnergy": 0.00721391,
+          "fdnFullCapacityEnergy": 0.00729835,
+          "filterStateEnergy": 1e-8,
+          "totalTankEnergy": 0.00721391,
+          "totalBufferEnergy": 0.00937386,
+          "perLineNominalEnergy": [
+            0.0014765,
+            0.00169209,
+            0.00179023,
+            0.00225508
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 0.00197435,
+          "fdnFullCapacityEnergy": 0.0020537,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00197435,
+          "totalBufferEnergy": 0.00258644,
+          "perLineNominalEnergy": [
+            0.00042658,
+            0.0002947,
+            0.0005134,
+            0.00073968
+          ]
+        },
+        {
+          "sampleIndex": 108032,
+          "timeSec": 2.2507,
+          "fdnNominalWindowEnergy": 0.00056169,
+          "fdnFullCapacityEnergy": 0.00057461,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00056169,
+          "totalBufferEnergy": 0.00069704,
+          "perLineNominalEnergy": [
+            0.00009508,
+            0.00015206,
+            0.00014391,
+            0.00017065
+          ]
+        },
+        {
+          "sampleIndex": 120064,
+          "timeSec": 2.5013,
+          "fdnNominalWindowEnergy": 0.00015756,
+          "fdnFullCapacityEnergy": 0.00016396,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00015757,
+          "totalBufferEnergy": 0.00018837,
+          "perLineNominalEnergy": [
+            0.00002825,
+            0.00003716,
+            0.00004702,
+            0.00004513
+          ]
+        },
+        {
+          "sampleIndex": 132096,
+          "timeSec": 2.752,
+          "fdnNominalWindowEnergy": 0.00004506,
+          "fdnFullCapacityEnergy": 0.00004591,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00004506,
+          "totalBufferEnergy": 0.00005453,
+          "perLineNominalEnergy": [
+            0.00001149,
+            0.00000953,
+            0.00001151,
+            0.00001253
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 0.00001303,
+          "fdnFullCapacityEnergy": 0.00001354,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00001303,
+          "totalBufferEnergy": 0.00001565,
+          "perLineNominalEnergy": [
+            0.00000249,
+            0.00000202,
+            0.00000397,
+            0.00000455
+          ]
+        },
+        {
+          "sampleIndex": 156032,
+          "timeSec": 3.2507,
+          "fdnNominalWindowEnergy": 0.00000377,
+          "fdnFullCapacityEnergy": 0.00000395,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000377,
+          "totalBufferEnergy": 0.00000484,
+          "perLineNominalEnergy": [
+            0.00000119,
+            4.8e-7,
+            8.4e-7,
+            0.00000124
+          ]
+        },
+        {
+          "sampleIndex": 168064,
+          "timeSec": 3.5013,
+          "fdnNominalWindowEnergy": 0.00000108,
+          "fdnFullCapacityEnergy": 0.00000112,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000108,
+          "totalBufferEnergy": 0.0000014,
+          "perLineNominalEnergy": [
+            2.2e-7,
+            1.9e-7,
+            3.8e-7,
+            2.9e-7
+          ]
+        },
+        {
+          "sampleIndex": 180096,
+          "timeSec": 3.752,
+          "fdnNominalWindowEnergy": 3.1e-7,
+          "fdnFullCapacityEnergy": 3.2e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 3.1e-7,
+          "totalBufferEnergy": 3.9e-7,
+          "perLineNominalEnergy": [
+            8e-8,
+            6e-8,
+            1e-7,
+            7e-8
+          ]
+        },
+        {
+          "sampleIndex": 192000,
+          "timeSec": 4,
+          "fdnNominalWindowEnergy": 9e-8,
+          "fdnFullCapacityEnergy": 1e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 9e-8,
+          "totalBufferEnergy": 1.1e-7,
+          "perLineNominalEnergy": [
+            2e-8,
+            2e-8,
+            2e-8,
+            3e-8
+          ]
+        },
+        {
+          "sampleIndex": 204032,
+          "timeSec": 4.2507,
+          "fdnNominalWindowEnergy": 3e-8,
+          "fdnFullCapacityEnergy": 3e-8,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 3e-8,
+          "totalBufferEnergy": 3e-8,
+          "perLineNominalEnergy": [
+            1e-8,
+            1e-8,
+            1e-8,
+            1e-8
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 1e-8,
+          "fdnFullCapacityEnergy": 1e-8,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 1e-8,
+          "totalBufferEnergy": 1e-8,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 228096,
+          "timeSec": 4.752,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 240000,
+          "timeSec": 5,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E03_continuous_noise",
+      "label": "Continuous Broadband Noise (10 s)",
+      "durationSec": 10,
+      "limiterEnabled": false,
+      "peakOutput": 0.837883,
+      "maxTankEnergy": 102.559108,
+      "maxFilterStateEnergy": 0.000169,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 24064,
+          "timeSec": 0.5013,
+          "fdnNominalWindowEnergy": 96.80758846,
+          "fdnFullCapacityEnergy": 99.38211399,
+          "filterStateEnergy": 0.00001741,
+          "totalTankEnergy": 96.80760587,
+          "totalBufferEnergy": 149.79569837,
+          "perLineNominalEnergy": [
+            15.56771912,
+            18.5816085,
+            26.49629207,
+            36.16196877
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 95.94083616,
+          "fdnFullCapacityEnergy": 97.82195913,
+          "filterStateEnergy": 0.00001378,
+          "totalTankEnergy": 95.94084994,
+          "totalBufferEnergy": 142.70038794,
+          "perLineNominalEnergy": [
+            15.10851396,
+            17.31918057,
+            30.61919367,
+            32.89394796
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 93.80213854,
+          "fdnFullCapacityEnergy": 96.11323262,
+          "filterStateEnergy": 0.00002726,
+          "totalTankEnergy": 93.80216581,
+          "totalBufferEnergy": 146.51289059,
+          "perLineNominalEnergy": [
+            12.03846304,
+            17.52324553,
+            26.17242154,
+            38.06800844
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 92.03014692,
+          "fdnFullCapacityEnergy": 95.00852329,
+          "filterStateEnergy": 0.00014683,
+          "totalTankEnergy": 92.03029375,
+          "totalBufferEnergy": 137.57106223,
+          "perLineNominalEnergy": [
+            16.43001368,
+            17.88547047,
+            25.65993011,
+            32.05473267
+          ]
+        },
+        {
+          "sampleIndex": 120064,
+          "timeSec": 2.5013,
+          "fdnNominalWindowEnergy": 95.08827539,
+          "fdnFullCapacityEnergy": 97.32291877,
+          "filterStateEnergy": 0.00002085,
+          "totalTankEnergy": 95.08829624,
+          "totalBufferEnergy": 143.68239019,
+          "perLineNominalEnergy": [
+            14.00820509,
+            17.39886524,
+            26.83869755,
+            36.84250752
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 101.1492836,
+          "fdnFullCapacityEnergy": 104.36322636,
+          "filterStateEnergy": 0.00003181,
+          "totalTankEnergy": 101.1493154,
+          "totalBufferEnergy": 151.76459751,
+          "perLineNominalEnergy": [
+            13.51412003,
+            19.34537904,
+            30.15508617,
+            38.13469836
+          ]
+        },
+        {
+          "sampleIndex": 168064,
+          "timeSec": 3.5013,
+          "fdnNominalWindowEnergy": 96.96230405,
+          "fdnFullCapacityEnergy": 99.49879791,
+          "filterStateEnergy": 0.00012022,
+          "totalTankEnergy": 96.96242426,
+          "totalBufferEnergy": 146.09950796,
+          "perLineNominalEnergy": [
+            15.44855879,
+            17.01631153,
+            29.54939558,
+            34.94803815
+          ]
+        },
+        {
+          "sampleIndex": 192000,
+          "timeSec": 4,
+          "fdnNominalWindowEnergy": 96.47538005,
+          "fdnFullCapacityEnergy": 98.24616425,
+          "filterStateEnergy": 0.00002348,
+          "totalTankEnergy": 96.47540353,
+          "totalBufferEnergy": 145.12305262,
+          "perLineNominalEnergy": [
+            13.75185307,
+            18.50833337,
+            29.46995035,
+            34.74524326
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 102.55908059,
+          "fdnFullCapacityEnergy": 104.74189278,
+          "filterStateEnergy": 0.00002777,
+          "totalTankEnergy": 102.55910836,
+          "totalBufferEnergy": 155.07151497,
+          "perLineNominalEnergy": [
+            16.30931376,
+            18.45187941,
+            28.87548757,
+            38.92239985
+          ]
+        },
+        {
+          "sampleIndex": 240000,
+          "timeSec": 5,
+          "fdnNominalWindowEnergy": 98.74421295,
+          "fdnFullCapacityEnergy": 101.18567927,
+          "filterStateEnergy": 0.00012227,
+          "totalTankEnergy": 98.74433522,
+          "totalBufferEnergy": 147.95094286,
+          "perLineNominalEnergy": [
+            15.48696347,
+            17.9991433,
+            28.57172548,
+            36.6863807
+          ]
+        },
+        {
+          "sampleIndex": 264064,
+          "timeSec": 5.5013,
+          "fdnNominalWindowEnergy": 100.78620566,
+          "fdnFullCapacityEnergy": 103.38848181,
+          "filterStateEnergy": 0.00005212,
+          "totalTankEnergy": 100.78625779,
+          "totalBufferEnergy": 149.93508509,
+          "perLineNominalEnergy": [
+            15.41385342,
+            18.96540583,
+            31.54212425,
+            34.86482217
+          ]
+        },
+        {
+          "sampleIndex": 288000,
+          "timeSec": 6,
+          "fdnNominalWindowEnergy": 97.80164002,
+          "fdnFullCapacityEnergy": 100.22603168,
+          "filterStateEnergy": 0.00009056,
+          "totalTankEnergy": 97.80173058,
+          "totalBufferEnergy": 145.35238895,
+          "perLineNominalEnergy": [
+            16.93871678,
+            18.2957581,
+            26.81560625,
+            35.75155889
+          ]
+        },
+        {
+          "sampleIndex": 312064,
+          "timeSec": 6.5013,
+          "fdnNominalWindowEnergy": 95.60874677,
+          "fdnFullCapacityEnergy": 98.40815744,
+          "filterStateEnergy": 0.00010567,
+          "totalTankEnergy": 95.60885244,
+          "totalBufferEnergy": 147.57310256,
+          "perLineNominalEnergy": [
+            13.82231812,
+            16.09988025,
+            30.01732032,
+            35.66922809
+          ]
+        },
+        {
+          "sampleIndex": 336000,
+          "timeSec": 7,
+          "fdnNominalWindowEnergy": 96.69916579,
+          "fdnFullCapacityEnergy": 98.91503661,
+          "filterStateEnergy": 0.00004342,
+          "totalTankEnergy": 96.69920921,
+          "totalBufferEnergy": 145.51342511,
+          "perLineNominalEnergy": [
+            13.65710004,
+            18.83588242,
+            30.83590902,
+            33.37027431
+          ]
+        },
+        {
+          "sampleIndex": 360064,
+          "timeSec": 7.5013,
+          "fdnNominalWindowEnergy": 97.79174546,
+          "fdnFullCapacityEnergy": 100.33080375,
+          "filterStateEnergy": 0.00004146,
+          "totalTankEnergy": 97.79178692,
+          "totalBufferEnergy": 146.11368818,
+          "perLineNominalEnergy": [
+            15.98138901,
+            17.87282465,
+            28.50578956,
+            35.43174224
+          ]
+        },
+        {
+          "sampleIndex": 384000,
+          "timeSec": 8,
+          "fdnNominalWindowEnergy": 96.61242541,
+          "fdnFullCapacityEnergy": 98.56125494,
+          "filterStateEnergy": 0.0001695,
+          "totalTankEnergy": 96.61259491,
+          "totalBufferEnergy": 145.74205598,
+          "perLineNominalEnergy": [
+            12.66959079,
+            16.10789622,
+            29.17660147,
+            38.65833693
+          ]
+        },
+        {
+          "sampleIndex": 408064,
+          "timeSec": 8.5013,
+          "fdnNominalWindowEnergy": 88.72995315,
+          "fdnFullCapacityEnergy": 91.11458723,
+          "filterStateEnergy": 0.00005276,
+          "totalTankEnergy": 88.73000592,
+          "totalBufferEnergy": 134.66094106,
+          "perLineNominalEnergy": [
+            13.69228577,
+            16.85767506,
+            25.84394721,
+            32.33604511
+          ]
+        },
+        {
+          "sampleIndex": 432000,
+          "timeSec": 9,
+          "fdnNominalWindowEnergy": 90.94594301,
+          "fdnFullCapacityEnergy": 93.44244098,
+          "filterStateEnergy": 0.00001019,
+          "totalTankEnergy": 90.94595321,
+          "totalBufferEnergy": 137.95708789,
+          "perLineNominalEnergy": [
+            13.95318885,
+            16.44401956,
+            28.05845241,
+            32.49028219
+          ]
+        },
+        {
+          "sampleIndex": 456064,
+          "timeSec": 9.5013,
+          "fdnNominalWindowEnergy": 98.8194588,
+          "fdnFullCapacityEnergy": 101.58964999,
+          "filterStateEnergy": 0.00003731,
+          "totalTankEnergy": 98.81949612,
+          "totalBufferEnergy": 150.55019745,
+          "perLineNominalEnergy": [
+            12.93890502,
+            19.12380216,
+            28.6301692,
+            38.12658243
+          ]
+        },
+        {
+          "sampleIndex": 480000,
+          "timeSec": 10,
+          "fdnNominalWindowEnergy": 91.41940118,
+          "fdnFullCapacityEnergy": 93.67028365,
+          "filterStateEnergy": 0.00003578,
+          "totalTankEnergy": 91.41943696,
+          "totalBufferEnergy": 143.30679143,
+          "perLineNominalEnergy": [
+            14.95258281,
+            14.85171126,
+            28.94117175,
+            32.67393536
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E04_noise_then_silence",
+      "label": "1 s Noise + 4 s Silence Dissipation",
+      "durationSec": 5,
+      "limiterEnabled": false,
+      "peakOutput": 0.791407,
+      "maxTankEnergy": 122.501705,
+      "maxFilterStateEnergy": 0.00013,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": "Tank energy fell from 1.385e+1 @ 1.2507s to 4.000e-8 @ 5s",
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 12032,
+          "timeSec": 0.2507,
+          "fdnNominalWindowEnergy": 103.92475608,
+          "fdnFullCapacityEnergy": 106.2555684,
+          "filterStateEnergy": 0.00002782,
+          "totalTankEnergy": 103.9247839,
+          "totalBufferEnergy": 160.56837962,
+          "perLineNominalEnergy": [
+            14.9781265,
+            18.92317089,
+            30.49339212,
+            39.53006656
+          ]
+        },
+        {
+          "sampleIndex": 24064,
+          "timeSec": 0.5013,
+          "fdnNominalWindowEnergy": 119.74907682,
+          "fdnFullCapacityEnergy": 122.8807099,
+          "filterStateEnergy": 0.00002825,
+          "totalTankEnergy": 119.74910507,
+          "totalBufferEnergy": 181.12698091,
+          "perLineNominalEnergy": [
+            20.4768527,
+            20.7217574,
+            32.88644451,
+            45.66402221
+          ]
+        },
+        {
+          "sampleIndex": 36096,
+          "timeSec": 0.752,
+          "fdnNominalWindowEnergy": 115.6963877,
+          "fdnFullCapacityEnergy": 118.05626151,
+          "filterStateEnergy": 0.00013029,
+          "totalTankEnergy": 115.69651799,
+          "totalBufferEnergy": 174.95082639,
+          "perLineNominalEnergy": [
+            18.84675579,
+            21.50652224,
+            32.26376655,
+            43.07934313
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 122.50169941,
+          "fdnFullCapacityEnergy": 125.65584563,
+          "filterStateEnergy": 0.00000585,
+          "totalTankEnergy": 122.50170526,
+          "totalBufferEnergy": 178.78032506,
+          "perLineNominalEnergy": [
+            19.97707446,
+            23.14398814,
+            36.77805618,
+            42.60258063
+          ]
+        },
+        {
+          "sampleIndex": 60032,
+          "timeSec": 1.2507,
+          "fdnNominalWindowEnergy": 13.85472387,
+          "fdnFullCapacityEnergy": 14.40247005,
+          "filterStateEnergy": 0.00004073,
+          "totalTankEnergy": 13.8547646,
+          "totalBufferEnergy": 18.20579217,
+          "perLineNominalEnergy": [
+            2.52300198,
+            2.40543424,
+            4.38084337,
+            4.54544428
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 2.54532868,
+          "fdnFullCapacityEnergy": 2.60136786,
+          "filterStateEnergy": 0.00000213,
+          "totalTankEnergy": 2.5453308,
+          "totalBufferEnergy": 3.55475354,
+          "perLineNominalEnergy": [
+            0.46309795,
+            0.47980133,
+            0.70257627,
+            0.89985313
+          ]
+        },
+        {
+          "sampleIndex": 84096,
+          "timeSec": 1.752,
+          "fdnNominalWindowEnergy": 0.58143399,
+          "fdnFullCapacityEnergy": 0.59248516,
+          "filterStateEnergy": 1.4e-7,
+          "totalTankEnergy": 0.58143413,
+          "totalBufferEnergy": 0.7815283,
+          "perLineNominalEnergy": [
+            0.07743597,
+            0.10301446,
+            0.18322631,
+            0.21775725
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 0.14652293,
+          "fdnFullCapacityEnergy": 0.15046286,
+          "filterStateEnergy": 1.4e-7,
+          "totalTankEnergy": 0.14652307,
+          "totalBufferEnergy": 0.20161844,
+          "perLineNominalEnergy": [
+            0.0286406,
+            0.0214875,
+            0.0446172,
+            0.05177763
+          ]
+        },
+        {
+          "sampleIndex": 108032,
+          "timeSec": 2.2507,
+          "fdnNominalWindowEnergy": 0.0387696,
+          "fdnFullCapacityEnergy": 0.03974674,
+          "filterStateEnergy": 5e-8,
+          "totalTankEnergy": 0.03876966,
+          "totalBufferEnergy": 0.05397401,
+          "perLineNominalEnergy": [
+            0.00670511,
+            0.0058019,
+            0.01266203,
+            0.01360057
+          ]
+        },
+        {
+          "sampleIndex": 120064,
+          "timeSec": 2.5013,
+          "fdnNominalWindowEnergy": 0.01038328,
+          "fdnFullCapacityEnergy": 0.01081281,
+          "filterStateEnergy": 3e-8,
+          "totalTankEnergy": 0.01038331,
+          "totalBufferEnergy": 0.01367402,
+          "perLineNominalEnergy": [
+            0.00194571,
+            0.00150227,
+            0.00430043,
+            0.00263487
+          ]
+        },
+        {
+          "sampleIndex": 132096,
+          "timeSec": 2.752,
+          "fdnNominalWindowEnergy": 0.00291047,
+          "fdnFullCapacityEnergy": 0.00297617,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00291048,
+          "totalBufferEnergy": 0.00417386,
+          "perLineNominalEnergy": [
+            0.00068207,
+            0.00041985,
+            0.0010542,
+            0.00075435
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 0.00083398,
+          "fdnFullCapacityEnergy": 0.0008557,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00083398,
+          "totalBufferEnergy": 0.00112133,
+          "perLineNominalEnergy": [
+            0.00019818,
+            0.00012844,
+            0.00024384,
+            0.00026351
+          ]
+        },
+        {
+          "sampleIndex": 156032,
+          "timeSec": 3.2507,
+          "fdnNominalWindowEnergy": 0.00023293,
+          "fdnFullCapacityEnergy": 0.00025714,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00023293,
+          "totalBufferEnergy": 0.00031193,
+          "perLineNominalEnergy": [
+            0.00005589,
+            0.00004892,
+            0.00006378,
+            0.00006434
+          ]
+        },
+        {
+          "sampleIndex": 168064,
+          "timeSec": 3.5013,
+          "fdnNominalWindowEnergy": 0.0000669,
+          "fdnFullCapacityEnergy": 0.00006976,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00006691,
+          "totalBufferEnergy": 0.00009056,
+          "perLineNominalEnergy": [
+            0.00001907,
+            0.00001015,
+            0.00002299,
+            0.0000147
+          ]
+        },
+        {
+          "sampleIndex": 180096,
+          "timeSec": 3.752,
+          "fdnNominalWindowEnergy": 0.00001914,
+          "fdnFullCapacityEnergy": 0.0000192,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00001914,
+          "totalBufferEnergy": 0.00002368,
+          "perLineNominalEnergy": [
+            0.00000356,
+            0.00000316,
+            0.0000074,
+            0.00000502
+          ]
+        },
+        {
+          "sampleIndex": 192000,
+          "timeSec": 4,
+          "fdnNominalWindowEnergy": 0.00000554,
+          "fdnFullCapacityEnergy": 0.00000563,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000554,
+          "totalBufferEnergy": 0.00000734,
+          "perLineNominalEnergy": [
+            0.00000121,
+            0.00000139,
+            0.00000138,
+            0.00000156
+          ]
+        },
+        {
+          "sampleIndex": 204032,
+          "timeSec": 4.2507,
+          "fdnNominalWindowEnergy": 0.00000162,
+          "fdnFullCapacityEnergy": 0.00000164,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00000162,
+          "totalBufferEnergy": 0.00000222,
+          "perLineNominalEnergy": [
+            3.3e-7,
+            2.2e-7,
+            6.2e-7,
+            4.5e-7
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 4.8e-7,
+          "fdnFullCapacityEnergy": 4.8e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 4.8e-7,
+          "totalBufferEnergy": 5.6e-7,
+          "perLineNominalEnergy": [
+            1.3e-7,
+            1e-7,
+            1.6e-7,
+            1e-7
+          ]
+        },
+        {
+          "sampleIndex": 228096,
+          "timeSec": 4.752,
+          "fdnNominalWindowEnergy": 1.4e-7,
+          "fdnFullCapacityEnergy": 1.4e-7,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 1.4e-7,
+          "totalBufferEnergy": 2e-7,
+          "perLineNominalEnergy": [
+            3e-8,
+            2e-8,
+            7e-8,
+            3e-8
+          ]
+        },
+        {
+          "sampleIndex": 240000,
+          "timeSec": 5,
+          "fdnNominalWindowEnergy": 4e-8,
+          "fdnFullCapacityEnergy": 4e-8,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 4e-8,
+          "totalBufferEnergy": 6e-8,
+          "perLineNominalEnergy": [
+            1e-8,
+            1e-8,
+            1e-8,
+            1e-8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E05_sustained_sine",
+      "label": "Sustained 440 Hz Sine (6 s)",
+      "durationSec": 6,
+      "limiterEnabled": false,
+      "peakOutput": 2.348329,
+      "maxTankEnergy": 3390.525315,
+      "maxFilterStateEnergy": 0.011393,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 14464,
+          "timeSec": 0.3013,
+          "fdnNominalWindowEnergy": 57.8026378,
+          "fdnFullCapacityEnergy": 59.40505494,
+          "filterStateEnergy": 0.000064,
+          "totalTankEnergy": 57.8027018,
+          "totalBufferEnergy": 103.01058283,
+          "perLineNominalEnergy": [
+            0.98786021,
+            2.45709085,
+            36.38312233,
+            17.97456441
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 60.5177932,
+          "fdnFullCapacityEnergy": 61.68524879,
+          "filterStateEnergy": 0.00012816,
+          "totalTankEnergy": 60.51792136,
+          "totalBufferEnergy": 110.01749958,
+          "perLineNominalEnergy": [
+            0.37587641,
+            0.82802603,
+            51.94990395,
+            7.36398681
+          ]
+        },
+        {
+          "sampleIndex": 43264,
+          "timeSec": 0.9013,
+          "fdnNominalWindowEnergy": 85.41751502,
+          "fdnFullCapacityEnergy": 87.53144396,
+          "filterStateEnergy": 0.00012531,
+          "totalTankEnergy": 85.41764033,
+          "totalBufferEnergy": 142.6115807,
+          "perLineNominalEnergy": [
+            2.37474035,
+            1.91846054,
+            72.42671176,
+            8.69760237
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 1055.03512097,
+          "fdnFullCapacityEnergy": 1088.61107451,
+          "filterStateEnergy": 0.0013361,
+          "totalTankEnergy": 1055.03645706,
+          "totalBufferEnergy": 1379.78374886,
+          "perLineNominalEnergy": [
+            118.63324534,
+            67.16736734,
+            595.14842574,
+            274.08608255
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 253.29911521,
+          "fdnFullCapacityEnergy": 262.38862196,
+          "filterStateEnergy": 0.00037342,
+          "totalTankEnergy": 253.29948863,
+          "totalBufferEnergy": 371.15353965,
+          "perLineNominalEnergy": [
+            16.22107554,
+            20.84122754,
+            93.1603237,
+            123.07648843
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 1169.20688842,
+          "fdnFullCapacityEnergy": 1187.09136844,
+          "filterStateEnergy": 0.00389129,
+          "totalTankEnergy": 1169.2107797,
+          "totalBufferEnergy": 1585.2629738,
+          "perLineNominalEnergy": [
+            12.08628973,
+            135.87288332,
+            190.72292318,
+            830.52479219
+          ]
+        },
+        {
+          "sampleIndex": 100864,
+          "timeSec": 2.1013,
+          "fdnNominalWindowEnergy": 2105.69448618,
+          "fdnFullCapacityEnergy": 2172.98719713,
+          "filterStateEnergy": 0.00627618,
+          "totalTankEnergy": 2105.70076236,
+          "totalBufferEnergy": 2805.10340039,
+          "perLineNominalEnergy": [
+            4.3701069,
+            188.53621705,
+            269.55837443,
+            1643.22978781
+          ]
+        },
+        {
+          "sampleIndex": 115200,
+          "timeSec": 2.4,
+          "fdnNominalWindowEnergy": 1177.3398903,
+          "fdnFullCapacityEnergy": 1211.91367071,
+          "filterStateEnergy": 0.00072776,
+          "totalTankEnergy": 1177.34061805,
+          "totalBufferEnergy": 1559.37349566,
+          "perLineNominalEnergy": [
+            10.10288497,
+            120.28724071,
+            286.33066804,
+            760.61909657
+          ]
+        },
+        {
+          "sampleIndex": 129664,
+          "timeSec": 2.7013,
+          "fdnNominalWindowEnergy": 3176.98939681,
+          "fdnFullCapacityEnergy": 3287.99824642,
+          "filterStateEnergy": 0.00483491,
+          "totalTankEnergy": 3176.99423172,
+          "totalBufferEnergy": 4157.98435921,
+          "perLineNominalEnergy": [
+            320.62743004,
+            223.29992616,
+            1669.70143716,
+            963.36060345
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 3390.51392249,
+          "fdnFullCapacityEnergy": 3456.75141029,
+          "filterStateEnergy": 0.0113926,
+          "totalTankEnergy": 3390.52531509,
+          "totalBufferEnergy": 4613.84767653,
+          "perLineNominalEnergy": [
+            270.27078334,
+            70.85540677,
+            2395.791342,
+            653.59639039
+          ]
+        },
+        {
+          "sampleIndex": 158464,
+          "timeSec": 3.3013,
+          "fdnNominalWindowEnergy": 847.47738086,
+          "fdnFullCapacityEnergy": 862.39480119,
+          "filterStateEnergy": 0.00134373,
+          "totalTankEnergy": 847.47872458,
+          "totalBufferEnergy": 1185.3645214,
+          "perLineNominalEnergy": [
+            49.38447238,
+            14.35320024,
+            635.31026951,
+            148.42943874
+          ]
+        },
+        {
+          "sampleIndex": 172800,
+          "timeSec": 3.6,
+          "fdnNominalWindowEnergy": 289.21099136,
+          "fdnFullCapacityEnergy": 297.07788096,
+          "filterStateEnergy": 0.00051126,
+          "totalTankEnergy": 289.21150262,
+          "totalBufferEnergy": 416.31394141,
+          "perLineNominalEnergy": [
+            6.02707073,
+            9.14125656,
+            201.48471769,
+            72.55794638
+          ]
+        },
+        {
+          "sampleIndex": 187264,
+          "timeSec": 3.9013,
+          "fdnNominalWindowEnergy": 284.66606497,
+          "fdnFullCapacityEnergy": 293.11416167,
+          "filterStateEnergy": 0.00095965,
+          "totalTankEnergy": 284.66702463,
+          "totalBufferEnergy": 403.48272658,
+          "perLineNominalEnergy": [
+            0.39948587,
+            20.47863269,
+            71.67733665,
+            192.11060976
+          ]
+        },
+        {
+          "sampleIndex": 201600,
+          "timeSec": 4.2,
+          "fdnNominalWindowEnergy": 261.37769971,
+          "fdnFullCapacityEnergy": 269.19315775,
+          "filterStateEnergy": 0.00011035,
+          "totalTankEnergy": 261.37781006,
+          "totalBufferEnergy": 367.76838369,
+          "perLineNominalEnergy": [
+            4.60492848,
+            21.32889116,
+            30.89166371,
+            204.55221636
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 1719.82597916,
+          "fdnFullCapacityEnergy": 1758.00011108,
+          "filterStateEnergy": 0.005315,
+          "totalTankEnergy": 1719.83129416,
+          "totalBufferEnergy": 2278.27119234,
+          "perLineNominalEnergy": [
+            36.24527499,
+            203.67251494,
+            357.42234748,
+            1122.48584176
+          ]
+        },
+        {
+          "sampleIndex": 230400,
+          "timeSec": 4.8,
+          "fdnNominalWindowEnergy": 467.71028066,
+          "fdnFullCapacityEnergy": 481.14113363,
+          "filterStateEnergy": 0.00058547,
+          "totalTankEnergy": 467.71086613,
+          "totalBufferEnergy": 627.44054859,
+          "perLineNominalEnergy": [
+            47.23304776,
+            50.14462187,
+            162.93559628,
+            207.39701475
+          ]
+        },
+        {
+          "sampleIndex": 244864,
+          "timeSec": 5.1013,
+          "fdnNominalWindowEnergy": 156.1077891,
+          "fdnFullCapacityEnergy": 159.35303266,
+          "filterStateEnergy": 0.00018438,
+          "totalTankEnergy": 156.10797347,
+          "totalBufferEnergy": 224.80110707,
+          "perLineNominalEnergy": [
+            29.57103469,
+            16.8228643,
+            59.60956621,
+            50.1043239
+          ]
+        },
+        {
+          "sampleIndex": 259200,
+          "timeSec": 5.4,
+          "fdnNominalWindowEnergy": 424.11611922,
+          "fdnFullCapacityEnergy": 436.86179379,
+          "filterStateEnergy": 0.00029487,
+          "totalTankEnergy": 424.11641408,
+          "totalBufferEnergy": 583.95935629,
+          "perLineNominalEnergy": [
+            57.85971457,
+            30.49349465,
+            213.89023165,
+            121.87267835
+          ]
+        },
+        {
+          "sampleIndex": 273664,
+          "timeSec": 5.7013,
+          "fdnNominalWindowEnergy": 195.19621499,
+          "fdnFullCapacityEnergy": 198.82257646,
+          "filterStateEnergy": 0.00025423,
+          "totalTankEnergy": 195.19646922,
+          "totalBufferEnergy": 310.38716708,
+          "perLineNominalEnergy": [
+            29.51070536,
+            17.13372188,
+            83.63131017,
+            64.92047759
+          ]
+        },
+        {
+          "sampleIndex": 288000,
+          "timeSec": 6,
+          "fdnNominalWindowEnergy": 33.50306576,
+          "fdnFullCapacityEnergy": 35.29897808,
+          "filterStateEnergy": 0.00006711,
+          "totalTankEnergy": 33.50313287,
+          "totalBufferEnergy": 83.63951146,
+          "perLineNominalEnergy": [
+            8.40127071,
+            3.83117563,
+            13.29803784,
+            7.97258158
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E06_multitone",
+      "label": "Sustained 5-Tone Multitone (6 s)",
+      "durationSec": 6,
+      "limiterEnabled": false,
+      "peakOutput": 0.771948,
+      "maxTankEnergy": 180.450783,
+      "maxFilterStateEnergy": 0.000548,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 14464,
+          "timeSec": 0.3013,
+          "fdnNominalWindowEnergy": 20.88336472,
+          "fdnFullCapacityEnergy": 21.56133172,
+          "filterStateEnergy": 0.00001209,
+          "totalTankEnergy": 20.88337681,
+          "totalBufferEnergy": 45.84444292,
+          "perLineNominalEnergy": [
+            4.98312301,
+            4.87258934,
+            6.49476581,
+            4.53288655
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 28.57115439,
+          "fdnFullCapacityEnergy": 29.44617452,
+          "filterStateEnergy": 0.0000487,
+          "totalTankEnergy": 28.57120309,
+          "totalBufferEnergy": 53.38985863,
+          "perLineNominalEnergy": [
+            5.34646809,
+            3.70439591,
+            14.03897016,
+            5.48132024
+          ]
+        },
+        {
+          "sampleIndex": 43264,
+          "timeSec": 0.9013,
+          "fdnNominalWindowEnergy": 48.7133275,
+          "fdnFullCapacityEnergy": 50.44856083,
+          "filterStateEnergy": 0.00002083,
+          "totalTankEnergy": 48.71334833,
+          "totalBufferEnergy": 78.45959675,
+          "perLineNominalEnergy": [
+            2.29983667,
+            5.20744838,
+            11.13183769,
+            30.07420477
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 69.15397669,
+          "fdnFullCapacityEnergy": 71.23955463,
+          "filterStateEnergy": 0.00006256,
+          "totalTankEnergy": 69.15403925,
+          "totalBufferEnergy": 105.0099396,
+          "perLineNominalEnergy": [
+            8.30841517,
+            6.58824445,
+            32.94708443,
+            21.31023265
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 30.41495299,
+          "fdnFullCapacityEnergy": 31.4227966,
+          "filterStateEnergy": 0.00003894,
+          "totalTankEnergy": 30.41499193,
+          "totalBufferEnergy": 51.89071424,
+          "perLineNominalEnergy": [
+            3.06672309,
+            2.63116117,
+            9.37859398,
+            15.33847475
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 87.65661227,
+          "fdnFullCapacityEnergy": 89.66481566,
+          "filterStateEnergy": 0.00030406,
+          "totalTankEnergy": 87.65691632,
+          "totalBufferEnergy": 139.55408499,
+          "perLineNominalEnergy": [
+            3.20967255,
+            16.93081786,
+            18.92934801,
+            48.58677384
+          ]
+        },
+        {
+          "sampleIndex": 100864,
+          "timeSec": 2.1013,
+          "fdnNominalWindowEnergy": 115.20164606,
+          "fdnFullCapacityEnergy": 119.48456967,
+          "filterStateEnergy": 0.00016166,
+          "totalTankEnergy": 115.20180773,
+          "totalBufferEnergy": 166.8422015,
+          "perLineNominalEnergy": [
+            2.04014695,
+            11.62074106,
+            16.98081284,
+            84.55994523
+          ]
+        },
+        {
+          "sampleIndex": 115200,
+          "timeSec": 2.4,
+          "fdnNominalWindowEnergy": 75.15920745,
+          "fdnFullCapacityEnergy": 77.60008345,
+          "filterStateEnergy": 0.00003069,
+          "totalTankEnergy": 75.15923813,
+          "totalBufferEnergy": 111.28269385,
+          "perLineNominalEnergy": [
+            3.59097068,
+            9.19819928,
+            18.12354461,
+            44.24649287
+          ]
+        },
+        {
+          "sampleIndex": 129664,
+          "timeSec": 2.7013,
+          "fdnNominalWindowEnergy": 174.14656805,
+          "fdnFullCapacityEnergy": 179.98545187,
+          "filterStateEnergy": 0.00037674,
+          "totalTankEnergy": 174.14694478,
+          "totalBufferEnergy": 238.68643827,
+          "perLineNominalEnergy": [
+            17.32453338,
+            15.19012867,
+            83.27128322,
+            58.36062279
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 180.45023529,
+          "fdnFullCapacityEnergy": 183.08455166,
+          "filterStateEnergy": 0.00054814,
+          "totalTankEnergy": 180.45078343,
+          "totalBufferEnergy": 256.70627048,
+          "perLineNominalEnergy": [
+            17.27940884,
+            8.75272313,
+            117.02885808,
+            37.38924525
+          ]
+        },
+        {
+          "sampleIndex": 158464,
+          "timeSec": 3.3013,
+          "fdnNominalWindowEnergy": 50.8481434,
+          "fdnFullCapacityEnergy": 52.26953409,
+          "filterStateEnergy": 0.00010015,
+          "totalTankEnergy": 50.84824355,
+          "totalBufferEnergy": 82.90792495,
+          "perLineNominalEnergy": [
+            3.40992798,
+            2.16131278,
+            32.01799802,
+            13.25890462
+          ]
+        },
+        {
+          "sampleIndex": 172800,
+          "timeSec": 3.6,
+          "fdnNominalWindowEnergy": 40.19127277,
+          "fdnFullCapacityEnergy": 40.9019455,
+          "filterStateEnergy": 0.00011234,
+          "totalTankEnergy": 40.19138511,
+          "totalBufferEnergy": 64.31933758,
+          "perLineNominalEnergy": [
+            4.41342204,
+            11.41195556,
+            11.05947506,
+            13.30642011
+          ]
+        },
+        {
+          "sampleIndex": 187264,
+          "timeSec": 3.9013,
+          "fdnNominalWindowEnergy": 43.92817425,
+          "fdnFullCapacityEnergy": 45.14179051,
+          "filterStateEnergy": 0.00003665,
+          "totalTankEnergy": 43.92821089,
+          "totalBufferEnergy": 73.0000178,
+          "perLineNominalEnergy": [
+            2.63778252,
+            4.04117571,
+            8.4441477,
+            28.80506831
+          ]
+        },
+        {
+          "sampleIndex": 201600,
+          "timeSec": 4.2,
+          "fdnNominalWindowEnergy": 50.35332878,
+          "fdnFullCapacityEnergy": 51.59051974,
+          "filterStateEnergy": 0.0000692,
+          "totalTankEnergy": 50.35339797,
+          "totalBufferEnergy": 77.81745289,
+          "perLineNominalEnergy": [
+            3.80122665,
+            13.81019834,
+            10.41306839,
+            22.32883539
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 120.40249725,
+          "fdnFullCapacityEnergy": 122.63803305,
+          "filterStateEnergy": 0.00018096,
+          "totalTankEnergy": 120.40267821,
+          "totalBufferEnergy": 174.2072676,
+          "perLineNominalEnergy": [
+            4.93040139,
+            11.79533044,
+            32.38435028,
+            71.29241513
+          ]
+        },
+        {
+          "sampleIndex": 230400,
+          "timeSec": 4.8,
+          "fdnNominalWindowEnergy": 60.25535542,
+          "fdnFullCapacityEnergy": 61.72845313,
+          "filterStateEnergy": 0.00003484,
+          "totalTankEnergy": 60.25539026,
+          "totalBufferEnergy": 92.79050639,
+          "perLineNominalEnergy": [
+            5.69253666,
+            10.61800703,
+            14.83287778,
+            29.11193395
+          ]
+        },
+        {
+          "sampleIndex": 244864,
+          "timeSec": 5.1013,
+          "fdnNominalWindowEnergy": 36.83048336,
+          "fdnFullCapacityEnergy": 37.76778289,
+          "filterStateEnergy": 0.00002894,
+          "totalTankEnergy": 36.83051229,
+          "totalBufferEnergy": 66.92661515,
+          "perLineNominalEnergy": [
+            3.48685002,
+            2.46648463,
+            19.41404527,
+            11.46310344
+          ]
+        },
+        {
+          "sampleIndex": 259200,
+          "timeSec": 5.4,
+          "fdnNominalWindowEnergy": 41.76030099,
+          "fdnFullCapacityEnergy": 42.84981687,
+          "filterStateEnergy": 0.00012502,
+          "totalTankEnergy": 41.76042601,
+          "totalBufferEnergy": 67.95161703,
+          "perLineNominalEnergy": [
+            5.98737442,
+            2.40915048,
+            13.08054338,
+            20.28323272
+          ]
+        },
+        {
+          "sampleIndex": 273664,
+          "timeSec": 5.7013,
+          "fdnNominalWindowEnergy": 37.20274868,
+          "fdnFullCapacityEnergy": 37.78578197,
+          "filterStateEnergy": 0.00018391,
+          "totalTankEnergy": 37.20293259,
+          "totalBufferEnergy": 60.71921038,
+          "perLineNominalEnergy": [
+            3.58490052,
+            6.3832034,
+            6.92393859,
+            20.31070616
+          ]
+        },
+        {
+          "sampleIndex": 288000,
+          "timeSec": 6,
+          "fdnNominalWindowEnergy": 30.52235064,
+          "fdnFullCapacityEnergy": 31.09165454,
+          "filterStateEnergy": 0.00001967,
+          "totalTankEnergy": 30.52237031,
+          "totalBufferEnergy": 53.03185548,
+          "perLineNominalEnergy": [
+            5.08949784,
+            9.90229079,
+            3.92478846,
+            11.60577355
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E07_stereo_indep",
+      "label": "Stereo Independent 330/495 Hz (6 s)",
+      "durationSec": 6,
+      "limiterEnabled": false,
+      "peakOutput": 0.905117,
+      "maxTankEnergy": 575.068542,
+      "maxFilterStateEnergy": 0.001225,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 14464,
+          "timeSec": 0.3013,
+          "fdnNominalWindowEnergy": 509.43434474,
+          "fdnFullCapacityEnergy": 526.31428898,
+          "filterStateEnergy": 0.0010957,
+          "totalTankEnergy": 509.43544045,
+          "totalBufferEnergy": 595.32333212,
+          "perLineNominalEnergy": [
+            5.7417798,
+            247.20257204,
+            199.08812118,
+            57.40187172
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 120.23556955,
+          "fdnFullCapacityEnergy": 121.11790001,
+          "filterStateEnergy": 0.00012345,
+          "totalTankEnergy": 120.23569301,
+          "totalBufferEnergy": 169.19725413,
+          "perLineNominalEnergy": [
+            3.13180872,
+            43.95699675,
+            65.62039815,
+            7.52636593
+          ]
+        },
+        {
+          "sampleIndex": 43264,
+          "timeSec": 0.9013,
+          "fdnNominalWindowEnergy": 125.36615497,
+          "fdnFullCapacityEnergy": 128.90136491,
+          "filterStateEnergy": 0.00025697,
+          "totalTankEnergy": 125.36641193,
+          "totalBufferEnergy": 161.03574186,
+          "perLineNominalEnergy": [
+            8.97470728,
+            78.6063447,
+            20.20757459,
+            17.5775284
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 401.80033556,
+          "fdnFullCapacityEnergy": 414.45862547,
+          "filterStateEnergy": 0.00120332,
+          "totalTankEnergy": 401.80153888,
+          "totalBufferEnergy": 466.83109975,
+          "perLineNominalEnergy": [
+            12.69301419,
+            231.12691321,
+            137.5027138,
+            20.47769435
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 64.07925576,
+          "fdnFullCapacityEnergy": 66.42921897,
+          "filterStateEnergy": 0.00018352,
+          "totalTankEnergy": 64.07943929,
+          "totalBufferEnergy": 108.50979221,
+          "perLineNominalEnergy": [
+            6.20266442,
+            8.11161251,
+            39.53560282,
+            10.22937601
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 77.19293976,
+          "fdnFullCapacityEnergy": 79.51987383,
+          "filterStateEnergy": 0.00018553,
+          "totalTankEnergy": 77.19312529,
+          "totalBufferEnergy": 117.62642489,
+          "perLineNominalEnergy": [
+            6.92224902,
+            34.22326945,
+            26.28291413,
+            9.76450717
+          ]
+        },
+        {
+          "sampleIndex": 100864,
+          "timeSec": 2.1013,
+          "fdnNominalWindowEnergy": 47.71816171,
+          "fdnFullCapacityEnergy": 48.65973947,
+          "filterStateEnergy": 0.00005917,
+          "totalTankEnergy": 47.71822088,
+          "totalBufferEnergy": 85.6007467,
+          "perLineNominalEnergy": [
+            6.38719236,
+            9.25260019,
+            13.96984015,
+            18.10852901
+          ]
+        },
+        {
+          "sampleIndex": 115200,
+          "timeSec": 2.4,
+          "fdnNominalWindowEnergy": 36.1350264,
+          "fdnFullCapacityEnergy": 37.37218368,
+          "filterStateEnergy": 0.00008468,
+          "totalTankEnergy": 36.13511108,
+          "totalBufferEnergy": 69.77258285,
+          "perLineNominalEnergy": [
+            5.16832975,
+            13.59421402,
+            8.33355448,
+            9.03892815
+          ]
+        },
+        {
+          "sampleIndex": 129664,
+          "timeSec": 2.7013,
+          "fdnNominalWindowEnergy": 132.76475825,
+          "fdnFullCapacityEnergy": 134.04396099,
+          "filterStateEnergy": 0.00012358,
+          "totalTankEnergy": 132.76488183,
+          "totalBufferEnergy": 172.31044787,
+          "perLineNominalEnergy": [
+            8.79498511,
+            72.85561247,
+            34.21103365,
+            16.90312703
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 408.97996586,
+          "fdnFullCapacityEnergy": 420.9957998,
+          "filterStateEnergy": 0.00118903,
+          "totalTankEnergy": 408.9811549,
+          "totalBufferEnergy": 464.9265574,
+          "perLineNominalEnergy": [
+            20.82510463,
+            253.29537193,
+            97.69044508,
+            37.16904422
+          ]
+        },
+        {
+          "sampleIndex": 158464,
+          "timeSec": 3.3013,
+          "fdnNominalWindowEnergy": 166.88875559,
+          "fdnFullCapacityEnergy": 173.25578155,
+          "filterStateEnergy": 0.00019109,
+          "totalTankEnergy": 166.88894669,
+          "totalBufferEnergy": 214.68070684,
+          "perLineNominalEnergy": [
+            3.20846287,
+            85.88540493,
+            68.50923981,
+            9.28564798
+          ]
+        },
+        {
+          "sampleIndex": 172800,
+          "timeSec": 3.6,
+          "fdnNominalWindowEnergy": 87.94589355,
+          "fdnFullCapacityEnergy": 90.25150219,
+          "filterStateEnergy": 0.00013656,
+          "totalTankEnergy": 87.9460301,
+          "totalBufferEnergy": 122.59766201,
+          "perLineNominalEnergy": [
+            4.49494317,
+            45.93191107,
+            26.84392498,
+            10.67511433
+          ]
+        },
+        {
+          "sampleIndex": 187264,
+          "timeSec": 3.9013,
+          "fdnNominalWindowEnergy": 575.06731674,
+          "fdnFullCapacityEnergy": 586.10933803,
+          "filterStateEnergy": 0.00122541,
+          "totalTankEnergy": 575.06854215,
+          "totalBufferEnergy": 683.80407724,
+          "perLineNominalEnergy": [
+            4.28211268,
+            239.18561203,
+            281.39047556,
+            50.20911646
+          ]
+        },
+        {
+          "sampleIndex": 201600,
+          "timeSec": 4.2,
+          "fdnNominalWindowEnergy": 156.49501598,
+          "fdnFullCapacityEnergy": 160.92524053,
+          "filterStateEnergy": 0.0002644,
+          "totalTankEnergy": 156.49528038,
+          "totalBufferEnergy": 202.26686409,
+          "perLineNominalEnergy": [
+            6.29741121,
+            62.3691879,
+            54.22237048,
+            33.60604638
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 60.66325969,
+          "fdnFullCapacityEnergy": 61.65429645,
+          "filterStateEnergy": 0.00003982,
+          "totalTankEnergy": 60.66329951,
+          "totalBufferEnergy": 103.28746681,
+          "perLineNominalEnergy": [
+            8.4040825,
+            10.88028517,
+            13.49445709,
+            27.88443492
+          ]
+        },
+        {
+          "sampleIndex": 230400,
+          "timeSec": 4.8,
+          "fdnNominalWindowEnergy": 55.24890847,
+          "fdnFullCapacityEnergy": 56.77473103,
+          "filterStateEnergy": 0.00009991,
+          "totalTankEnergy": 55.24900839,
+          "totalBufferEnergy": 95.00599243,
+          "perLineNominalEnergy": [
+            8.72879182,
+            29.6314856,
+            12.1863434,
+            4.70228765
+          ]
+        },
+        {
+          "sampleIndex": 244864,
+          "timeSec": 5.1013,
+          "fdnNominalWindowEnergy": 63.0369884,
+          "fdnFullCapacityEnergy": 64.22915021,
+          "filterStateEnergy": 0.00007302,
+          "totalTankEnergy": 63.03706143,
+          "totalBufferEnergy": 99.24306683,
+          "perLineNominalEnergy": [
+            7.74372329,
+            30.38867086,
+            12.25165802,
+            12.65293623
+          ]
+        },
+        {
+          "sampleIndex": 259200,
+          "timeSec": 5.4,
+          "fdnNominalWindowEnergy": 183.74400588,
+          "fdnFullCapacityEnergy": 188.08363823,
+          "filterStateEnergy": 0.00049964,
+          "totalTankEnergy": 183.74450552,
+          "totalBufferEnergy": 225.80788202,
+          "perLineNominalEnergy": [
+            10.74250212,
+            106.58234011,
+            46.93468435,
+            19.48447931
+          ]
+        },
+        {
+          "sampleIndex": 273664,
+          "timeSec": 5.7013,
+          "fdnNominalWindowEnergy": 457.382797,
+          "fdnFullCapacityEnergy": 475.4869193,
+          "filterStateEnergy": 0.00060202,
+          "totalTankEnergy": 457.38339902,
+          "totalBufferEnergy": 536.59899197,
+          "perLineNominalEnergy": [
+            6.49854748,
+            242.4176076,
+            171.60899376,
+            36.85764815
+          ]
+        },
+        {
+          "sampleIndex": 288000,
+          "timeSec": 6,
+          "fdnNominalWindowEnergy": 44.13351598,
+          "fdnFullCapacityEnergy": 46.32729631,
+          "filterStateEnergy": 0.00004161,
+          "totalTankEnergy": 44.1335576,
+          "totalBufferEnergy": 78.59884879,
+          "perLineNominalEnergy": [
+            3.85093096,
+            6.71570346,
+            17.50916531,
+            16.05771625
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E08_antiphase_noise",
+      "label": "Continuous Anti-Phase Stereo Noise (6 s)",
+      "durationSec": 6,
+      "limiterEnabled": false,
+      "peakOutput": 0.968729,
+      "maxTankEnergy": 128.760804,
+      "maxFilterStateEnergy": 0.000137,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 14464,
+          "timeSec": 0.3013,
+          "fdnNominalWindowEnergy": 108.07285934,
+          "fdnFullCapacityEnergy": 110.56162533,
+          "filterStateEnergy": 0.00012023,
+          "totalTankEnergy": 108.07297958,
+          "totalBufferEnergy": 171.8684763,
+          "perLineNominalEnergy": [
+            13.65013213,
+            19.28594196,
+            34.19145154,
+            40.94533372
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 119.93642021,
+          "fdnFullCapacityEnergy": 122.59807251,
+          "filterStateEnergy": 0.00004609,
+          "totalTankEnergy": 119.9364663,
+          "totalBufferEnergy": 179.09560951,
+          "perLineNominalEnergy": [
+            19.61996693,
+            21.30395232,
+            34.76728011,
+            44.24522085
+          ]
+        },
+        {
+          "sampleIndex": 43264,
+          "timeSec": 0.9013,
+          "fdnNominalWindowEnergy": 126.02502983,
+          "fdnFullCapacityEnergy": 128.77943104,
+          "filterStateEnergy": 0.00000681,
+          "totalTankEnergy": 126.02503664,
+          "totalBufferEnergy": 193.17415676,
+          "perLineNominalEnergy": [
+            19.53163143,
+            22.44459485,
+            40.10551967,
+            43.94328388
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 128.76075245,
+          "fdnFullCapacityEnergy": 131.06360513,
+          "filterStateEnergy": 0.00005153,
+          "totalTankEnergy": 128.76080399,
+          "totalBufferEnergy": 190.34706586,
+          "perLineNominalEnergy": [
+            17.46263695,
+            22.22307173,
+            38.95872289,
+            50.11632088
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 127.11817727,
+          "fdnFullCapacityEnergy": 130.40746755,
+          "filterStateEnergy": 0.00003862,
+          "totalTankEnergy": 127.11821588,
+          "totalBufferEnergy": 196.05796902,
+          "perLineNominalEnergy": [
+            17.63084032,
+            22.48876543,
+            35.28977569,
+            51.70879582
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 120.74702265,
+          "fdnFullCapacityEnergy": 123.99280006,
+          "filterStateEnergy": 0.00006324,
+          "totalTankEnergy": 120.74708588,
+          "totalBufferEnergy": 186.0142296,
+          "perLineNominalEnergy": [
+            16.72128431,
+            22.6157122,
+            35.55350986,
+            45.85651627
+          ]
+        },
+        {
+          "sampleIndex": 100864,
+          "timeSec": 2.1013,
+          "fdnNominalWindowEnergy": 109.53925673,
+          "fdnFullCapacityEnergy": 112.81345007,
+          "filterStateEnergy": 0.00010704,
+          "totalTankEnergy": 109.53936376,
+          "totalBufferEnergy": 167.50522943,
+          "perLineNominalEnergy": [
+            17.28550214,
+            21.50982422,
+            34.69608492,
+            36.04784545
+          ]
+        },
+        {
+          "sampleIndex": 115200,
+          "timeSec": 2.4,
+          "fdnNominalWindowEnergy": 118.8971146,
+          "fdnFullCapacityEnergy": 122.32128036,
+          "filterStateEnergy": 0.00002442,
+          "totalTankEnergy": 118.89713902,
+          "totalBufferEnergy": 184.78307316,
+          "perLineNominalEnergy": [
+            16.07201817,
+            22.70806099,
+            33.433325,
+            46.68371044
+          ]
+        },
+        {
+          "sampleIndex": 129664,
+          "timeSec": 2.7013,
+          "fdnNominalWindowEnergy": 127.10273163,
+          "fdnFullCapacityEnergy": 130.09044659,
+          "filterStateEnergy": 0.00002665,
+          "totalTankEnergy": 127.10275828,
+          "totalBufferEnergy": 192.29473104,
+          "perLineNominalEnergy": [
+            17.34602141,
+            23.143286,
+            36.9155464,
+            49.69787782
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 115.90616176,
+          "fdnFullCapacityEnergy": 118.6991088,
+          "filterStateEnergy": 0.00013746,
+          "totalTankEnergy": 115.90629921,
+          "totalBufferEnergy": 174.2925168,
+          "perLineNominalEnergy": [
+            16.22872187,
+            22.99513707,
+            31.11767301,
+            45.5646298
+          ]
+        },
+        {
+          "sampleIndex": 158464,
+          "timeSec": 3.3013,
+          "fdnNominalWindowEnergy": 119.9193444,
+          "fdnFullCapacityEnergy": 122.68543861,
+          "filterStateEnergy": 0.00010584,
+          "totalTankEnergy": 119.91945023,
+          "totalBufferEnergy": 181.61976937,
+          "perLineNominalEnergy": [
+            19.09471315,
+            20.90497371,
+            34.02214453,
+            45.89751301
+          ]
+        },
+        {
+          "sampleIndex": 172800,
+          "timeSec": 3.6,
+          "fdnNominalWindowEnergy": 116.41372462,
+          "fdnFullCapacityEnergy": 119.54098663,
+          "filterStateEnergy": 0.00012291,
+          "totalTankEnergy": 116.41384753,
+          "totalBufferEnergy": 177.65251713,
+          "perLineNominalEnergy": [
+            17.93018484,
+            20.97682891,
+            31.72290883,
+            45.78380204
+          ]
+        },
+        {
+          "sampleIndex": 187264,
+          "timeSec": 3.9013,
+          "fdnNominalWindowEnergy": 121.59552595,
+          "fdnFullCapacityEnergy": 124.60478959,
+          "filterStateEnergy": 0.00003098,
+          "totalTankEnergy": 121.59555692,
+          "totalBufferEnergy": 183.09466161,
+          "perLineNominalEnergy": [
+            17.97514113,
+            22.48697105,
+            34.96709293,
+            46.16632084
+          ]
+        },
+        {
+          "sampleIndex": 201600,
+          "timeSec": 4.2,
+          "fdnNominalWindowEnergy": 120.80036706,
+          "fdnFullCapacityEnergy": 123.43898162,
+          "filterStateEnergy": 0.00009788,
+          "totalTankEnergy": 120.80046494,
+          "totalBufferEnergy": 185.35259462,
+          "perLineNominalEnergy": [
+            18.0637284,
+            21.39012481,
+            36.53859705,
+            44.8079168
+          ]
+        },
+        {
+          "sampleIndex": 216064,
+          "timeSec": 4.5013,
+          "fdnNominalWindowEnergy": 121.18526878,
+          "fdnFullCapacityEnergy": 125.20439194,
+          "filterStateEnergy": 0.00003225,
+          "totalTankEnergy": 121.18530103,
+          "totalBufferEnergy": 181.39131053,
+          "perLineNominalEnergy": [
+            16.53790875,
+            21.86548522,
+            36.82474864,
+            45.95712616
+          ]
+        },
+        {
+          "sampleIndex": 230400,
+          "timeSec": 4.8,
+          "fdnNominalWindowEnergy": 116.48809365,
+          "fdnFullCapacityEnergy": 119.8255352,
+          "filterStateEnergy": 0.00004798,
+          "totalTankEnergy": 116.48814162,
+          "totalBufferEnergy": 173.785514,
+          "perLineNominalEnergy": [
+            18.03874839,
+            21.12191838,
+            34.52857281,
+            42.79885407
+          ]
+        },
+        {
+          "sampleIndex": 244864,
+          "timeSec": 5.1013,
+          "fdnNominalWindowEnergy": 117.76135176,
+          "fdnFullCapacityEnergy": 121.22070212,
+          "filterStateEnergy": 0.00007081,
+          "totalTankEnergy": 117.76142257,
+          "totalBufferEnergy": 179.2285703,
+          "perLineNominalEnergy": [
+            16.70665336,
+            21.79170126,
+            35.07837274,
+            44.1846244
+          ]
+        },
+        {
+          "sampleIndex": 259200,
+          "timeSec": 5.4,
+          "fdnNominalWindowEnergy": 124.80303678,
+          "fdnFullCapacityEnergy": 127.31687198,
+          "filterStateEnergy": 0.00007586,
+          "totalTankEnergy": 124.80311265,
+          "totalBufferEnergy": 188.28208692,
+          "perLineNominalEnergy": [
+            17.18698838,
+            23.5052562,
+            41.38559022,
+            42.72520198
+          ]
+        },
+        {
+          "sampleIndex": 273664,
+          "timeSec": 5.7013,
+          "fdnNominalWindowEnergy": 126.21671921,
+          "fdnFullCapacityEnergy": 129.64818742,
+          "filterStateEnergy": 0.00009037,
+          "totalTankEnergy": 126.21680958,
+          "totalBufferEnergy": 192.7826097,
+          "perLineNominalEnergy": [
+            18.14424641,
+            22.66290326,
+            38.50355751,
+            46.90601203
+          ]
+        },
+        {
+          "sampleIndex": 288000,
+          "timeSec": 6,
+          "fdnNominalWindowEnergy": 122.62489822,
+          "fdnFullCapacityEnergy": 126.35218296,
+          "filterStateEnergy": 0.0000096,
+          "totalTankEnergy": 122.62490782,
+          "totalBufferEnergy": 185.32633851,
+          "perLineNominalEnergy": [
+            19.89827722,
+            21.85823443,
+            34.05680289,
+            46.81158367
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E09_rapid_automation",
+      "label": "Continuous Noise + Rapid 48-Update Automation (4 s)",
+      "durationSec": 4,
+      "limiterEnabled": false,
+      "peakOutput": 0.715394,
+      "maxTankEnergy": 107.922131,
+      "maxFilterStateEnergy": 0.000964,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 9600,
+          "timeSec": 0.2,
+          "fdnNominalWindowEnergy": 106.08475275,
+          "fdnFullCapacityEnergy": 108.07330712,
+          "filterStateEnergy": 1e-7,
+          "totalTankEnergy": 106.08475285,
+          "totalBufferEnergy": 152.06634682,
+          "perLineNominalEnergy": [
+            14.7672843,
+            20.1906437,
+            31.80748121,
+            39.31934355
+          ]
+        },
+        {
+          "sampleIndex": 19200,
+          "timeSec": 0.4,
+          "fdnNominalWindowEnergy": 36.55123567,
+          "fdnFullCapacityEnergy": 37.65772061,
+          "filterStateEnergy": 0.00081684,
+          "totalTankEnergy": 36.55205251,
+          "totalBufferEnergy": 70.08937117,
+          "perLineNominalEnergy": [
+            5.96479573,
+            7.02925206,
+            9.24836603,
+            14.30882186
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 107.92212865,
+          "fdnFullCapacityEnergy": 110.20490106,
+          "filterStateEnergy": 0.00000206,
+          "totalTankEnergy": 107.92213071,
+          "totalBufferEnergy": 155.47697073,
+          "perLineNominalEnergy": [
+            17.62230175,
+            20.12317506,
+            33.10854389,
+            37.06810794
+          ]
+        },
+        {
+          "sampleIndex": 38400,
+          "timeSec": 0.8,
+          "fdnNominalWindowEnergy": 44.92119004,
+          "fdnFullCapacityEnergy": 45.93346584,
+          "filterStateEnergy": 0.00002104,
+          "totalTankEnergy": 44.92121108,
+          "totalBufferEnergy": 78.10996718,
+          "perLineNominalEnergy": [
+            7.92078146,
+            8.49887953,
+            13.17281081,
+            15.32871825
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 78.13863737,
+          "fdnFullCapacityEnergy": 80.71979677,
+          "filterStateEnergy": 0.00094259,
+          "totalTankEnergy": 78.13957996,
+          "totalBufferEnergy": 123.98570709,
+          "perLineNominalEnergy": [
+            11.43746714,
+            13.85395313,
+            23.56825127,
+            29.27896584
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 81.90822743,
+          "fdnFullCapacityEnergy": 83.96000554,
+          "filterStateEnergy": 0.00000122,
+          "totalTankEnergy": 81.90822865,
+          "totalBufferEnergy": 125.42232058,
+          "perLineNominalEnergy": [
+            12.66340228,
+            15.82881813,
+            25.56893414,
+            27.84707288
+          ]
+        },
+        {
+          "sampleIndex": 67200,
+          "timeSec": 1.4,
+          "fdnNominalWindowEnergy": 38.67624582,
+          "fdnFullCapacityEnergy": 39.70766631,
+          "filterStateEnergy": 0.00014728,
+          "totalTankEnergy": 38.6763931,
+          "totalBufferEnergy": 72.25425881,
+          "perLineNominalEnergy": [
+            4.95683661,
+            6.96262202,
+            11.60163109,
+            15.1551561
+          ]
+        },
+        {
+          "sampleIndex": 76800,
+          "timeSec": 1.6,
+          "fdnNominalWindowEnergy": 101.25260257,
+          "fdnFullCapacityEnergy": 103.42967921,
+          "filterStateEnergy": 2e-8,
+          "totalTankEnergy": 101.25260259,
+          "totalBufferEnergy": 149.61570572,
+          "perLineNominalEnergy": [
+            15.93478769,
+            20.99452977,
+            29.04507032,
+            35.27821479
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 36.76708298,
+          "fdnFullCapacityEnergy": 37.38595187,
+          "filterStateEnergy": 0.00024227,
+          "totalTankEnergy": 36.76732526,
+          "totalBufferEnergy": 69.30968604,
+          "perLineNominalEnergy": [
+            5.61297509,
+            6.09922985,
+            11.44967389,
+            13.60520415
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 94.6597927,
+          "fdnFullCapacityEnergy": 96.94361569,
+          "filterStateEnergy": 0.00000168,
+          "totalTankEnergy": 94.65979438,
+          "totalBufferEnergy": 145.61664592,
+          "perLineNominalEnergy": [
+            15.61607877,
+            16.83317206,
+            28.89797224,
+            33.31256963
+          ]
+        },
+        {
+          "sampleIndex": 105600,
+          "timeSec": 2.2,
+          "fdnNominalWindowEnergy": 65.67929961,
+          "fdnFullCapacityEnergy": 67.28555601,
+          "filterStateEnergy": 3.6e-7,
+          "totalTankEnergy": 65.67929997,
+          "totalBufferEnergy": 102.24246791,
+          "perLineNominalEnergy": [
+            10.23525118,
+            11.90246372,
+            20.31400815,
+            23.22757656
+          ]
+        },
+        {
+          "sampleIndex": 115200,
+          "timeSec": 2.4,
+          "fdnNominalWindowEnergy": 46.04686541,
+          "fdnFullCapacityEnergy": 47.82181551,
+          "filterStateEnergy": 0.00096446,
+          "totalTankEnergy": 46.04782987,
+          "totalBufferEnergy": 84.39662224,
+          "perLineNominalEnergy": [
+            7.55111393,
+            8.42264159,
+            13.08601312,
+            16.98709677
+          ]
+        },
+        {
+          "sampleIndex": 124800,
+          "timeSec": 2.6,
+          "fdnNominalWindowEnergy": 92.83158499,
+          "fdnFullCapacityEnergy": 94.7730184,
+          "filterStateEnergy": 2.9e-7,
+          "totalTankEnergy": 92.83158528,
+          "totalBufferEnergy": 139.41212183,
+          "perLineNominalEnergy": [
+            13.75886523,
+            17.9180879,
+            26.62972139,
+            34.52491047
+          ]
+        },
+        {
+          "sampleIndex": 134400,
+          "timeSec": 2.8,
+          "fdnNominalWindowEnergy": 35.29773715,
+          "fdnFullCapacityEnergy": 36.16854096,
+          "filterStateEnergy": 0.00038155,
+          "totalTankEnergy": 35.2981187,
+          "totalBufferEnergy": 67.82066758,
+          "perLineNominalEnergy": [
+            4.90274775,
+            6.2991746,
+            10.58525927,
+            13.51055553
+          ]
+        },
+        {
+          "sampleIndex": 144000,
+          "timeSec": 3,
+          "fdnNominalWindowEnergy": 37.01233103,
+          "fdnFullCapacityEnergy": 38.08538172,
+          "filterStateEnergy": 0.00018656,
+          "totalTankEnergy": 37.01251759,
+          "totalBufferEnergy": 70.29158905,
+          "perLineNominalEnergy": [
+            5.23790336,
+            7.28327747,
+            10.62960352,
+            13.86154668
+          ]
+        },
+        {
+          "sampleIndex": 153600,
+          "timeSec": 3.2,
+          "fdnNominalWindowEnergy": 34.6026789,
+          "fdnFullCapacityEnergy": 35.42254618,
+          "filterStateEnergy": 0.00047266,
+          "totalTankEnergy": 34.60315156,
+          "totalBufferEnergy": 65.95437896,
+          "perLineNominalEnergy": [
+            5.33978095,
+            6.18017044,
+            10.18176167,
+            12.90096584
+          ]
+        },
+        {
+          "sampleIndex": 163200,
+          "timeSec": 3.4,
+          "fdnNominalWindowEnergy": 34.08726599,
+          "fdnFullCapacityEnergy": 34.92717795,
+          "filterStateEnergy": 0.00041325,
+          "totalTankEnergy": 34.08767924,
+          "totalBufferEnergy": 65.75117638,
+          "perLineNominalEnergy": [
+            5.02968776,
+            6.08423156,
+            10.39847927,
+            12.57486741
+          ]
+        },
+        {
+          "sampleIndex": 172800,
+          "timeSec": 3.6,
+          "fdnNominalWindowEnergy": 35.1295794,
+          "fdnFullCapacityEnergy": 35.81784233,
+          "filterStateEnergy": 0.00018908,
+          "totalTankEnergy": 35.12976848,
+          "totalBufferEnergy": 68.11379446,
+          "perLineNominalEnergy": [
+            5.43285224,
+            6.40101733,
+            10.53025961,
+            12.76545022
+          ]
+        },
+        {
+          "sampleIndex": 182400,
+          "timeSec": 3.8,
+          "fdnNominalWindowEnergy": 33.83507915,
+          "fdnFullCapacityEnergy": 34.40997078,
+          "filterStateEnergy": 0.00031842,
+          "totalTankEnergy": 33.83539757,
+          "totalBufferEnergy": 65.94064166,
+          "perLineNominalEnergy": [
+            4.79976001,
+            6.42853123,
+            9.90809927,
+            12.69868863
+          ]
+        },
+        {
+          "sampleIndex": 192000,
+          "timeSec": 4,
+          "fdnNominalWindowEnergy": 35.05452084,
+          "fdnFullCapacityEnergy": 35.6378479,
+          "filterStateEnergy": 0.00007715,
+          "totalTankEnergy": 35.05459799,
+          "totalBufferEnergy": 66.49394187,
+          "perLineNominalEnergy": [
+            5.21477778,
+            7.18512376,
+            9.94674709,
+            12.7078722
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E10_freeze_cycle",
+      "label": "STATIC_SAFE_FREEZE Enter + 3 s Sustain + Exit (5.5 s)",
+      "durationSec": 5.5,
+      "limiterEnabled": false,
+      "peakOutput": 0.838566,
+      "maxTankEnergy": 71.579858,
+      "maxFilterStateEnergy": 0.000042,
+      "freezeSustainDriftDb": 0,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 13312,
+          "timeSec": 0.2773,
+          "fdnNominalWindowEnergy": 71.57981683,
+          "fdnFullCapacityEnergy": 73.52619774,
+          "filterStateEnergy": 0.00004154,
+          "totalTankEnergy": 71.57985837,
+          "totalBufferEnergy": 93.48763538,
+          "perLineNominalEnergy": [
+            9.34044063,
+            13.38355814,
+            20.83697122,
+            28.01884684
+          ]
+        },
+        {
+          "sampleIndex": 26496,
+          "timeSec": 0.552,
+          "fdnNominalWindowEnergy": 6.42665595,
+          "fdnFullCapacityEnergy": 6.57688384,
+          "filterStateEnergy": 0.00000169,
+          "totalTankEnergy": 6.42665764,
+          "totalBufferEnergy": 8.21141437,
+          "perLineNominalEnergy": [
+            0.90661345,
+            1.31862159,
+            1.66544568,
+            2.53597523
+          ]
+        },
+        {
+          "sampleIndex": 39680,
+          "timeSec": 0.8267,
+          "fdnNominalWindowEnergy": 3.8841339,
+          "fdnFullCapacityEnergy": 3.99333789,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414337,
+          "totalBufferEnergy": 5.05766321,
+          "perLineNominalEnergy": [
+            0.61645926,
+            0.63270868,
+            1.08390738,
+            1.55105858
+          ]
+        },
+        {
+          "sampleIndex": 52864,
+          "timeSec": 1.1013,
+          "fdnNominalWindowEnergy": 3.8841339,
+          "fdnFullCapacityEnergy": 4.00148439,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414337,
+          "totalBufferEnergy": 5.23105484,
+          "perLineNominalEnergy": [
+            0.57164196,
+            0.58524897,
+            1.17877845,
+            1.54846452
+          ]
+        },
+        {
+          "sampleIndex": 66048,
+          "timeSec": 1.376,
+          "fdnNominalWindowEnergy": 3.88413393,
+          "fdnFullCapacityEnergy": 3.95045466,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.8841434,
+          "totalBufferEnergy": 4.96574811,
+          "perLineNominalEnergy": [
+            0.48378949,
+            0.69713231,
+            1.22203834,
+            1.48117378
+          ]
+        },
+        {
+          "sampleIndex": 79232,
+          "timeSec": 1.6507,
+          "fdnNominalWindowEnergy": 3.88413392,
+          "fdnFullCapacityEnergy": 3.93119924,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414339,
+          "totalBufferEnergy": 4.95957728,
+          "perLineNominalEnergy": [
+            0.53646704,
+            0.79315138,
+            1.16071022,
+            1.39380529
+          ]
+        },
+        {
+          "sampleIndex": 92416,
+          "timeSec": 1.9253,
+          "fdnNominalWindowEnergy": 3.88413395,
+          "fdnFullCapacityEnergy": 4.00556208,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414342,
+          "totalBufferEnergy": 5.21950185,
+          "perLineNominalEnergy": [
+            0.61018257,
+            0.60643683,
+            1.17337648,
+            1.49413807
+          ]
+        },
+        {
+          "sampleIndex": 105600,
+          "timeSec": 2.2,
+          "fdnNominalWindowEnergy": 3.88413394,
+          "fdnFullCapacityEnergy": 3.99182072,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414341,
+          "totalBufferEnergy": 5.04834067,
+          "perLineNominalEnergy": [
+            0.62625974,
+            0.67042917,
+            1.33050555,
+            1.25693949
+          ]
+        },
+        {
+          "sampleIndex": 118912,
+          "timeSec": 2.4773,
+          "fdnNominalWindowEnergy": 3.88413399,
+          "fdnFullCapacityEnergy": 3.93361046,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414345,
+          "totalBufferEnergy": 4.84841214,
+          "perLineNominalEnergy": [
+            0.62000612,
+            0.71123884,
+            1.07589344,
+            1.47699558
+          ]
+        },
+        {
+          "sampleIndex": 132096,
+          "timeSec": 2.752,
+          "fdnNominalWindowEnergy": 3.88413396,
+          "fdnFullCapacityEnergy": 4.02445978,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414342,
+          "totalBufferEnergy": 5.01310553,
+          "perLineNominalEnergy": [
+            0.57604753,
+            0.75211786,
+            1.10840512,
+            1.44756345
+          ]
+        },
+        {
+          "sampleIndex": 145280,
+          "timeSec": 3.0267,
+          "fdnNominalWindowEnergy": 3.88413394,
+          "fdnFullCapacityEnergy": 3.98348264,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.8841434,
+          "totalBufferEnergy": 5.1833999,
+          "perLineNominalEnergy": [
+            0.5723828,
+            0.65458289,
+            1.27838977,
+            1.37877847
+          ]
+        },
+        {
+          "sampleIndex": 158464,
+          "timeSec": 3.3013,
+          "fdnNominalWindowEnergy": 3.88413396,
+          "fdnFullCapacityEnergy": 4.02773625,
+          "filterStateEnergy": 0.00000947,
+          "totalTankEnergy": 3.88414343,
+          "totalBufferEnergy": 4.80218967,
+          "perLineNominalEnergy": [
+            0.66452621,
+            0.79681705,
+            1.02265913,
+            1.40013156
+          ]
+        },
+        {
+          "sampleIndex": 171648,
+          "timeSec": 3.576,
+          "fdnNominalWindowEnergy": 2.34188363,
+          "fdnFullCapacityEnergy": 2.42192064,
+          "filterStateEnergy": 0.00000173,
+          "totalTankEnergy": 2.34188536,
+          "totalBufferEnergy": 3.03611723,
+          "perLineNominalEnergy": [
+            0.35463437,
+            0.47271597,
+            0.66312826,
+            0.85140502
+          ]
+        },
+        {
+          "sampleIndex": 184832,
+          "timeSec": 3.8507,
+          "fdnNominalWindowEnergy": 0.41401673,
+          "fdnFullCapacityEnergy": 0.42144652,
+          "filterStateEnergy": 2.6e-7,
+          "totalTankEnergy": 0.414017,
+          "totalBufferEnergy": 0.52772993,
+          "perLineNominalEnergy": [
+            0.06761809,
+            0.07778496,
+            0.12248218,
+            0.14613151
+          ]
+        },
+        {
+          "sampleIndex": 198016,
+          "timeSec": 4.1253,
+          "fdnNominalWindowEnergy": 0.08858264,
+          "fdnFullCapacityEnergy": 0.09028822,
+          "filterStateEnergy": 2.8e-7,
+          "totalTankEnergy": 0.08858292,
+          "totalBufferEnergy": 0.11212483,
+          "perLineNominalEnergy": [
+            0.01495673,
+            0.01672027,
+            0.02441892,
+            0.03248671
+          ]
+        },
+        {
+          "sampleIndex": 211200,
+          "timeSec": 4.4,
+          "fdnNominalWindowEnergy": 0.02007648,
+          "fdnFullCapacityEnergy": 0.02059614,
+          "filterStateEnergy": 2e-8,
+          "totalTankEnergy": 0.0200765,
+          "totalBufferEnergy": 0.02559774,
+          "perLineNominalEnergy": [
+            0.0041111,
+            0.00355317,
+            0.00544982,
+            0.00696239
+          ]
+        },
+        {
+          "sampleIndex": 224512,
+          "timeSec": 4.6773,
+          "fdnNominalWindowEnergy": 0.0047334,
+          "fdnFullCapacityEnergy": 0.0049368,
+          "filterStateEnergy": 5e-8,
+          "totalTankEnergy": 0.00473345,
+          "totalBufferEnergy": 0.0061795,
+          "perLineNominalEnergy": [
+            0.00069887,
+            0.00089462,
+            0.00154173,
+            0.00159819
+          ]
+        },
+        {
+          "sampleIndex": 237696,
+          "timeSec": 4.952,
+          "fdnNominalWindowEnergy": 0.00114742,
+          "fdnFullCapacityEnergy": 0.0011692,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00114742,
+          "totalBufferEnergy": 0.00140426,
+          "perLineNominalEnergy": [
+            0.00020604,
+            0.00020217,
+            0.00028992,
+            0.00044929
+          ]
+        },
+        {
+          "sampleIndex": 250880,
+          "timeSec": 5.2267,
+          "fdnNominalWindowEnergy": 0.00028026,
+          "fdnFullCapacityEnergy": 0.00028768,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00028026,
+          "totalBufferEnergy": 0.00037923,
+          "perLineNominalEnergy": [
+            0.00004524,
+            0.00006364,
+            0.00010153,
+            0.00006984
+          ]
+        },
+        {
+          "sampleIndex": 264000,
+          "timeSec": 5.5,
+          "fdnNominalWindowEnergy": 0.00007201,
+          "fdnFullCapacityEnergy": 0.00007434,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0.00007201,
+          "totalBufferEnergy": 0.00008967,
+          "perLineNominalEnergy": [
+            0.00001306,
+            0.00001148,
+            0.0000255,
+            0.00002196
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E11_mid_reset",
+      "label": "Mid-Stream Reset Zero-Energy Recovery (2 s)",
+      "durationSec": 2,
+      "limiterEnabled": false,
+      "peakOutput": 0.793525,
+      "maxTankEnergy": 161.430801,
+      "maxFilterStateEnergy": 0.000026,
+      "freezeSustainDriftDb": null,
+      "decayMonotonicNote": null,
+      "nonFiniteCount": 0,
+      "overflowCount": 0,
+      "faultCount": 0,
+      "recoveryCount": 0,
+      "passed": true,
+      "trajectory": [
+        {
+          "sampleIndex": 4864,
+          "timeSec": 0.1013,
+          "fdnNominalWindowEnergy": 120.04130321,
+          "fdnFullCapacityEnergy": 122.06591402,
+          "filterStateEnergy": 0.0000161,
+          "totalTankEnergy": 120.04131931,
+          "totalBufferEnergy": 193.82080235,
+          "perLineNominalEnergy": [
+            17.19956667,
+            24.0337965,
+            33.32298265,
+            45.48495738
+          ]
+        },
+        {
+          "sampleIndex": 9600,
+          "timeSec": 0.2,
+          "fdnNominalWindowEnergy": 161.43077413,
+          "fdnFullCapacityEnergy": 164.882667,
+          "filterStateEnergy": 0.00002637,
+          "totalTankEnergy": 161.4308005,
+          "totalBufferEnergy": 247.8913324,
+          "perLineNominalEnergy": [
+            23.75756986,
+            29.14307034,
+            50.67510735,
+            57.85502658
+          ]
+        },
+        {
+          "sampleIndex": 14464,
+          "timeSec": 0.3013,
+          "fdnNominalWindowEnergy": 58.77018838,
+          "fdnFullCapacityEnergy": 60.81853574,
+          "filterStateEnergy": 0.00001472,
+          "totalTankEnergy": 58.7702031,
+          "totalBufferEnergy": 78.96535198,
+          "perLineNominalEnergy": [
+            9.71321943,
+            8.8145854,
+            16.16879435,
+            24.07358921
+          ]
+        },
+        {
+          "sampleIndex": 19200,
+          "timeSec": 0.4,
+          "fdnNominalWindowEnergy": 23.60535804,
+          "fdnFullCapacityEnergy": 24.11001335,
+          "filterStateEnergy": 0.00000311,
+          "totalTankEnergy": 23.60536115,
+          "totalBufferEnergy": 31.67150781,
+          "perLineNominalEnergy": [
+            3.82260391,
+            4.69093892,
+            5.93196643,
+            9.15984878
+          ]
+        },
+        {
+          "sampleIndex": 24064,
+          "timeSec": 0.5013,
+          "fdnNominalWindowEnergy": 10.52670741,
+          "fdnFullCapacityEnergy": 10.80825101,
+          "filterStateEnergy": 0.0000083,
+          "totalTankEnergy": 10.52671571,
+          "totalBufferEnergy": 14.57956741,
+          "perLineNominalEnergy": [
+            1.54188161,
+            1.99373201,
+            2.75860998,
+            4.23248381
+          ]
+        },
+        {
+          "sampleIndex": 28800,
+          "timeSec": 0.6,
+          "fdnNominalWindowEnergy": 5.18136807,
+          "fdnFullCapacityEnergy": 5.33163436,
+          "filterStateEnergy": 0.00000405,
+          "totalTankEnergy": 5.18137212,
+          "totalBufferEnergy": 6.93811632,
+          "perLineNominalEnergy": [
+            0.69641638,
+            0.84075173,
+            1.46829452,
+            2.17590543
+          ]
+        },
+        {
+          "sampleIndex": 33664,
+          "timeSec": 0.7013,
+          "fdnNominalWindowEnergy": 2.59410732,
+          "fdnFullCapacityEnergy": 2.68458912,
+          "filterStateEnergy": 0.00000776,
+          "totalTankEnergy": 2.59411508,
+          "totalBufferEnergy": 3.49864853,
+          "perLineNominalEnergy": [
+            0.37840388,
+            0.42207939,
+            0.74942526,
+            1.04419879
+          ]
+        },
+        {
+          "sampleIndex": 38400,
+          "timeSec": 0.8,
+          "fdnNominalWindowEnergy": 1.39893459,
+          "fdnFullCapacityEnergy": 1.44605711,
+          "filterStateEnergy": 0.00000203,
+          "totalTankEnergy": 1.39893662,
+          "totalBufferEnergy": 1.87570315,
+          "perLineNominalEnergy": [
+            0.20949658,
+            0.1983874,
+            0.41739793,
+            0.57365267
+          ]
+        },
+        {
+          "sampleIndex": 43264,
+          "timeSec": 0.9013,
+          "fdnNominalWindowEnergy": 0.76058307,
+          "fdnFullCapacityEnergy": 0.77707162,
+          "filterStateEnergy": 6.4e-7,
+          "totalTankEnergy": 0.76058371,
+          "totalBufferEnergy": 1.0671565,
+          "perLineNominalEnergy": [
+            0.08037409,
+            0.11724091,
+            0.24937242,
+            0.31359565
+          ]
+        },
+        {
+          "sampleIndex": 48000,
+          "timeSec": 1,
+          "fdnNominalWindowEnergy": 0.4226954,
+          "fdnFullCapacityEnergy": 0.42746311,
+          "filterStateEnergy": 2e-7,
+          "totalTankEnergy": 0.4226956,
+          "totalBufferEnergy": 0.59010533,
+          "perLineNominalEnergy": [
+            0.04994354,
+            0.0651064,
+            0.14259416,
+            0.16505129
+          ]
+        },
+        {
+          "sampleIndex": 52864,
+          "timeSec": 1.1013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 57600,
+          "timeSec": 1.2,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 62464,
+          "timeSec": 1.3013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 67200,
+          "timeSec": 1.4,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 72064,
+          "timeSec": 1.5013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 76800,
+          "timeSec": 1.6,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 81664,
+          "timeSec": 1.7013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 86400,
+          "timeSec": 1.8,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 91264,
+          "timeSec": 1.9013,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "sampleIndex": 96000,
+          "timeSec": 2,
+          "fdnNominalWindowEnergy": 0,
+          "fdnFullCapacityEnergy": 0,
+          "filterStateEnergy": 0,
+          "totalTankEnergy": 0,
+          "totalBufferEnergy": 0,
+          "perLineNominalEnergy": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "status": "PASS"
+}

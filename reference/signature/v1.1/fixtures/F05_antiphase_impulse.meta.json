@@ -1,0 +1,44 @@
+{
+  "id": "F05_antiphase_impulse",
+  "name": "Anti-Phase Impulse (L=+1, R=-1)",
+  "purpose": "Verify true stereo injection matrix B and absence of accidental mono collapse.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 16384,
+  "channels": 2,
+  "seed": 105,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F05_antiphase_impulse.in.f32le.bin",
+  "inputPcmByteLength": 131072,
+  "inputPcmSha256": "df19a5bddddd8446bd285726fda49b2f08e0c433e9b07d3f98b93424da414454",
+  "outputPcmFile": "fixtures/F05_antiphase_impulse.out.f32le.bin",
+  "outputPcmByteLength": 131072,
+  "outputPcmSha256": "b1b5f527f49d8406a7232f257c4bb98885cc31354e853473192cd090400d3bed",
+  "legacySparseDigestHex": "3e680b8b912502cc",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.1059373,
+    "peakR": 0.08096728,
+    "rmsDbL": -38.186,
+    "rmsDbR": -38.877,
+    "totalEnergy": 4.61000447,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

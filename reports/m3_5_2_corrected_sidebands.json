@@ -1,0 +1,392 @@
+{
+  "milestone": "M3.5.2",
+  "report": "corrected_sidebands",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:01:04.661Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "historicalInvalidationNotice": {
+    "invalidatedArtifact": "reports/m3_5_modulation_and_lut.json (M3.5 sidebandToCarrierDb column)",
+    "reason": "M3.5 scripts/m35-eval-helpers.ts called analyzeSustainedToneSidebands(tOutL, sampleRate, 440) with toneFreqHz and sampleRate inverted, and used a 32768-pt FFT (df = 1.465 Hz) incapable of resolving sub-Hz modulation rates (~0.35-0.52 Hz).",
+    "remediation": "Added strict argument-order runtime guard in src/dsp/modulation/pitchAnalysis.ts, fixed caller order in scripts/m35-eval-helpers.ts, and re-measured all candidates with 524288-pt FFT (df = 0.09155 Hz) under both Hann (resolved >= 0.275 Hz) and 4-term Blackman-Harris (resolved >= 0.458 Hz) windows."
+  },
+  "measurementSetup": {
+    "sampleRate": 48000,
+    "captureDurationSec": 13,
+    "settleSamples": 96000,
+    "fftSize": 524288,
+    "binResolutionHz": 0.091553,
+    "carriersHz": [
+      440,
+      1000
+    ],
+    "windowsEvaluated": [
+      "hann",
+      "blackmanHarris4"
+    ]
+  },
+  "keyFindingsSummary": {
+    "static440HannDb": -56.995,
+    "static440Bh4Db": -105.926,
+    "selective440HannDb": 10.981,
+    "organic440HannDb": 11.557,
+    "selectiveResolvedAtHann": true,
+    "selectiveBh4UnresolvedRatesHz": [
+      0.382241
+    ],
+    "note": "Under 524288-pt Hann (df = 0.0916 Hz, resolvedOffsetMinHz = 0.275 Hz), Signature Selective active modulation rates (0.382 Hz, 0.489 Hz) are cleanly resolved outside the carrier mainlobe. Under Blackman-Harris4 (resolvedOffsetMinHz = 0.458 Hz), the slower 0.382 Hz line is explicitly flagged as unresolved."
+  },
+  "results": [
+    {
+      "candidateId": "sig-v1-static",
+      "carrierHz": 440,
+      "activeModRatesHz": [],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": -56.995,
+        "peakSidebandSpurDb": -60.677,
+        "peakSidebandOffsetHz": -0.275,
+        "spectralSpreadHz": 0.0004,
+        "equivalentSpreadCents": 0.0017,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": -105.926,
+        "peakSidebandSpurDb": -112.257,
+        "peakSidebandOffsetHz": -0.549,
+        "spectralSpreadHz": 0,
+        "equivalentSpreadCents": 0,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window blackmanHarris4 @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.458 Hz outside carrier mainlobe."
+      }
+    },
+    {
+      "candidateId": "sig-v1-static",
+      "carrierHz": 1000,
+      "activeModRatesHz": [],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": -35.523,
+        "peakSidebandSpurDb": -37.194,
+        "peakSidebandOffsetHz": -0.275,
+        "spectralSpreadHz": 0.0051,
+        "equivalentSpreadCents": 0.0088,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": -87.854,
+        "peakSidebandSpurDb": -97.054,
+        "peakSidebandOffsetHz": -0.641,
+        "spectralSpreadHz": 0,
+        "equivalentSpreadCents": 0.0001,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window blackmanHarris4 @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.458 Hz outside carrier mainlobe."
+      }
+    },
+    {
+      "candidateId": "sig-v1-selective",
+      "carrierHz": 440,
+      "activeModRatesHz": [
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 10.981,
+        "peakSidebandSpurDb": -2.128,
+        "peakSidebandOffsetHz": -0.458,
+        "spectralSpreadHz": 3.3734,
+        "equivalentSpreadCents": 13.2226,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 9.385,
+        "peakSidebandSpurDb": -4.4,
+        "peakSidebandOffsetHz": -0.458,
+        "spectralSpreadHz": 3.5395,
+        "equivalentSpreadCents": 13.871,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.382 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "sig-v1-selective",
+      "carrierHz": 1000,
+      "activeModRatesHz": [
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 9.774,
+        "peakSidebandSpurDb": -2.553,
+        "peakSidebandOffsetHz": -1.007,
+        "spectralSpreadHz": 4.4094,
+        "equivalentSpreadCents": 7.617,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 9.796,
+        "peakSidebandSpurDb": -3.584,
+        "peakSidebandOffsetHz": -1.007,
+        "spectralSpreadHz": 4.4548,
+        "equivalentSpreadCents": 7.6952,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.382 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "sig-v1-organic",
+      "carrierHz": 440,
+      "activeModRatesHz": [
+        0.348498,
+        0.459768,
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 11.557,
+        "peakSidebandSpurDb": -1.607,
+        "peakSidebandOffsetHz": 0.458,
+        "spectralSpreadHz": 2.9709,
+        "equivalentSpreadCents": 11.6501,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 9.488,
+        "peakSidebandSpurDb": -4.287,
+        "peakSidebandOffsetHz": 0.824,
+        "spectralSpreadHz": 3.1809,
+        "equivalentSpreadCents": 12.4706,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.348498,
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.348 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "sig-v1-organic",
+      "carrierHz": 1000,
+      "activeModRatesHz": [
+        0.348498,
+        0.459768,
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 14.845,
+        "peakSidebandSpurDb": -0.024,
+        "peakSidebandOffsetHz": 0.732,
+        "spectralSpreadHz": 5.267,
+        "equivalentSpreadCents": 9.0945,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 13.827,
+        "peakSidebandSpurDb": -2.022,
+        "peakSidebandOffsetHz": -3.204,
+        "spectralSpreadHz": 5.5411,
+        "equivalentSpreadCents": 9.5665,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.348498,
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.348 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "sig-micro-16k",
+      "carrierHz": 440,
+      "activeModRatesHz": [
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 2.152,
+        "peakSidebandSpurDb": -10.045,
+        "peakSidebandOffsetHz": -0.366,
+        "spectralSpreadHz": 1.6595,
+        "equivalentSpreadCents": 6.5173,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 0.85,
+        "peakSidebandSpurDb": -13.117,
+        "peakSidebandOffsetHz": 0.732,
+        "spectralSpreadHz": 1.6835,
+        "equivalentSpreadCents": 6.6113,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.382 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "sig-micro-16k",
+      "carrierHz": 1000,
+      "activeModRatesHz": [
+        0.382241,
+        0.489492
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 7.253,
+        "peakSidebandSpurDb": -9.498,
+        "peakSidebandOffsetHz": -2.472,
+        "spectralSpreadHz": 4.8767,
+        "equivalentSpreadCents": 8.4221,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 6.388,
+        "peakSidebandSpurDb": -10.668,
+        "peakSidebandOffsetHz": -2.472,
+        "spectralSpreadHz": 4.9263,
+        "equivalentSpreadCents": 8.5076,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.382241
+        ],
+        "resolutionNote": "First-order sideband at +/-0.382 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "velvet-v1-standard",
+      "carrierHz": 440,
+      "activeModRatesHz": [
+        0.295401,
+        0.402128,
+        0.335497,
+        0.450032
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": -5.508,
+        "peakSidebandSpurDb": -11.424,
+        "peakSidebandOffsetHz": 0.458,
+        "spectralSpreadHz": 0.3377,
+        "equivalentSpreadCents": 1.3282,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": -7.089,
+        "peakSidebandSpurDb": -12.936,
+        "peakSidebandOffsetHz": 0.458,
+        "spectralSpreadHz": 0.3225,
+        "equivalentSpreadCents": 1.2685,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.295401,
+          0.402128,
+          0.335497,
+          0.450032
+        ],
+        "resolutionNote": "First-order sideband at +/-0.295 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    },
+    {
+      "candidateId": "velvet-v1-standard",
+      "carrierHz": 1000,
+      "activeModRatesHz": [
+        0.295401,
+        0.402128,
+        0.335497,
+        0.450032
+      ],
+      "fftSize": 524288,
+      "binResolutionHz": 0.09155,
+      "hannWindow": {
+        "resolvedOffsetMinHz": 0.2747,
+        "sidebandToCarrierDb": 8.832,
+        "peakSidebandSpurDb": -5.158,
+        "peakSidebandOffsetHz": 0.275,
+        "spectralSpreadHz": 2.956,
+        "equivalentSpreadCents": 5.11,
+        "unresolvedModulationComponents": false,
+        "unresolvedRatesHz": [],
+        "resolutionNote": "Window hann @ N=524288 (df=0.0916 Hz) resolves offsets >= +/-0.275 Hz outside carrier mainlobe."
+      },
+      "blackmanHarris4Window": {
+        "resolvedOffsetMinHz": 0.4578,
+        "sidebandToCarrierDb": 6.962,
+        "peakSidebandSpurDb": -8.549,
+        "peakSidebandOffsetHz": -0.458,
+        "spectralSpreadHz": 3.1406,
+        "equivalentSpreadCents": 5.4286,
+        "unresolvedModulationComponents": true,
+        "unresolvedRatesHz": [
+          0.295401,
+          0.402128,
+          0.335497,
+          0.450032
+        ],
+        "resolutionNote": "First-order sideband at +/-0.295 Hz falls inside blackmanHarris4 mainlobe (+/-0.458 Hz @ N=524288, df=0.0916 Hz); increase capture/FFT size to resolve fundamental sidebands without leakage."
+      }
+    }
+  ],
+  "status": "PASS"
+}

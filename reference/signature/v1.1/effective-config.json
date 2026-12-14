@@ -1,0 +1,484 @@
+{
+  "schemaVersion": "candles-reference-dsp-v1.0.0",
+  "candidateId": "sig-v1-selective",
+  "candidateVersion": "1.0.0",
+  "candidateName": "Signature Selective (Reference v1)",
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": "2",
+  "sampleRate": 48000,
+  "referenceBlockSize": 128,
+  "temporalSemantics": "causal_topological_v1",
+  "memoryProfile": "compact",
+  "inputChannels": 2,
+  "outputChannels": 2,
+  "nodeExecutionOrder": [
+    "fdn (stereoFdn)",
+    "fdn (stereoFdn)",
+    "fdn (stereoFdn)",
+    "in (audioIn)",
+    "in_diff (diffuserBank)",
+    "in_diff (diffuserBank)",
+    "out (audioOut)",
+    "out (audioOut)",
+    "out_diff (diffuserBank)",
+    "out_diff (diffuserBank)"
+  ],
+  "inputDiffuser": {
+    "nodeId": "in_diff",
+    "label": "Compact Input Diffuser",
+    "stages": 3,
+    "strategy": "primeOriented",
+    "pattern": "alternating",
+    "nominalGain": 0.63,
+    "stageGains": [
+      0.63,
+      -0.63,
+      0.63
+    ],
+    "stageDelaysSamplesL": [
+      101,
+      191,
+      349
+    ],
+    "stageDelaysSamplesR": [
+      102,
+      192,
+      353
+    ],
+    "stageOffsetsSamples": [
+      0,
+      104,
+      298
+    ],
+    "totalCapacitySamplesPerChannel": 653,
+    "stereoDelayBytes": 5224,
+    "seed": 3308,
+    "stereoSpread": 0.36,
+    "processingEquation": "For each stage k: d = buf[read]; v = x + g_k * d; y = d - g_k * v; buf[write] = v"
+  },
+  "outputDiffuser": {
+    "nodeId": "out_diff",
+    "label": "Compact Output Diffuser",
+    "stages": 2,
+    "strategy": "primeOriented",
+    "pattern": "alternating",
+    "nominalGain": 0.56,
+    "stageGains": [
+      0.56,
+      -0.56
+    ],
+    "stageDelaysSamplesL": [
+      83,
+      251
+    ],
+    "stageDelaysSamplesR": [
+      86,
+      256
+    ],
+    "stageOffsetsSamples": [
+      0,
+      88
+    ],
+    "totalCapacitySamplesPerChannel": 346,
+    "stereoDelayBytes": 2768,
+    "seed": 3318,
+    "stereoSpread": 0.42,
+    "processingEquation": "For each stage k: d = buf[read]; v = x + g_k * d; y = d - g_k * v; buf[write] = v"
+  },
+  "fdn": {
+    "nodeId": "fdn",
+    "dimension": 4,
+    "matrixFamily": "hadamard",
+    "hasHadamardFastPath": true,
+    "injectionFamily": "dualColumnOrthogonal",
+    "extractionFamily": "hadamardRows",
+    "coupling": "independent",
+    "extractionTapPosition": "PRE_ABSORPTION_TAP",
+    "nominalDelaysSamples": [
+      467,
+      661,
+      947,
+      1327
+    ],
+    "capacitiesSamples": [
+      477,
+      671,
+      979,
+      1359
+    ],
+    "guardSamplesPerLine": [
+      4,
+      4,
+      4,
+      4
+    ],
+    "headroomSamplesPerLine": [
+      2,
+      2,
+      24,
+      24
+    ],
+    "contiguousOffsetsSamples": [
+      0,
+      477,
+      1148,
+      2127
+    ],
+    "monoDelayBytes": 13944,
+    "dryMix": 0,
+    "wetMix": 1,
+    "seed": 3308,
+    "signConvention": "Row-major A[r*N+c], B[r*2+ch], C[ch*N+c], D[outCh*2+inCh]; Hadamard scale = 1/sqrt(N) = 0.5 for N=4",
+    "matrixA": {
+      "rows": 4,
+      "cols": 4,
+      "values": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        -0.5,
+        0.5,
+        -0.5,
+        0.5,
+        0.5,
+        -0.5,
+        -0.5,
+        0.5,
+        -0.5,
+        -0.5,
+        0.5
+      ]
+    },
+    "matrixB": {
+      "rows": 4,
+      "cols": 2,
+      "values": [
+        0.6532814824381882,
+        0.2705980500730985,
+        0.2705980500730985,
+        0.6532814824381882,
+        -0.27059805007309845,
+        0.6532814824381882,
+        -0.6532814824381882,
+        0.27059805007309856
+      ]
+    },
+    "matrixC": {
+      "rows": 2,
+      "cols": 4,
+      "values": [
+        0.5,
+        0.5,
+        -0.5,
+        -0.5,
+        0.5,
+        -0.5,
+        -0.5,
+        0.5
+      ]
+    },
+    "matrixD": {
+      "rows": 2,
+      "cols": 2,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "sigmaMaxAEstimate": 1,
+    "sigmaMaxAUpperBound": 1,
+    "sigmaMaxBoundMethod": "ORTHOGONAL_DEFECT",
+    "orthogonalityErrorFrobenius": 0,
+    "freezeEligibility": "FREEZE_SUPPORTED",
+    "freezeOperatorClass": "LOSSLESS_UNITARY",
+    "absorption": {
+      "mode": "THREE_BAND_RT60",
+      "topology": "firstOrderShelf",
+      "rt60Sec": 2.8,
+      "lfDecayRatio": 1.05,
+      "hfDecayRatio": 0.48,
+      "lfCrossoverHz": 240,
+      "hfCrossoverHz": 3000,
+      "stabilityClass": "GUARANTEED_PASSIVE_SUFFICIENT",
+      "ltvStabilityClass": "LTV_EMPIRICALLY_QUALIFIED",
+      "staticLoopBound": 0.9774,
+      "maxPoleRadius": 0.96911683,
+      "lines": [
+        {
+          "lineIndex": 0,
+          "effectiveDelaySamples": 467,
+          "broadbandGain": 0.976283372811,
+          "targetGainDc": 0.977399874463,
+          "targetGainMid": 0.976283372811,
+          "targetGainNyq": 0.951224680821,
+          "sectionCount": 2,
+          "sec1": {
+            "b0": 0.976300631238,
+            "b1": -0.94608413476,
+            "b2": 0,
+            "a1": -0.969084816494,
+            "a2": 0
+          },
+          "sec2": {
+            "b0": 0.978545085069,
+            "b1": -0.650306461915,
+            "b2": 0,
+            "a1": -0.671761376846,
+            "a2": 0
+          },
+          "maxPoleRadius": 0.96908482,
+          "float32GainErrorDb": 0
+        },
+        {
+          "lineIndex": 1,
+          "effectiveDelaySamples": 661,
+          "broadbandGain": 0.96659720658,
+          "targetGainDc": 0.968162215147,
+          "targetGainMid": 0.96659720658,
+          "targetGainNyq": 0.931668758785,
+          "sectionCount": 2,
+          "sec1": {
+            "b0": 0.96662139219,
+            "b1": -0.936697474755,
+            "b2": 0,
+            "a1": -0.969092041637,
+            "a2": 0
+          },
+          "sec2": {
+            "b0": 0.969768330284,
+            "b1": -0.643008874452,
+            "b2": 0,
+            "a1": -0.673240544169,
+            "a2": 0
+          },
+          "maxPoleRadius": 0.96909204,
+          "float32GainErrorDb": 0
+        },
+        {
+          "lineIndex": 2,
+          "effectiveDelaySamples": 947,
+          "broadbandGain": 0.952492593102,
+          "targetGainDc": 0.95470280218,
+          "targetGainMid": 0.952492593102,
+          "targetGainNyq": 0.903569746894,
+          "sectionCount": 2,
+          "sec1": {
+            "b0": 0.952526737859,
+            "b1": -0.923028989522,
+            "b2": 0,
+            "a1": -0.969102690104,
+            "a2": 0
+          },
+          "sec2": {
+            "b0": 0.956972949697,
+            "b1": -0.632384332865,
+            "b2": 0,
+            "a1": -0.675411383169,
+            "a2": 0
+          },
+          "maxPoleRadius": 0.96910269,
+          "float32GainErrorDb": 0
+        },
+        {
+          "lineIndex": 3,
+          "effectiveDelaySamples": 1327,
+          "broadbandGain": 0.934070086974,
+          "targetGainDc": 0.937108691699,
+          "targetGainMid": 0.934070086974,
+          "targetGainNyq": 0.867542082461,
+          "sectionCount": 2,
+          "sec1": {
+            "b0": 0.934117007843,
+            "b1": -0.905176123462,
+            "b2": 0,
+            "a1": -0.969116832831,
+            "a2": 0
+          },
+          "sec2": {
+            "b0": 0.940233356987,
+            "b1": -0.618511064126,
+            "b2": 0,
+            "a1": -0.678277707139,
+            "a2": 0
+          },
+          "maxPoleRadius": 0.96911683,
+          "float32GainErrorDb": 0
+        }
+      ]
+    },
+    "modulation": {
+      "enabled": true,
+      "isStaticBitExact": false,
+      "mode": "multiRateSine",
+      "interpolation": "cubic",
+      "phaseMode": "quadrature",
+      "smoothRandomCurve": "smoothstep",
+      "safetyPolicy": "balancedMusical",
+      "lineMask": 12,
+      "activeLineCount": 2,
+      "maxDepthMs": 0.45,
+      "estimatedPeakPitchCents": 2.3977,
+      "estimatedPeakVelocity": 0.00138401,
+      "freezePolicy": "STATIC_SAFE_FREEZE",
+      "prngAlgorithm": "XorShift32 (seed derived via SplitMix-style line hash, strictly deterministic)",
+      "lutSpec": {
+        "used": true,
+        "size": 4096,
+        "sharedTableBytesF64": 32776,
+        "recommendedCppFlashLutIntervals": 512,
+        "recommendedCppPhaseType": "uint32_t_Q32"
+      },
+      "lines": [
+        {
+          "lineIndex": 0,
+          "active": false,
+          "depthMs": 0,
+          "depthSamples": 0,
+          "rateHz": 0.348498,
+          "initialPhaseNorm": 0,
+          "seed": 3227223213,
+          "minInstantDelaySamples": 467,
+          "maxInstantDelaySamples": 467
+        },
+        {
+          "lineIndex": 1,
+          "active": false,
+          "depthMs": 0,
+          "depthSamples": 0,
+          "rateHz": 0.459768,
+          "initialPhaseNorm": 0.25,
+          "seed": 1663763697,
+          "minInstantDelaySamples": 661,
+          "maxInstantDelaySamples": 661
+        },
+        {
+          "lineIndex": 2,
+          "active": true,
+          "depthMs": 0.45,
+          "depthSamples": 21.6,
+          "rateHz": 0.382241,
+          "initialPhaseNorm": 0.5,
+          "seed": 3053952568,
+          "minInstantDelaySamples": 925.4,
+          "maxInstantDelaySamples": 968.6
+        },
+        {
+          "lineIndex": 3,
+          "active": true,
+          "depthMs": 0.45,
+          "depthSamples": 21.6,
+          "rateHz": 0.489492,
+          "initialPhaseNorm": 0.75,
+          "seed": 602593611,
+          "minInstantDelaySamples": 1305.4,
+          "maxInstantDelaySamples": 1348.6
+        }
+      ]
+    }
+  },
+  "outputStage": {
+    "nodeId": "out",
+    "masterGain": 0.9,
+    "limiterEnabled": false
+  },
+  "smoothingPolicy": {
+    "defaultTauMs": 12,
+    "absorptionSmoothTauMs": 12,
+    "absorptionUpdateStrideSamples": 32,
+    "modulationDepthSmoothTauMs": 10,
+    "modulationDepthFreezeRampNote": "One-pole per-sample smoothing (tau = 10.0 ms, alpha = 1 - exp(-1/(0.010*fs))) toward 0 on freeze request; lossless unity feedback activates only once max(modDepthCurr) < 1e-4 samples."
+  },
+  "catmullRomSpec": {
+    "formula": "y = y0 + 0.5 * mu * ((y1 - ym1) + mu * (2*ym1 - 5*y0 + 4*y1 - y2 + mu * (3*(y0 - y1) + y2 - ym1)))",
+    "stencilIndices": "d0 = floor(dInst), mu = dInst - d0; ym1 = buf[wrap(ptr - (d0 - 1))], y0 = buf[wrap(ptr - d0)], y1 = buf[wrap(ptr - (d0 + 1))], y2 = buf[wrap(ptr - (d0 + 2))]",
+    "muConvention": "mu = dInst - floor(dInst) in [0, 1); interpolates between delay d0 (y0) and d0+1 (y1) using neighbors d0-1 (ym1) and d0+2 (y2).",
+    "wraparoundRule": "For any index idx = ptr - offset: if idx < 0 -> idx += capacity; if idx >= capacity -> idx -= capacity (all offsets strictly within [1, capacity - 1]).",
+    "guardSamplesRequired": 2,
+    "minCausalDelaySamples": 2,
+    "maxDelaySamplesFormula": "capacitySamples - 3.0 (clamped to min(m_i + maxExcursion, cap - 3))",
+    "exactIntegerBypass": "When mu === 0, returns y0 = buf[wrap(ptr - d0)] directly without cubic polynomial evaluation.",
+    "zeroDepthBehavior": "When modLineActive[i] === 0 OR modDepthCurr[i] === 0, modulator does NOT advance and line reads exact static integer delay m_i: buf[wrap(ptr - m_i)]."
+  },
+  "oscillatorSpec": {
+    "waveform": "Pure sine via 4096-interval (4097-entry) Float64 LUT with linear interpolation",
+    "lutSize": 4096,
+    "lutArrayLength": 4097,
+    "lutPrecisionJs": "Float64",
+    "lutGenerationEquation": "LUT[k] = sin((2 * PI * k) / 4096) for k = 0..4095; LUT[4096] = 0.0 (sentinel)",
+    "interpolationRule": "idxF = phaseNorm * 4096; idx = floor(idxF) & 4095; frac = idxF - idx; y = LUT[idx] + frac * (LUT[idx + 1] - LUT[idx])",
+    "phaseAccumulatorTypeJs": "Float64_normalized_0_to_1",
+    "phaseIncEquation": "phaseInc[i] = rateHz[i] / sampleRate",
+    "phaseWrapRule": "next = p + phaseInc[i]; if (next >= 1.0) next -= Math.floor(next); else if (next < 0) next -= Math.floor(next)",
+    "advanceOrder": "Evaluate LUT at current phase p (READ BEFORE ADVANCE), then store wrapped next phase p + phaseInc[i] for sample n+1.",
+    "resetBehavior": "reset() and panic() restore modPhase[i] = initialPhaseNorm[i] and modPrngState[i] = seed[i] identically to prepare().",
+    "rateSpreadNote": "Per-line rates are deterministically spread around base modRateHz by generateModulationRates() so lines remain mutually incommensurate."
+  },
+  "precisionPolicy": {
+    "delayBufferStorage": "Float32",
+    "jsReferenceAccumulator": "Float64",
+    "filterStateStorage": "Float64_in_JS_Float32_ready_TDF2",
+    "plannedCppTarget": "Float32_storage_Float32_or_Float64_filters_Q32_phase"
+  },
+  "numericalGuards": {
+    "overflowLimit": 10000,
+    "nonFiniteRecoveryPolicy": "Zeroes node state & increments nonFiniteCount/overflowCount/faults (qualification REJECTS any run with recovery > 0)",
+    "minCausalCubicDelaySamples": 2,
+    "freezeLosslessEps": 0.000001
+  },
+  "exactProcessingOrder": {
+    "staticPath": [
+      "1. Input diffuser (in_diff): 3-stage stereo Schroeder all-pass chain (L/R independent delays)",
+      "2. stereoFdn READ_STATE: read static integer delayed sample u_i = buf[off_i + wrap(ptr_i - m_i)] for i=0..N-1",
+      "3. stereoFdn PRE_ABSORPTION_TAP extraction: wetL = sum_i C[0,i]*u_i, wetR = sum_i C[1,i]*u_i (when absorptionModeIndex >= 1)",
+      "4. stereoFdn COMPUTE: add dryMix * (D * x_in) to wetMix * (wetL, wetR)",
+      "5. stereoFdn WRITE_STATE: apply per-line 2-section cascaded DF2T SOS absorption H_i(z) to u_i -> f_i",
+      "6. stereoFdn WRITE_STATE: apply orthogonal feedback matrix A * f (Hadamard butterfly fast path * 0.5 for N=4) -> aOut_i",
+      "7. stereoFdn WRITE_STATE: inject stereo input B * x_in -> write s_i = Math.fround(aOut_i + B[i,0]*xL + B[i,1]*xR) into buf[off_i + ptr_i]; advance ptr_i",
+      "8. Output diffuser (out_diff): 2-stage stereo Schroeder all-pass chain",
+      "9. Output stage (audioOut): multiply by masterGain (limiter = OFF in reference/analysis mode)"
+    ],
+    "modulatedPath": [
+      "1. Input diffuser (in_diff): 3-stage stereo Schroeder all-pass chain",
+      "2. stereoFdn READ_STATE: smooth per-line modDepthCurr[i] toward target (tau = 10.0 ms, or 0 if freeze requested)",
+      "3. stereoFdn READ_STATE: if absSmoothingActive == 1, smooth gammaMid/hfRatio/lfRatio/lfHz/hfHz (tau = 12.0 ms) and recompute SOS coefficients every 32 samples (or upon convergence)",
+      "4. stereoFdn READ_STATE: for each active line i (modLineMask bit i == 1 & modDepthCurr[i] > 0): evaluate LUT sine at current phase p then advance p += phaseInc[i] (mod 1), clamp dInst = m_i + q_i * modDepthCurr[i] within [minD_i, maxD_i], read causal Catmull-Rom cubic sample u_i (inactive lines read static integer delay m_i)",
+      "5. stereoFdn PRE_ABSORPTION_TAP extraction: wetL = sum_i C[0,i]*u_i, wetR = sum_i C[1,i]*u_i",
+      "6. stereoFdn COMPUTE: combine dryMix * (D * x_in) + wetMix * (wetL, wetR)",
+      "7. stereoFdn WRITE_STATE: apply per-line cascaded DF2T SOS absorption H_i(z) to u_i -> f_i",
+      "8. stereoFdn WRITE_STATE: apply Hadamard butterfly A * f -> aOut_i; add stereo injection B * x_in; write Math.fround(s_i) to buf[off_i + ptr_i] and advance ptr_i",
+      "9. Output diffuser (out_diff) -> audioOut (masterGain)"
+    ],
+    "freezePath": [
+      "1. Runtime guard verifies freezeEligibility === FREEZE_SUPPORTED (sigma_max_UB <= 1 + 1e-6) and modFreezePolicy === STATIC_SAFE_FREEZE",
+      "2. On freeze=1: target modulation depth ramps smoothly to 0 via depthAlpha (tau = 10.0 ms) while absorption stays active (modFreezeRampingToStatic = 1)",
+      "3. Once max(modDepthCurr) < 1e-4: effectiveFreeze activates, modulation snaps to 0 (static integer read), absorption H_i(z) is bypassed (f_i = rawDelayed[i]), and stereo input injection is muted",
+      "4. On freeze=0: absorption & input injection resume immediately and modulation depth ramps smoothly back to target"
+    ],
+    "bypassPath": [
+      "1. Node bypass or mix=0 passes dry stereo input directly without advancing wet tail into output (wetMix=0, dryMix=1)"
+    ],
+    "resetPath": [
+      "1. Zero all delay buffers, write pointers, DF2T filter states (z1, z2), and modulator depth ramp states",
+      "2. Restore deterministic initial oscillator phases (initialPhaseNorm) and PRNG seeds (lineSeed) identically to prepare()"
+    ],
+    "parameterUpdatePath": [
+      "1. Validate finite range and causality assumptions BEFORE mutating state",
+      "2. Run O(1) runtime safety guard (freezeEligibility, active-line headroom check, staticLoopBound margin)",
+      "3. If rejected: return applied=false and preserve prior valid targets/coefficients untouched",
+      "4. If accepted: update target parameter; RT60/ratio changes smooth dissipation rate gamma = 3/RT60 (tau = 12.0 ms) and recompute SOS coefficients every 32 samples"
+    ]
+  },
+  "stabilityEvidenceBinding": {
+    "evidenceBound": true,
+    "boundEffectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+    "boundExecutorVersion": "candles-causal-executor-m2.2.0",
+    "boundSampleRate": 48000,
+    "reportPath": "reports/m3_5_2_internal_energy_stability.json"
+  },
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a"
+}

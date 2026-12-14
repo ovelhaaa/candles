@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "candles-precision-contract-v1.1.0",
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "binaryPcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "comparisonRules": {
+    "noAutoTimeAlignment": true,
+    "channelsEvaluated": [
+      "L",
+      "R",
+      "stereo"
+    ],
+    "onsetToleranceSamples": 0,
+    "silenceRmsThreshold": 1e-10,
+    "energyFloor": 1e-24,
+    "nearZeroPolicy": "For silent or near-zero fixtures (refRms < 1e-10), SNR/relative-RMS/correlation are explicitly null and MUST NOT be coerced to pass; pass/fail uses absolute maxAbsError and rmsError thresholds.",
+    "longTailPolicy": "For decaying impulse tails (> 1 s), both global SNR/maxAbsError AND acoustic parity (T30, mixing time, late IACC, band decay) must pass; late tail truncation below -120 dBFS does not override early/mid parity.",
+    "modulationDriftPolicy": "Modulated fixtures (F04..F14) test exact LUT sine + Catmull-Rom phase alignment. ReferencePrecision requires float64 phase accumulation matching JS; EmbeddedFloat32 permits bounded phase-rounding drift quantified by RMS/SNR and acoustic parity.",
+    "freezePolicy": "Freeze transitions (F13) enforce STATIC_SAFE_FREEZE (modulation smoothly ramps to 0 before lossless bypass engages); comparator validates both ramp phase and frozen sustain energy conservation without divergence.",
+    "automationTransitionPolicy": "Automation fixtures (F10, F11) apply events strictly at block boundaries prior to processBlock; comparator checks both transient window and post-convergence steady state with zero click spikes."
+  },
+  "profiles": {
+    "ReferencePrecision": {
+      "description": "Desktop / C++17 / WASM reference port matching Candles JS CausalExecutor precision: float32 circular delay RAM + float64 DF2T SOS states, absorption coefficients, LUT oscillator phase, and feedback matrix arithmetic.",
+      "delayBufferStorage": "float32",
+      "filterStatesAndCoeffs": "float64",
+      "oscillatorPhaseAndLut": "float64",
+      "matrixAndAccumulators": "float64",
+      "tolerances": {
+        "silenceMaxAbsError": 1e-12,
+        "staticShortFixturesMaxAbsError": 0.000001,
+        "staticShortFixturesMinSnrDb": 120,
+        "modulatedFixturesMaxAbsError": 0.000002,
+        "modulatedFixturesRmsError": 5e-7,
+        "modulatedFixturesMinSnrDb": 115,
+        "automationAndFreezeMaxAbsError": 0.000005,
+        "automationAndFreezeMinSnrDb": 110,
+        "longStressMaxAbsError": 0.00001,
+        "longStressMinSnrDb": 105,
+        "traceStateMaxAbsError": 0.000001,
+        "acousticT30RelErrorPctMax": 0.25,
+        "acousticMixingTimeDeltaMsMax": 1,
+        "acousticLateIaccDeltaMax": 0.005
+      }
+    },
+    "EmbeddedFloat32": {
+      "description": "MCU / STM32H743 single-precision FPU profile: float32 delay RAM, float32 DF2T SOS states/coeffs, float32 or Q32 phase accumulator + float32 LUT, and float32 Hadamard matrix arithmetic. Requires acoustic + bounded waveform parity rather than bit-exact float64 parity.",
+      "delayBufferStorage": "float32",
+      "filterStatesAndCoeffs": "float32",
+      "oscillatorPhaseAndLut": "float32_or_uint32_phase_with_float32_lut",
+      "matrixAndAccumulators": "float32",
+      "tolerances": {
+        "silenceMaxAbsError": 1e-7,
+        "staticShortFixturesMaxAbsError": 0.0005,
+        "staticShortFixturesMinSnrDb": 72,
+        "modulatedFixturesMaxAbsError": 0.002,
+        "modulatedFixturesRmsError": 0.0005,
+        "modulatedFixturesMinSnrDb": 65,
+        "automationAndFreezeMaxAbsError": 0.003,
+        "automationAndFreezeMinSnrDb": 62,
+        "longStressMaxAbsError": 0.005,
+        "longStressMinSnrDb": 60,
+        "traceStateMaxAbsError": 0.001,
+        "acousticT30RelErrorPctMax": 2,
+        "acousticMixingTimeDeltaMsMax": 3,
+        "acousticLateIaccDeltaMax": 0.03
+      }
+    }
+  }
+}

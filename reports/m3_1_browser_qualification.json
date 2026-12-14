@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "milestone": "M3.1",
   "reportType": "browser_qualification",
-  "generatedAtIso": "2026-12-13T20:39:15.371Z",
-  "elapsedMs": 109510,
+  "generatedAtIso": "2026-12-14T01:07:06.678Z",
+  "elapsedMs": 113484,
   "ok": true,
   "overallStatus": "PASS",
   "faviconChecks": {

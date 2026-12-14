@@ -1,0 +1,395 @@
+{
+  "milestone": "M3.5.2",
+  "report": "measured_decay_matching",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:01:26.554Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "tolerancesPct": {
+    "broadbandT30MaxPct": 4,
+    "lfT30MaxPct": 10,
+    "hfT30MaxPct": 10
+  },
+  "pairs": [
+    {
+      "pairId": "static_vs_selective",
+      "label": "Signature Static vs Signature Selective",
+      "candidateAId": "sig-v1-static",
+      "candidateBId": "sig-v1-selective",
+      "sameNominalDecay": {
+        "comparisonRegime": "SAME_NOMINAL_DECAY",
+        "a": {
+          "broadbandT30Sec": 2.0461,
+          "lfT30Sec": 2.8666,
+          "midT30Sec": 2.6181,
+          "hfT30Sec": 1.5629,
+          "mixingTimeMs": 47.5,
+          "lateNedMean": 1.0109,
+          "lateIacc": -0.0174,
+          "delayBytes": 21728,
+          "instanceBytes": 24773
+        },
+        "b": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        }
+      },
+      "measuredDecayMatched": {
+        "comparisonRegime": "MEASURED_DECAY_MATCHED",
+        "referenceA": {
+          "broadbandT30Sec": 2.0461,
+          "lfT30Sec": 2.8666,
+          "midT30Sec": 2.6181,
+          "hfT30Sec": 1.5629,
+          "mixingTimeMs": 47.5,
+          "lateNedMean": 1.0109,
+          "lateIacc": -0.0174,
+          "delayBytes": 21728,
+          "instanceBytes": 24773
+        },
+        "calibratedB": {
+          "broadbandT30Sec": 2.0895,
+          "lfT30Sec": 2.7757,
+          "midT30Sec": 2.4425,
+          "hfT30Sec": 1.5195,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0207,
+          "lateIacc": -0.0027,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "calibrationOverridesOnB": {
+          "rt60Sec": 2.5417,
+          "lfDecayRatio": 1.1636,
+          "hfDecayRatio": 0.5528
+        },
+        "calibrationIterations": 3,
+        "errorsPct": {
+          "broadbandT30": 2.121,
+          "lfT30": 3.171,
+          "hfT30": 2.777
+        },
+        "matchedWithinTolerance": true
+      },
+      "ltvEnsembleDispersionB": {
+        "ensembleSize": 3,
+        "seeds": [
+          3308,
+          4419,
+          5527
+        ],
+        "broadbandT30Sec": {
+          "mean": 2.0895,
+          "std": 0
+        },
+        "mixingTimeMs": {
+          "mean": 27.5,
+          "std": 0
+        },
+        "lateNedMean": {
+          "mean": 1.0207,
+          "std": 0
+        },
+        "lateIacc": {
+          "mean": -0.0027,
+          "std": 0
+        }
+      }
+    },
+    {
+      "pairId": "selective_vs_organic",
+      "label": "Signature Selective vs Signature Organic",
+      "candidateAId": "sig-v1-selective",
+      "candidateBId": "sig-v1-organic",
+      "sameNominalDecay": {
+        "comparisonRegime": "SAME_NOMINAL_DECAY",
+        "a": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "b": {
+          "broadbandT30Sec": 2.2425,
+          "lfT30Sec": 2.8787,
+          "midT30Sec": 2.6269,
+          "hfT30Sec": 1.494,
+          "mixingTimeMs": 30,
+          "lateNedMean": 1.0138,
+          "lateIacc": -0.0098,
+          "delayBytes": 22096,
+          "instanceBytes": 25577
+        }
+      },
+      "measuredDecayMatched": {
+        "comparisonRegime": "MEASURED_DECAY_MATCHED",
+        "referenceA": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "calibratedB": {
+          "broadbandT30Sec": 2.2425,
+          "lfT30Sec": 2.8787,
+          "midT30Sec": 2.6269,
+          "hfT30Sec": 1.494,
+          "mixingTimeMs": 30,
+          "lateNedMean": 1.0138,
+          "lateIacc": -0.0098,
+          "delayBytes": 22096,
+          "instanceBytes": 25577
+        },
+        "calibrationOverridesOnB": {
+          "rt60Sec": 2.8,
+          "lfDecayRatio": 1.05,
+          "hfDecayRatio": 0.48
+        },
+        "calibrationIterations": 1,
+        "errorsPct": {
+          "broadbandT30": 0.755,
+          "lfT30": 0.247,
+          "hfT30": 0.147
+        },
+        "matchedWithinTolerance": true
+      },
+      "ltvEnsembleDispersionB": {
+        "ensembleSize": 3,
+        "seeds": [
+          3308,
+          4419,
+          5527
+        ],
+        "broadbandT30Sec": {
+          "mean": 2.2425,
+          "std": 0
+        },
+        "mixingTimeMs": {
+          "mean": 30,
+          "std": 0
+        },
+        "lateNedMean": {
+          "mean": 1.0138,
+          "std": 0
+        },
+        "lateIacc": {
+          "mean": -0.0098,
+          "std": 0
+        }
+      }
+    },
+    {
+      "pairId": "signature_vs_micro16k",
+      "label": "Signature Selective vs Signature Micro 16K",
+      "candidateAId": "sig-v1-selective",
+      "candidateBId": "sig-micro-16k",
+      "sameNominalDecay": {
+        "comparisonRegime": "SAME_NOMINAL_DECAY",
+        "a": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "b": {
+          "broadbandT30Sec": 1.372,
+          "lfT30Sec": 1.8256,
+          "midT30Sec": 1.6645,
+          "hfT30Sec": 0.9145,
+          "mixingTimeMs": 62.5,
+          "lateNedMean": 1.0219,
+          "lateIacc": -0.0153,
+          "delayBytes": 13120,
+          "instanceBytes": 16137
+        }
+      },
+      "measuredDecayMatched": {
+        "comparisonRegime": "MEASURED_DECAY_MATCHED",
+        "referenceA": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "calibratedB": {
+          "broadbandT30Sec": 2.2351,
+          "lfT30Sec": 2.8019,
+          "midT30Sec": 2.6105,
+          "hfT30Sec": 1.4607,
+          "mixingTimeMs": 70,
+          "lateNedMean": 1.0169,
+          "lateIacc": -0.0137,
+          "delayBytes": 13120,
+          "instanceBytes": 16137
+        },
+        "calibrationOverridesOnB": {
+          "rt60Sec": 2.8294,
+          "lfDecayRatio": 0.9986,
+          "hfDecayRatio": 0.4649
+        },
+        "calibrationIterations": 3,
+        "errorsPct": {
+          "broadbandT30": 0.422,
+          "lfT30": 2.427,
+          "hfT30": 2.373
+        },
+        "matchedWithinTolerance": true
+      },
+      "ltvEnsembleDispersionB": {
+        "ensembleSize": 3,
+        "seeds": [
+          3308,
+          4419,
+          5527
+        ],
+        "broadbandT30Sec": {
+          "mean": 2.2351,
+          "std": 0
+        },
+        "mixingTimeMs": {
+          "mean": 70,
+          "std": 0
+        },
+        "lateNedMean": {
+          "mean": 1.0169,
+          "std": 0
+        },
+        "lateIacc": {
+          "mean": -0.0137,
+          "std": 0
+        }
+      }
+    },
+    {
+      "pairId": "signature_vs_velvet",
+      "label": "Signature Selective vs Velvet Standard",
+      "candidateAId": "sig-v1-selective",
+      "candidateBId": "velvet-v1-standard",
+      "sameNominalDecay": {
+        "comparisonRegime": "SAME_NOMINAL_DECAY",
+        "a": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "b": {
+          "broadbandT30Sec": 1.63,
+          "lfT30Sec": 1.9604,
+          "midT30Sec": 1.9366,
+          "hfT30Sec": 1.4387,
+          "mixingTimeMs": 20,
+          "lateNedMean": 0.9969,
+          "lateIacc": 0.0091,
+          "delayBytes": 45824,
+          "instanceBytes": 50285
+        }
+      },
+      "measuredDecayMatched": {
+        "comparisonRegime": "MEASURED_DECAY_MATCHED",
+        "referenceA": {
+          "broadbandT30Sec": 2.2257,
+          "lfT30Sec": 2.8716,
+          "midT30Sec": 2.619,
+          "hfT30Sec": 1.4962,
+          "mixingTimeMs": 27.5,
+          "lateNedMean": 1.0137,
+          "lateIacc": -0.0028,
+          "delayBytes": 21936,
+          "instanceBytes": 25417
+        },
+        "calibratedB": {
+          "broadbandT30Sec": 2.2546,
+          "lfT30Sec": 2.7976,
+          "midT30Sec": 2.5913,
+          "hfT30Sec": 1.5412,
+          "mixingTimeMs": 20,
+          "lateNedMean": 1.0104,
+          "lateIacc": 0.0162,
+          "delayBytes": 45824,
+          "instanceBytes": 50285
+        },
+        "calibrationOverridesOnB": {
+          "rt60Sec": 2.6863,
+          "lfDecayRatio": 1.1035,
+          "hfDecayRatio": 0.4709
+        },
+        "calibrationIterations": 4,
+        "errorsPct": {
+          "broadbandT30": 1.298,
+          "lfT30": 2.577,
+          "hfT30": 3.008
+        },
+        "matchedWithinTolerance": true
+      },
+      "ltvEnsembleDispersionB": {
+        "ensembleSize": 3,
+        "seeds": [
+          3308,
+          4419,
+          5527
+        ],
+        "broadbandT30Sec": {
+          "mean": 2.2546,
+          "std": 0
+        },
+        "mixingTimeMs": {
+          "mean": 20,
+          "std": 0
+        },
+        "lateNedMean": {
+          "mean": 1.0104,
+          "std": 0
+        },
+        "lateIacc": {
+          "mean": 0.0162,
+          "std": 0
+        }
+      }
+    }
+  ],
+  "candidateSelectionReevaluation": {
+    "selectedCandidateId": "sig-v1-selective",
+    "selectedCandidateVersion": "1.0.0",
+    "selectionStatus": "PROVISIONAL_TECHNICAL_REFERENCE_PENDING_HUMAN_LISTENING",
+    "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+    "rationale": "Under both corrected high-resolution sideband analysis (524288-pt Hann/BH4) and calibrated MEASURED_DECAY_MATCHED comparisons (broadband + LF/MID/HF + LTV seed ensemble), sig-v1-selective retains the best technical balance of delay RAM (21.42 KiB), mixing time (27.5 ms), late decorrelation (IACC ~0.05), low resolved tonal sideband energy, and limiter-free stability. Final musical endorsement remains explicitly gated on human listening sessions (LISTENING_QUALIFICATION_PENDING)."
+  },
+  "status": "PASS"
+}

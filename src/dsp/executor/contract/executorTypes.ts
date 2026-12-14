@@ -347,6 +347,145 @@ export interface ExecutorDiagnostics {
   nodeTelemetry: ExecutorNodeTelemetrySnapshot[];
 }
 
+export interface ExecutorTraceDiffuserStageSnapshot {
+  stageIndex: number;
+  gain: number;
+  delayLenL: number;
+  delayLenR: number;
+  ptrLBefore: number;
+  ptrRBefore: number;
+  ptrLAfter: number;
+  ptrRAfter: number;
+  delayedL: number;
+  delayedR: number;
+  writtenL: number;
+  writtenR: number;
+  outL: number;
+  outR: number;
+}
+
+export interface ExecutorTraceDiffuserSnapshot {
+  nodeId: string;
+  inputL: number;
+  inputR: number;
+  baseGain: number;
+  stages: ExecutorTraceDiffuserStageSnapshot[];
+  outputL: number;
+  outputR: number;
+}
+
+export interface ExecutorTraceFdnLineSnapshot {
+  lineIndex: number;
+  nominalDelaySamples: number;
+  capacitySamples: number;
+  instantDelaySamples: number;
+  intDelayD0: number;
+  fracMu: number;
+  modActive: boolean;
+  modMode: string;
+  modInterpolation: string;
+  modDepthTargetSamples: number;
+  modDepthCurrSamplesBefore: number;
+  modDepthCurrSamplesAfter: number;
+  modPhaseBefore: number;
+  modPhaseAfter: number;
+  modPhaseInc: number;
+  modOscOutput: number;
+  modPrngStateBefore: number;
+  modPrngStateAfter: number;
+  writePtrBefore: number;
+  writePtrAfter: number;
+  readSample: number;
+  absorbedSample: number;
+  s1Z1Before: number;
+  s1Z2Before: number;
+  s2Z1Before: number;
+  s2Z2Before: number;
+  s1Z1After: number;
+  s1Z2After: number;
+  s2Z1After: number;
+  s2Z2After: number;
+  matrixOutSample: number;
+  injectionSample: number;
+  writtenSampleFloat64: number;
+  writtenSampleFloat32: number;
+  storedEnergyBefore: number;
+  storedEnergyAfter: number;
+}
+
+export interface ExecutorTraceFdnSnapshot {
+  nodeId: string;
+  dimension: number;
+  extractionTapPosition: string;
+  freezeRequested: boolean;
+  modFreezeRampingToStatic: boolean;
+  effectiveFreeze: boolean;
+  modIsStaticFastPathBefore: boolean;
+  modIsStaticFastPathAfter: boolean;
+  absSmoothingActiveBefore: boolean;
+  absSmoothingActiveAfter: boolean;
+  smoothRt60SecAfter: number;
+  smoothHfRatioAfter: number;
+  smoothLfRatioAfter: number;
+  wetMix: number;
+  dryMix: number;
+  preMixWetL: number;
+  preMixWetR: number;
+  inputL: number;
+  inputR: number;
+  outputL: number;
+  outputR: number;
+  totalStoredEnergyBefore: number;
+  totalStoredEnergyAfter: number;
+  filterStateEnergyBefore: number;
+  filterStateEnergyAfter: number;
+  lines: ExecutorTraceFdnLineSnapshot[];
+}
+
+export interface ExecutorTraceSampleSnapshot {
+  sampleIndex: number;
+  samplesProcessedSinceReset: number;
+  resetCount: number;
+  sampleIndexConvention: 'ZERO_BASED_GLOBAL_SAMPLE';
+  beforeAfterSemantics: 'BEFORE_CAPTURED_PRIOR_TO_INSTRUCTION_LOOP_AFTER_CAPTURED_POST_WRITE_STATE';
+  inputL: number;
+  inputR: number;
+  outputL: number;
+  outputR: number;
+  activeSmoothNodeCountBefore: number;
+  activeSmoothNodeCountAfter: number;
+  diffusers: ExecutorTraceDiffuserSnapshot[];
+  fdns: ExecutorTraceFdnSnapshot[];
+  diagnostics: {
+    nonFiniteCount: number;
+    overflowCount: number;
+    faultCount: number;
+    recoveryCount: number;
+  };
+}
+
+export interface ExecutorDetailedFdnEnergyBreakdown {
+  nodeId: string;
+  dimension: number;
+  nominalWindowEnergy: number;
+  fullCapacityEnergy: number;
+  filterStateEnergy: number;
+  perLineNominalEnergy: number[];
+  perLineFullCapacityEnergy: number[];
+  perLineFilterStateEnergy: number[];
+}
+
+export interface ExecutorDetailedInternalEnergyReport {
+  totalBufferEnergy: number;
+  totalFdnNominalWindowEnergy: number;
+  totalFdnFullCapacityEnergy: number;
+  totalFilterStateEnergy: number;
+  totalTankEnergy: number;
+  fdnEnergyWindowDefinition: 'NOMINAL_DELAY_WINDOW_M_I';
+  perNode: ExecutorNodeEnergyEntry[];
+  fdnBreakdown: ExecutorDetailedFdnEnergyBreakdown[];
+}
+
 export interface CausalExecutor {
   prepare(ir: GraphIR, options?: ExecutorOptions): ExecutorPrepareResult;
   processSample(inL: number, inR: number): readonly [number, number];
@@ -377,6 +516,11 @@ export interface CausalExecutor {
   triggerLatencyPing(nodeId: string): void;
   getLatencyResult(nodeId: string): number | null;
   getInternalBufferEnergy(): ExecutorInternalEnergyReport;
+  getDetailedInternalEnergy?(): ExecutorDetailedInternalEnergyReport;
+  enableReferenceTrace?(checkpointSamples: number[]): void;
+  disableReferenceTrace?(): void;
+  clearReferenceTrace?(): void;
+  getReferenceTraceSnapshots?(): ExecutorTraceSampleSnapshot[];
   getMemoryStats(): ExecutorMemoryStats;
   getDiagnostics(): ExecutorDiagnostics;
   getPreparedIR(): GraphIR | null;

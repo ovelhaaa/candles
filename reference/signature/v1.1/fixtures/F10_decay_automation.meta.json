@@ -1,0 +1,79 @@
+{
+  "id": "F10_decay_automation",
+  "name": "Decay Automation (2.8s -> 5.0s -> 1.0s)",
+  "purpose": "Verify smooth RT60 dissipation transitions preserving tail continuity without clicks.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "channels": 2,
+  "seed": 110,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F10_decay_automation.in.f32le.bin",
+  "inputPcmByteLength": 192000,
+  "inputPcmSha256": "230ab927cfdf88ae2cbf78b3813fa6d39c29c3158041a3e594506c5449b954d6",
+  "outputPcmFile": "fixtures/F10_decay_automation.out.f32le.bin",
+  "outputPcmByteLength": 192000,
+  "outputPcmSha256": "ee18e96678789d6896c7cf4a9d25a1a4ea86037783684d0894cf082225410a2f",
+  "legacySparseDigestHex": "69a71ecece12e915",
+  "traceFile": "traces/F10_decay_automation.trace.json",
+  "traceCheckpointCount": 13,
+  "events": [
+    {
+      "eventIndex": 0,
+      "eventType": "param_update",
+      "sampleIndexRequested": 4096,
+      "sampleIndexApplied": 4096,
+      "blockBoundarySemantics": "APPLIED_AT_BLOCK_START_BEFORE_PROCESS_BLOCK",
+      "nodeId": "fdn",
+      "parameter": "rt60Sec",
+      "requestedValue": 5,
+      "acceptedValue": 5,
+      "expectedStatus": "ACCEPTED",
+      "actualStatus": "ACCEPTED",
+      "policyAction": "HOT_UPDATE",
+      "rejectionReason": null,
+      "smoothingActive": false,
+      "smoothingPolicy": "ONE_POLE_ABSORPTION_SMOOTH_12MS_STRIDE_32"
+    },
+    {
+      "eventIndex": 1,
+      "eventType": "param_update",
+      "sampleIndexRequested": 12288,
+      "sampleIndexApplied": 12288,
+      "blockBoundarySemantics": "APPLIED_AT_BLOCK_START_BEFORE_PROCESS_BLOCK",
+      "nodeId": "fdn",
+      "parameter": "rt60Sec",
+      "requestedValue": 1,
+      "acceptedValue": 1,
+      "expectedStatus": "ACCEPTED",
+      "actualStatus": "ACCEPTED",
+      "policyAction": "HOT_UPDATE",
+      "rejectionReason": null,
+      "smoothingActive": false,
+      "smoothingPolicy": "ONE_POLE_ABSORPTION_SMOOTH_12MS_STRIDE_32"
+    }
+  ],
+  "summary": {
+    "peakL": 0.49937558,
+    "peakR": 0.42828274,
+    "rmsDbL": -22.095,
+    "rmsDbR": -22.501,
+    "totalEnergy": 283.08313741,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

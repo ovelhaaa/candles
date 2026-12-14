@@ -1,0 +1,212 @@
+{
+  "milestone": "M3.5.2",
+  "report": "executor_trace_validation",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "timestampIso": "2026-12-14T01:00:45.267Z",
+    "sampleRate": 48000,
+    "blockSize": 128
+  },
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "traceFixtures": [
+    {
+      "fixtureId": "F04_center_impulse",
+      "checkpointsCount": 25,
+      "zeroPerturbationMaxAbsDiff": 0,
+      "zeroPerturbationBitExact": true,
+      "deterministicAcrossRuns": true,
+      "blockSize16TraceIdentical": true,
+      "blockSize64TraceIdentical": true,
+      "matchesExportedDiskTrace": true,
+      "passed": true
+    },
+    {
+      "fixtureId": "F10_decay_automation",
+      "checkpointsCount": 13,
+      "zeroPerturbationMaxAbsDiff": 0,
+      "zeroPerturbationBitExact": true,
+      "deterministicAcrossRuns": true,
+      "blockSize16TraceIdentical": true,
+      "blockSize64TraceIdentical": true,
+      "matchesExportedDiskTrace": true,
+      "passed": true
+    },
+    {
+      "fixtureId": "F11_modulation_automation",
+      "checkpointsCount": 13,
+      "zeroPerturbationMaxAbsDiff": 0,
+      "zeroPerturbationBitExact": true,
+      "deterministicAcrossRuns": true,
+      "blockSize16TraceIdentical": true,
+      "blockSize64TraceIdentical": true,
+      "matchesExportedDiskTrace": true,
+      "passed": true
+    },
+    {
+      "fixtureId": "F12_reset_reproducibility",
+      "checkpointsCount": 9,
+      "zeroPerturbationMaxAbsDiff": 0,
+      "zeroPerturbationBitExact": true,
+      "deterministicAcrossRuns": true,
+      "blockSize16TraceIdentical": true,
+      "blockSize64TraceIdentical": true,
+      "matchesExportedDiskTrace": true,
+      "passed": true
+    },
+    {
+      "fixtureId": "F13_freeze_transition",
+      "checkpointsCount": 12,
+      "zeroPerturbationMaxAbsDiff": 0,
+      "zeroPerturbationBitExact": true,
+      "deterministicAcrossRuns": true,
+      "blockSize16TraceIdentical": true,
+      "blockSize64TraceIdentical": true,
+      "matchesExportedDiskTrace": true,
+      "passed": true
+    }
+  ],
+  "auxiliaryStandaloneModelCrossCheck": {
+    "note": "computeInternalFdnCheckpoints() is an AUXILIARY standalone model retained for educational cross-check only; traces/*.trace.json from CausalExecutor Reference Trace Mode is the sole authoritative C++ port reference.",
+    "comparedCheckpoints": [
+      {
+        "sampleIndex": 0,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 0,
+        "fdnPhaseAfterMaxDiff": 0.00001019774999999612,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 1,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 2.3945813154568896e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010195500000031998,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 2,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 4.789162630913779e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010193249999956855,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 64,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 4.2376348119432805e-7,
+        "fdnPhaseAfterMaxDiff": 0.00001019374999977618,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 128,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 4.331753871156252e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010199749999495467,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 256,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 1.827270352805499e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010201749998994813,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 466,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 2.2373819774657022e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010199249998232851,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 467,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.4981626351318359,
+        "outputAbsDiffR": 0.4981626351318359,
+        "fdnInstantDelayMaxDiff": 3.831855792668648e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010196999998157708,
+        "fdnReadSampleMaxDiff": 0.692866201965332
+      },
+      {
+        "sampleIndex": 660,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0,
+        "outputAbsDiffR": 0,
+        "fdnInstantDelayMaxDiff": 3.8865982787683606e-7,
+        "fdnPhaseAfterMaxDiff": 0.00001020274999741222,
+        "fdnReadSampleMaxDiff": 0
+      },
+      {
+        "sampleIndex": 661,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.4981626351318359,
+        "outputAbsDiffR": 0.4981626351318359,
+        "fdnInstantDelayMaxDiff": 4.3820932660310064e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010200499997448098,
+        "fdnReadSampleMaxDiff": 0.692866201965332
+      },
+      {
+        "sampleIndex": 946,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.19072069545239495,
+        "outputAbsDiffR": 0.18794568782347726,
+        "fdnInstantDelayMaxDiff": 4.46793364972109e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010199249996345472,
+        "fdnReadSampleMaxDiff": 0.2866513486877157
+      },
+      {
+        "sampleIndex": 947,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.0022945093902086836,
+        "outputAbsDiffR": 0.0022945093902086836,
+        "fdnInstantDelayMaxDiff": 4.23656501880032e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010196999996270328,
+        "fdnReadSampleMaxDiff": 0.003163096876281326
+      },
+      {
+        "sampleIndex": 1326,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.011203366978005834,
+        "outputAbsDiffR": 0.018713671833769846,
+        "fdnInstantDelayMaxDiff": 4.544999683275819e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010194249994821547,
+        "fdnReadSampleMaxDiff": 0.0021630585598226056
+      },
+      {
+        "sampleIndex": 1327,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.011103134805715807,
+        "outputAbsDiffR": 0.012651331334387327,
+        "fdnInstantDelayMaxDiff": 1.4084571375860833e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010201999994796651,
+        "fdnReadSampleMaxDiff": 0.04497222172668813
+      },
+      {
+        "sampleIndex": 2048,
+        "foundInRealTrace": true,
+        "outputAbsDiffL": 0.024505017006156146,
+        "outputAbsDiffR": 0.002652354655069939,
+        "fdnInstantDelayMaxDiff": 4.827927568840096e-7,
+        "fdnPhaseAfterMaxDiff": 0.000010199749992056972,
+        "fdnReadSampleMaxDiff": 0.06117255309654826
+      }
+    ]
+  },
+  "status": "PASS"
+}

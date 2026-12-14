@@ -1444,8 +1444,11 @@ export function prepareCausalPlan(
       const linePtrs = new Int32Array(dim);
       const delaysMs = new Float64Array(dim);
       let cursor = 0;
+      const modPlanPreview = layout.modulationPlan;
       let minLineDelaySamples = Number.POSITIVE_INFINITY;
-      let minAllocatedHeadroomSamples = Number.POSITIVE_INFINITY;
+      let minActiveModDelaySamples = Number.POSITIVE_INFINITY;
+      let minAllocatedHeadroomAll = Number.POSITIVE_INFINITY;
+      let minAllocatedHeadroomActive = Number.POSITIVE_INFINITY;
       for (let i = 0; i < dim; i++) {
         lineOffsets[i] = cursor;
         lineCaps[i] = layout.capacitiesSamples[i];
@@ -1456,12 +1459,27 @@ export function prepareCausalPlan(
           minLineDelaySamples = layout.effectiveDelaysSamples[i];
         }
         const availHeadroom = layout.capacitiesSamples[i] - layout.effectiveDelaysSamples[i] - layout.guardSamples[i];
-        if (availHeadroom < minAllocatedHeadroomSamples) {
-          minAllocatedHeadroomSamples = availHeadroom;
+        if (availHeadroom < minAllocatedHeadroomAll) {
+          minAllocatedHeadroomAll = availHeadroom;
+        }
+        if (modPlanPreview.lines[i]?.active) {
+          if (availHeadroom < minAllocatedHeadroomActive) {
+            minAllocatedHeadroomActive = availHeadroom;
+          }
+          if (layout.effectiveDelaysSamples[i] < minActiveModDelaySamples) {
+            minActiveModDelaySamples = layout.effectiveDelaysSamples[i];
+          }
         }
       }
       if (!Number.isFinite(minLineDelaySamples)) minLineDelaySamples = 8;
-      if (!Number.isFinite(minAllocatedHeadroomSamples)) minAllocatedHeadroomSamples = 0;
+      const minAllocatedHeadroomSamples = Number.isFinite(minAllocatedHeadroomActive)
+        ? minAllocatedHeadroomActive
+        : Number.isFinite(minAllocatedHeadroomAll)
+          ? minAllocatedHeadroomAll
+          : 0;
+      const minModTargetDelaySamples = Number.isFinite(minActiveModDelaySamples)
+        ? minActiveModDelaySamples
+        : minLineDelaySamples;
 
       const stF64 = states[stateIdx].f64;
       const hasCustomD = Boolean(rawStereoFdnMatrices?.matrixD);
@@ -1486,7 +1504,7 @@ export function prepareCausalPlan(
       const modPlan = layout.modulationPlan;
       const interpSpec = getInterpolatorSpec(modPlan.interpolation);
       const minCausalDelay = Math.max(2, interpSpec.minCausalDelaySamples);
-      const minCausalMarginSamples = Math.max(0, minLineDelaySamples - minCausalDelay - 1);
+      const minCausalMarginSamples = Math.max(0, minModTargetDelaySamples - minCausalDelay - 1);
       const hasModArrays = !modPlan.isStaticBitExact;
       const modArrLen = hasModArrays ? dim : 0;
       const modDepthSmoothCoeff = enableParamSmoothing

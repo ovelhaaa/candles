@@ -1,0 +1,44 @@
+{
+  "id": "F02_left_impulse",
+  "name": "Left Impulse (Unit Delta L)",
+  "purpose": "Verify left channel onset, stereo injection matrix B, and cross-channel diffusion.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 16384,
+  "channels": 2,
+  "seed": 102,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F02_left_impulse.in.f32le.bin",
+  "inputPcmByteLength": 131072,
+  "inputPcmSha256": "40c8191b5759b30c0fb21df9c32d270d80d52d619491302f5c06d337264b47df",
+  "outputPcmFile": "fixtures/F02_left_impulse.out.f32le.bin",
+  "outputPcmByteLength": 131072,
+  "outputPcmSha256": "cb91068ec7d91f083c2c6c9cc3749832f8edb0e95a3962632bedfa54d2654fd1",
+  "legacySparseDigestHex": "951821ac6cfea301",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.04771378,
+    "peakR": 0.04443401,
+    "rmsDbL": -41.118,
+    "rmsDbR": -41.873,
+    "totalEnergy": 2.33097096,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

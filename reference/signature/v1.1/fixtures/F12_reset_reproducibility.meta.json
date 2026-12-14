@@ -1,0 +1,62 @@
+{
+  "id": "F12_reset_reproducibility",
+  "name": "Reset Mid-Stream Reproducibility",
+  "purpose": "Verify reset() restores exact deterministic zero state and initial modulator phases.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 16384,
+  "channels": 2,
+  "seed": 112,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F12_reset_reproducibility.in.f32le.bin",
+  "inputPcmByteLength": 131072,
+  "inputPcmSha256": "72307d8dd82ac98ecfced694405736685c587ef72c62c5755ff4dbad9ee613c0",
+  "outputPcmFile": "fixtures/F12_reset_reproducibility.out.f32le.bin",
+  "outputPcmByteLength": 131072,
+  "outputPcmSha256": "352aa8bc1cab9a76a5d2222726eb82230582f29a49a809a247fb42afde5951bc",
+  "legacySparseDigestHex": "2c6e4da9dad625c7",
+  "traceFile": "traces/F12_reset_reproducibility.trace.json",
+  "traceCheckpointCount": 9,
+  "events": [
+    {
+      "eventIndex": 0,
+      "eventType": "reset",
+      "sampleIndexRequested": 8192,
+      "sampleIndexApplied": 8192,
+      "blockBoundarySemantics": "APPLIED_AT_BLOCK_START_BEFORE_PROCESS_BLOCK",
+      "nodeId": null,
+      "parameter": null,
+      "requestedValue": null,
+      "acceptedValue": null,
+      "expectedStatus": "ACCEPTED",
+      "actualStatus": "ACCEPTED",
+      "policyAction": "RESET_APPLIED",
+      "rejectionReason": null,
+      "smoothingActive": false,
+      "smoothingPolicy": "IMMEDIATE_ZERO_STATE_AND_PHASE_RESTORE"
+    }
+  ],
+  "summary": {
+    "peakL": 0.08601335,
+    "peakR": 0.06070939,
+    "rmsDbL": -36.166,
+    "rmsDbR": -36.779,
+    "totalEnergy": 7.40046993,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

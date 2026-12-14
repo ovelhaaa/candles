@@ -1,0 +1,44 @@
+{
+  "id": "F06_noise_burst",
+  "name": "Deterministic Stereo Noise Burst (50 ms)",
+  "purpose": "Verify broadband excitation energy, early density buildup, and late decay curve.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 24000,
+  "channels": 2,
+  "seed": 106,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F06_noise_burst.in.f32le.bin",
+  "inputPcmByteLength": 192000,
+  "inputPcmSha256": "3266de97f5a6a2738da050cafea1b0eb0ac6b39be3f490e495af37c06678222f",
+  "outputPcmFile": "fixtures/F06_noise_burst.out.f32le.bin",
+  "outputPcmByteLength": 192000,
+  "outputPcmSha256": "6b42c81e6340ed4b5ddab2348848af6e75bf9befd4fb213e73ad0e3404649060",
+  "legacySparseDigestHex": "1b205be92a61f43c",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.67108351,
+    "peakR": 0.63098639,
+    "rmsDbL": -19.694,
+    "rmsDbR": -20.147,
+    "totalEnergy": 489.51124498,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "candles-reference-dsp-v1.1.0",
+  "packageFormatVersion": "1.1.0",
+  "packageId": "sig-v1-selective@1.0.0/pkg-1.1.0",
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "generatedAtIso": "2026-12-14T00:59:55.176Z",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null
+  },
+  "compilerVersion": "candles-compiler-m2.2.0",
+  "executorVersion": "candles-causal-executor-m2.2.0",
+  "irSchemaVersion": "2",
+  "sampleRate": 48000,
+  "referenceBlockSize": 128,
+  "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "cppPrototypeStatus": "CPP_PROTOTYPE_PENDING",
+  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "files": {
+    "absorption.json": {
+      "sha256": "a36975f122dafbcc4836eca4cb1f58de38ce5da3b6e6bc020f2f80c66031dc5d",
+      "byteLength": 2822,
+      "kind": "json"
+    },
+    "delay-layout.json": {
+      "sha256": "85f3a25e92840b901edb827236f2d88296cc221db83cd0e4f17e2f311c00d1e2",
+      "byteLength": 2458,
+      "kind": "json"
+    },
+    "effective-config.json": {
+      "sha256": "79fff07bde401fff0cc8c7ce47097cb80da0b5b7ed2bd5f1844441e6b29d9274",
+      "byteLength": 17057,
+      "kind": "json"
+    },
+    "fixture-index.json": {
+      "sha256": "4fad3915044538a924118716789b05ccb4af9606aa0abd1e258da79a740fd33b",
+      "byteLength": 9291,
+      "kind": "json"
+    },
+    "fixtures/F01_silence.in.f32le.bin": {
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+      "byteLength": 65536,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F01_silence.meta.json": {
+      "sha256": "eca93e247a81f28b052fa76f3f2603ec158fba44483abca67fad10db3052197b",
+      "byteLength": 1370,
+      "kind": "json"
+    },
+    "fixtures/F01_silence.out.f32le.bin": {
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+      "byteLength": 65536,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F02_left_impulse.in.f32le.bin": {
+      "sha256": "40c8191b5759b30c0fb21df9c32d270d80d52d619491302f5c06d337264b47df",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F02_left_impulse.meta.json": {
+      "sha256": "1e0fc900cb53440970f71fc0b4b5745dd75bcd8a617718b787613291332c1e83",
+      "byteLength": 1437,
+      "kind": "json"
+    },
+    "fixtures/F02_left_impulse.out.f32le.bin": {
+      "sha256": "cb91068ec7d91f083c2c6c9cc3749832f8edb0e95a3962632bedfa54d2654fd1",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F03_right_impulse.in.f32le.bin": {
+      "sha256": "aa5cf96b696e5c0ad8e45ebccb61ac4408b870bc159234644b2a86b001514082",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F03_right_impulse.meta.json": {
+      "sha256": "2728c85eade73955ec14aa4d68eef1dcf679e921a32350141a563de154d57f58",
+      "byteLength": 1438,
+      "kind": "json"
+    },
+    "fixtures/F03_right_impulse.out.f32le.bin": {
+      "sha256": "94a8ccd3cbf21905c4fb1499388adbdd03c3a102fd6ad8a62d4fe1f20e2a2ddb",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F04_center_impulse.in.f32le.bin": {
+      "sha256": "c365b9794d7980e748eedd0431ed0e697c773864740b6fda2900f7b613af5328",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F04_center_impulse.meta.json": {
+      "sha256": "648ab541ab65474912fe74432f3654fa4ace69b0eecd7d76b3e13dc8baa2d696",
+      "byteLength": 5946,
+      "kind": "json"
+    },
+    "fixtures/F04_center_impulse.out.f32le.bin": {
+      "sha256": "2eeaf5db86f54cd7d3b6bf6ff6b6cdd1cc74b41c6470c4d6b1d539fbceb6bc5d",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F05_antiphase_impulse.in.f32le.bin": {
+      "sha256": "df19a5bddddd8446bd285726fda49b2f08e0c433e9b07d3f98b93424da414454",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F05_antiphase_impulse.meta.json": {
+      "sha256": "22844da4ef808c5a4a7c0b47f96756af2e0cc1755a0f143afe871d5fa5d52540",
+      "byteLength": 1451,
+      "kind": "json"
+    },
+    "fixtures/F05_antiphase_impulse.out.f32le.bin": {
+      "sha256": "b1b5f527f49d8406a7232f257c4bb98885cc31354e853473192cd090400d3bed",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F06_noise_burst.in.f32le.bin": {
+      "sha256": "3266de97f5a6a2738da050cafea1b0eb0ac6b39be3f490e495af37c06678222f",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F06_noise_burst.meta.json": {
+      "sha256": "6b344e7e0b42d87fc2c46d0eaca7651bdefb2c77657a0b17324efbf852f55c15",
+      "byteLength": 1447,
+      "kind": "json"
+    },
+    "fixtures/F06_noise_burst.out.f32le.bin": {
+      "sha256": "6b42c81e6340ed4b5ddab2348848af6e75bf9befd4fb213e73ad0e3404649060",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F07_multitone.in.f32le.bin": {
+      "sha256": "d3cd449a85f5930fa8331cc80b434cafea1d20f118f91744b2543f81ef9b9f27",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F07_multitone.meta.json": {
+      "sha256": "a67f262f311b162d9ceee634430b80baf857931e5bf35ea69ee5b436fd21f3bc",
+      "byteLength": 1450,
+      "kind": "json"
+    },
+    "fixtures/F07_multitone.out.f32le.bin": {
+      "sha256": "89d6bd35d7a30990a7a819e0944b2af0be4d0d121afb328b54f39e1718709d59",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F08_sustained_sine.in.f32le.bin": {
+      "sha256": "faa3a8e49fd99fd8fa6b66dfa71c5744f537e051236deb71db26a8eb69affa48",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F08_sustained_sine.meta.json": {
+      "sha256": "621123b428e14d0c1a762e5c369aef86887f0d21d72fb87731bfdbecf01d6e3f",
+      "byteLength": 1432,
+      "kind": "json"
+    },
+    "fixtures/F08_sustained_sine.out.f32le.bin": {
+      "sha256": "fc6bcf9f05478f8cc8b6205b44cede1dae8d53348d4b84390f149de0fed72135",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F09_stereo_independent.in.f32le.bin": {
+      "sha256": "cada3fb5e8dd53474d7641debdffa44fbca99e125a8eec9497805220ec87dba5",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F09_stereo_independent.meta.json": {
+      "sha256": "e352e636747f9db1515e2ff26b4c93c8c0ec75ab911df882046f79f9c5eb2269",
+      "byteLength": 1452,
+      "kind": "json"
+    },
+    "fixtures/F09_stereo_independent.out.f32le.bin": {
+      "sha256": "eade851f7383a5e6cc73f145d087ec86ba0f6a57e44245a9be1da5ae20bbe91d",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F10_decay_automation.in.f32le.bin": {
+      "sha256": "230ab927cfdf88ae2cbf78b3813fa6d39c29c3158041a3e594506c5449b954d6",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F10_decay_automation.meta.json": {
+      "sha256": "7d781d5e3d59201e46bdeb1ec4d846a1500528c5e4a11b23ba8f6c2b24e94267",
+      "byteLength": 2635,
+      "kind": "json"
+    },
+    "fixtures/F10_decay_automation.out.f32le.bin": {
+      "sha256": "ee18e96678789d6896c7cf4a9d25a1a4ea86037783684d0894cf082225410a2f",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F11_modulation_automation.in.f32le.bin": {
+      "sha256": "29c4854dbed421d4db26ebda9c65ed65ed593655db0bc46e253109b7936416d3",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F11_modulation_automation.meta.json": {
+      "sha256": "0307fcf51e294f060306d4d8da5cbb2ead8bba63cefaf16472b3097a93a40ade",
+      "byteLength": 3313,
+      "kind": "json"
+    },
+    "fixtures/F11_modulation_automation.out.f32le.bin": {
+      "sha256": "bc6d85162d7627e16eb4dfc04d79b96726916a009fc1b46d99f5521729f377f6",
+      "byteLength": 192000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F12_reset_reproducibility.in.f32le.bin": {
+      "sha256": "72307d8dd82ac98ecfced694405736685c587ef72c62c5755ff4dbad9ee613c0",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F12_reset_reproducibility.meta.json": {
+      "sha256": "d5116dd7169652673f3216a331a36b6c166204319715da692eabb89455b00eee",
+      "byteLength": 2071,
+      "kind": "json"
+    },
+    "fixtures/F12_reset_reproducibility.out.f32le.bin": {
+      "sha256": "352aa8bc1cab9a76a5d2222726eb82230582f29a49a809a247fb42afde5951bc",
+      "byteLength": 131072,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F13_freeze_transition.in.f32le.bin": {
+      "sha256": "7ca9da31424ceff59c0edc79a4f78703ef53452d0b6a68360988acca40232225",
+      "byteLength": 262144,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F13_freeze_transition.meta.json": {
+      "sha256": "5a19c0d58a866243de9592e5989130228e5bc09188ab936eedb761c61e1c2608",
+      "byteLength": 2649,
+      "kind": "json"
+    },
+    "fixtures/F13_freeze_transition.out.f32le.bin": {
+      "sha256": "4414f82da11c8004e9acdbc3585fcb63cd94bed790f19d33db192cfcb2f3475e",
+      "byteLength": 262144,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F14_long_stress.in.f32le.bin": {
+      "sha256": "b66523d949deaf6b7d5b3ed1a51cfd3e12196a434147d68a3a3f9502598f782b",
+      "byteLength": 768000,
+      "kind": "pcm_f32le"
+    },
+    "fixtures/F14_long_stress.meta.json": {
+      "sha256": "929705192c26be62ce275bbf6c409dd2a22a75409e25be54cd1cb2c20346a043",
+      "byteLength": 1455,
+      "kind": "json"
+    },
+    "fixtures/F14_long_stress.out.f32le.bin": {
+      "sha256": "a28bbef441941b3bf9d9f198f83ef6192f328ac1e8a9293e21e006c3d502ba54",
+      "byteLength": 768000,
+      "kind": "pcm_f32le"
+    },
+    "graph-ir.json": {
+      "sha256": "e1e7ffba84cf337a2c7a86812085c1a987e0bcdcc3a7a85476488c67955b877a",
+      "byteLength": 72662,
+      "kind": "json"
+    },
+    "graph.json": {
+      "sha256": "cb34dc9eacf2e09f4cb39e2d533dc9c34237bd1ad054f59b12b4354df79dfa72",
+      "byteLength": 21957,
+      "kind": "json"
+    },
+    "matrices.json": {
+      "sha256": "2052df572f93b19930e2e95eddbc7c8e861e6d6c7d024199e8d55974454cc754",
+      "byteLength": 1099,
+      "kind": "json"
+    },
+    "modulation.json": {
+      "sha256": "f5a3d321e5d2247a99ae8f48756a8d0430481de3a02f3ff73f6f1d0f846f8c1a",
+      "byteLength": 1742,
+      "kind": "json"
+    },
+    "parameter-contract.json": {
+      "sha256": "8f190996b7e5ad70f56058c5ce517fe75ad02575bfca0b46ebde9268653df93a",
+      "byteLength": 5172,
+      "kind": "json"
+    },
+    "precision-contract.json": {
+      "sha256": "8098442c118ffca3f1ccc52b90d8e6fb15c15b1a54540d6f49d0897605807f7b",
+      "byteLength": 4202,
+      "kind": "json"
+    },
+    "qualification/stability-evidence.json": {
+      "sha256": "6269a028e44e6d71910b0e1658f786e42eb457f1646f580861967590a1bfdc19",
+      "byteLength": 1638,
+      "kind": "json"
+    },
+    "resource-inventory.json": {
+      "sha256": "402bf3ceca4a86c5ce5f5489e03b1fd2099adbdcf0a181098e11c67abee44c50",
+      "byteLength": 2215,
+      "kind": "json"
+    },
+    "traces/F04_center_impulse.trace.json": {
+      "sha256": "a3caa1dbf3ceacb4f5deaa1cd6694514769f9d3a31408ff26c1e1b7489c968b3",
+      "byteLength": 262364,
+      "kind": "trace_json"
+    },
+    "traces/F10_decay_automation.trace.json": {
+      "sha256": "62e867c83b943bdb02d22eb6895a95102973cfc6239e04b4e3d2020e08d856ba",
+      "byteLength": 148874,
+      "kind": "trace_json"
+    },
+    "traces/F11_modulation_automation.trace.json": {
+      "sha256": "207613b81c5214e0386b9b7844c9a71180b5b2958631332e4c403c8434568623",
+      "byteLength": 148422,
+      "kind": "trace_json"
+    },
+    "traces/F12_reset_reproducibility.trace.json": {
+      "sha256": "3942e75ff3435ac2498905d85b3badbfab46544addd233afdb6d3a120fc30fe1",
+      "byteLength": 91466,
+      "kind": "trace_json"
+    },
+    "traces/F13_freeze_transition.trace.json": {
+      "sha256": "ee966885d399abb8b15a51034e1ec2ae169a3416f7a38a08cf4433270b33b5c9",
+      "byteLength": 137209,
+      "kind": "trace_json"
+    }
+  }
+}

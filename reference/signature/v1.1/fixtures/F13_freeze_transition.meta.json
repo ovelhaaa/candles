@@ -1,0 +1,79 @@
+{
+  "id": "F13_freeze_transition",
+  "name": "Freeze Entry, Sustain & Release (STATIC_SAFE_FREEZE)",
+  "purpose": "Verify smooth modulation ramp to 0, lossless hold, and clean return to decaying tail.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 32768,
+  "channels": 2,
+  "seed": 113,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F13_freeze_transition.in.f32le.bin",
+  "inputPcmByteLength": 262144,
+  "inputPcmSha256": "7ca9da31424ceff59c0edc79a4f78703ef53452d0b6a68360988acca40232225",
+  "outputPcmFile": "fixtures/F13_freeze_transition.out.f32le.bin",
+  "outputPcmByteLength": 262144,
+  "outputPcmSha256": "4414f82da11c8004e9acdbc3585fcb63cd94bed790f19d33db192cfcb2f3475e",
+  "legacySparseDigestHex": "9fbfdfb83a63075c",
+  "traceFile": "traces/F13_freeze_transition.trace.json",
+  "traceCheckpointCount": 12,
+  "events": [
+    {
+      "eventIndex": 0,
+      "eventType": "param_update",
+      "sampleIndexRequested": 6144,
+      "sampleIndexApplied": 6144,
+      "blockBoundarySemantics": "APPLIED_AT_BLOCK_START_BEFORE_PROCESS_BLOCK",
+      "nodeId": "fdn",
+      "parameter": "freeze",
+      "requestedValue": 1,
+      "acceptedValue": 1,
+      "expectedStatus": "ACCEPTED",
+      "actualStatus": "ACCEPTED",
+      "policyAction": "HOT_UPDATE",
+      "rejectionReason": null,
+      "smoothingActive": false,
+      "smoothingPolicy": "ONE_POLE_MOD_DEPTH_SMOOTH_10MS_PER_SAMPLE"
+    },
+    {
+      "eventIndex": 1,
+      "eventType": "param_update",
+      "sampleIndexRequested": 20480,
+      "sampleIndexApplied": 20480,
+      "blockBoundarySemantics": "APPLIED_AT_BLOCK_START_BEFORE_PROCESS_BLOCK",
+      "nodeId": "fdn",
+      "parameter": "freeze",
+      "requestedValue": 0,
+      "acceptedValue": 0,
+      "expectedStatus": "ACCEPTED",
+      "actualStatus": "ACCEPTED",
+      "policyAction": "HOT_UPDATE",
+      "rejectionReason": null,
+      "smoothingActive": false,
+      "smoothingPolicy": "ONE_POLE_MOD_DEPTH_SMOOTH_10MS_PER_SAMPLE"
+    }
+  ],
+  "summary": {
+    "peakL": 0.70266253,
+    "peakR": 0.621719,
+    "rmsDbL": -17.247,
+    "rmsDbR": -17.883,
+    "totalEnergy": 1151.19526191,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

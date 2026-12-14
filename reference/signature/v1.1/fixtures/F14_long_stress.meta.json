@@ -1,0 +1,44 @@
+{
+  "id": "F14_long_stress",
+  "name": "Extended Sustained Stress (Limiter OFF)",
+  "purpose": "Verify bounded energy, zero faults, and zero non-finite output over sustained input.",
+  "tier": "extended",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 96000,
+  "channels": 2,
+  "seed": 114,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F14_long_stress.in.f32le.bin",
+  "inputPcmByteLength": 768000,
+  "inputPcmSha256": "b66523d949deaf6b7d5b3ed1a51cfd3e12196a434147d68a3a3f9502598f782b",
+  "outputPcmFile": "fixtures/F14_long_stress.out.f32le.bin",
+  "outputPcmByteLength": 768000,
+  "outputPcmSha256": "a28bbef441941b3bf9d9f198f83ef6192f328ac1e8a9293e21e006c3d502ba54",
+  "legacySparseDigestHex": "52cb041dadf71722",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.74060625,
+    "peakR": 0.66150552,
+    "rmsDbL": -15.748,
+    "rmsDbR": -16.249,
+    "totalEnergy": 4832.76730333,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}

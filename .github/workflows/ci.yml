@@ -1,4 +1,4 @@
-name: CI — Candles M3.5 Compact Reverb Architectures & Reference DSP Qualification Pipeline
+name: CI — Candles M3.5.2 Reference DSP Freeze & Native Port Qualification Pipeline
 
 on:
   push:
@@ -123,10 +123,22 @@ jobs:
       - name: M3.5 Multi-Rate & Multi-Block Performance Benchmarks
         run: npm run benchmark:m3-5
 
+      - name: M3.5.2 Reference DSP Freeze & Qualification Fast Test Suite
+        run: npm run test:m3-5-2
+
+      - name: M3.5.2 Two-Process Reference Package v1.1 Export (Process 1)
+        run: npm run reference:signature:v1.1
+
+      - name: M3.5.2 Independent Preset-Free Package Verification & 12 Corruption Checks (Process 2)
+        run: npm run reference:verify
+
+      - name: M3.5.2 Extended Acoustic, Stability, Automation & Measured Decay Qualification
+        run: npm run qualify:m3-5-2
+
       - name: Generate M2.3, M3.1, M3.2, M3.3, M3.4 & M3.5 Headless Qualification Reports
         run: npm run report:m2-3 && npm run report:m3-1 && npm run report:m3-2 && npm run report:m3-3 && npm run report:m3-4 && npm run report:m3-5
 
-      - name: Upload M2.3–M3.5 Verification Reports & Reference DSP Package Artifacts
+      - name: Upload M2.3–M3.5.2 Verification Reports & Reference DSP Package Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -139,6 +151,7 @@ jobs:
             reports/m3_4_*.json
             reports/m3_5_*.json
             reference/signature/v1/**
+            reference/signature/v1.1/**
             reports/baselines/m2_3_causal/manifest.json
           if-no-files-found: ignore
 
@@ -211,7 +224,7 @@ jobs:
           path: reports-browser
         continue-on-error: true
 
-      - name: Consolidate Final Qualification Reports (M2.3, M3.1, M3.2, M3.3, M3.4, M3.5 — Pure ESM)
+      - name: Consolidate Final Qualification Reports (M2.3–M3.5.2 — Pure ESM)
         env:
           VERIFY_RESULT: ${{ needs.verify.result }}
           BROWSER_RESULT: ${{ needs.browser-verify.result }}
@@ -231,4 +244,5 @@ jobs:
             reports-final/m3_3_release_qualification_summary.json
             reports-final/m3_4_release_qualification.json
             reports-final/m3_5_release_qualification.json
+            reports-final/m3_5_2_native_port_readiness.json
           if-no-files-found: ignore

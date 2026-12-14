@@ -1,0 +1,44 @@
+{
+  "id": "F03_right_impulse",
+  "name": "Right Impulse (Unit Delta R)",
+  "purpose": "Verify right channel symmetry/asymmetry and independent stereo diffuser delays.",
+  "tier": "fast",
+  "sampleRate": 48000,
+  "blockSize": 128,
+  "totalSamples": 16384,
+  "channels": 2,
+  "seed": 103,
+  "pcmLayout": {
+    "format": "IEEE_754_FLOAT32_LE_PLANAR",
+    "channelOrder": [
+      "L",
+      "R"
+    ],
+    "channels": 2,
+    "bytesPerSample": 4,
+    "endianness": "little",
+    "layoutDescription": "Planar IEEE-754 float32 little-endian: first N*4 bytes are Left channel [L_0..L_{N-1}], followed immediately by N*4 bytes of Right channel [R_0..R_{N-1}]. Total byteLength === N * 2 * 4."
+  },
+  "inputPcmFile": "fixtures/F03_right_impulse.in.f32le.bin",
+  "inputPcmByteLength": 131072,
+  "inputPcmSha256": "aa5cf96b696e5c0ad8e45ebccb61ac4408b870bc159234644b2a86b001514082",
+  "outputPcmFile": "fixtures/F03_right_impulse.out.f32le.bin",
+  "outputPcmByteLength": 131072,
+  "outputPcmSha256": "94a8ccd3cbf21905c4fb1499388adbdd03c3a102fd6ad8a62d4fe1f20e2a2ddb",
+  "legacySparseDigestHex": "ef3bb7cce6a5fc0c",
+  "traceFile": null,
+  "traceCheckpointCount": 0,
+  "events": [],
+  "summary": {
+    "peakL": 0.07744503,
+    "peakR": 0.05450933,
+    "rmsDbL": -41.394,
+    "rmsDbR": -41.811,
+    "totalEnergy": 2.26815069,
+    "onsetSampleIndex": 467,
+    "nonFiniteCount": 0,
+    "overflowCount": 0,
+    "faultCount": 0,
+    "recoveryCount": 0
+  }
+}
