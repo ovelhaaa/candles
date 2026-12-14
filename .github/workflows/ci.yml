@@ -126,11 +126,14 @@ jobs:
       - name: M3.5.2 Reference DSP Freeze & Qualification Fast Test Suite
         run: npm run test:m3-5-2
 
-      - name: M3.5.2 Two-Process Reference Package v1.1 Export (Process 1)
-        run: npm run reference:signature:v1.1
+      - name: CPP.1.0 Read-Only Frozen Reference Integrity & Isolated Temp Export Diff (Never Mutates v1.1)
+        run: npm run reference:verify:frozen
 
-      - name: M3.5.2 Independent Preset-Free Package Verification & 12 Corruption Checks (Process 2)
+      - name: M3.5.2 Independent Preset-Free Package Verification & 12 Corruption Checks (Read-Only)
         run: npm run reference:verify
+
+      - name: CPP.1 Verify Generated C++ Header Sync with Frozen Reference v1.1
+        run: npm run cpp:config:check
 
       - name: M3.5.2 Extended Acoustic, Stability, Automation & Measured Decay Qualification
         run: npm run qualify:m3-5-2

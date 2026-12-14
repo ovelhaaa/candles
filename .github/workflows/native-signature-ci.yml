@@ -1,0 +1,99 @@
+name: Native C++17 CI — Candles Signature Selective Core (CPP.1)
+
+on:
+  push:
+    branches: ['*']
+  pull_request:
+
+jobs:
+  native-matrix:
+    name: Native C++17 (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        include:
+          - compiler: gcc
+            cxx: g++
+            cc: gcc
+          - compiler: clang
+            cxx: clang++
+            cc: clang
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install native C++ toolchain (CMake, Ninja, Clang)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang
+
+      - name: Verify Frozen Reference Package v1.1 (Read-Only + Temp Export Diff)
+        run: npm run reference:verify:frozen
+
+      - name: Verify Generated C++ Header Matches Frozen Reference v1.1
+        run: npm run cpp:config:check
+
+      - name: Configure & Build Release (CMake, Strict IEEE-754)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S native -B native/build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build native/build/release
+
+      - name: Run Release Native Qualification Suite (Unit, Zero-Alloc, 60s Stability, v1.1 Fixtures/Traces, Benchmarks)
+        run: |
+          mkdir -p reports
+          ./native/build/release/test_primitives --report-dir reports
+          ./native/build/release/test_realtime_alloc --report-dir reports
+          ./native/build/release/test_stability --report-dir reports
+          ./native/build/release/fixture_runner --package reference/signature/v1.1 --report-dir reports
+          ./native/build/release/signature_benchmark --report-dir reports
+
+      - name: Configure, Build & Test Debug (CMake + CTest)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -S native -B native/build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build native/build/debug
+          ctest --test-dir native/build/debug --output-on-failure
+
+      - name: Configure, Build & Run ASan + UBSan Suite
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          cmake -S native -B native/build/sanitizers -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCANDLES_ENABLE_SANITIZERS=ON
+          cmake --build native/build/sanitizers
+          ./native/build/sanitizers/test_primitives
+          ./native/build/sanitizers/test_realtime_alloc
+          ./native/build/sanitizers/test_stability --fast
+          ./native/build/sanitizers/fixture_runner --package reference/signature/v1.1
+
+      - name: Candles Acoustic Laboratory Cross-Qualification & Release Rollup (GCC lane)
+        if: matrix.compiler == 'gcc'
+        run: npx tsx scripts/qualify-cpp-1.ts
+
+      - name: Upload CPP.1 Native Qualification Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candles-cpp1-qualification-${{ matrix.compiler }}
+          path: |
+            reports/cpp_1_*.json
+          if-no-files-found: ignore

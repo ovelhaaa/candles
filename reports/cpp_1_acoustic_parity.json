@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "candles-cpp1-acoustic-parity-v1.0.0",
+  "sampleRate": 48000,
+  "impulseDurationSec": 5,
+  "referencePrecisionStatus": "PASS",
+  "embeddedFloat32Status": "PASS",
+  "wavCliSmokePass": true,
+  "candlesJsReference": {
+    "edtSec": 1.48062,
+    "t20Sec": 2.02311,
+    "t30Sec": 2.22566,
+    "r2T30": 0.995571,
+    "mixingTimeStandardMs": 27.5,
+    "mixingTimeGuardedMs": 27.5,
+    "meanLateNed": 1.01368,
+    "periodicityIndex": 0.16313,
+    "crestFactorDb": 18.475,
+    "earlyCorrelation": 0.00125,
+    "lateCorrelation": -0.00276,
+    "globalCorrelation": -0.00084,
+    "stereoBalanceDb": 0.4582,
+    "monoCompatibilityDropDb": -3.0139,
+    "peakL": 0.086013,
+    "peakR": 0.060709,
+    "octaveBandT30Sec": {
+      "125Hz": 2.9098,
+      "250Hz": 2.8333,
+      "500Hz": 2.7359,
+      "1000Hz": 2.5021,
+      "2000Hz": 2.1247,
+      "4000Hz": 1.6619,
+      "8000Hz": 1.3304
+    },
+    "staticPeriodicityIndex": 0.38702,
+    "periodicityReductionVsStaticPct": 57.85,
+    "sustainedToneSidebandRatioDb": 8.529
+  },
+  "cppReferencePrecision": {
+    "edtSec": 1.48062,
+    "t20Sec": 2.02311,
+    "t30Sec": 2.22566,
+    "r2T30": 0.995571,
+    "mixingTimeStandardMs": 27.5,
+    "mixingTimeGuardedMs": 27.5,
+    "meanLateNed": 1.01368,
+    "periodicityIndex": 0.16313,
+    "crestFactorDb": 18.475,
+    "earlyCorrelation": 0.00125,
+    "lateCorrelation": -0.00276,
+    "globalCorrelation": -0.00084,
+    "stereoBalanceDb": 0.4582,
+    "monoCompatibilityDropDb": -3.0139,
+    "peakL": 0.086013,
+    "peakR": 0.060709,
+    "octaveBandT30Sec": {
+      "125Hz": 2.9098,
+      "250Hz": 2.8333,
+      "500Hz": 2.7359,
+      "1000Hz": 2.5021,
+      "2000Hz": 2.1247,
+      "4000Hz": 1.6619,
+      "8000Hz": 1.3304
+    },
+    "staticPeriodicityIndex": 0.38702,
+    "periodicityReductionVsStaticPct": 57.85,
+    "sustainedToneSidebandRatioDb": 8.529,
+    "deltasVsJs": {
+      "t30RelErrorPct": 0,
+      "mixingTimeDeltaMs": 0,
+      "lateIaccDelta": 0,
+      "ir5sMaxAbsError": 0,
+      "ir5sSnrDb": 300
+    },
+    "tolerances": {
+      "t30RelErrorPctMax": 0.25,
+      "mixingTimeDeltaMsMax": 1,
+      "lateIaccDeltaMax": 0.005
+    },
+    "pass": true
+  },
+  "cppEmbeddedFloat32": {
+    "edtSec": 1.48062,
+    "t20Sec": 2.02313,
+    "t30Sec": 2.22567,
+    "r2T30": 0.995571,
+    "mixingTimeStandardMs": 27.5,
+    "mixingTimeGuardedMs": 27.5,
+    "meanLateNed": 1.01366,
+    "periodicityIndex": 0.16314,
+    "crestFactorDb": 18.475,
+    "earlyCorrelation": 0.00126,
+    "lateCorrelation": -0.00276,
+    "globalCorrelation": -0.00084,
+    "stereoBalanceDb": 0.4583,
+    "monoCompatibilityDropDb": -3.0139,
+    "peakL": 0.086013,
+    "peakR": 0.060709,
+    "octaveBandT30Sec": {
+      "125Hz": 2.9098,
+      "250Hz": 2.8333,
+      "500Hz": 2.7359,
+      "1000Hz": 2.5021,
+      "2000Hz": 2.1247,
+      "4000Hz": 1.6619,
+      "8000Hz": 1.3304
+    },
+    "sustainedToneSidebandRatioDb": 8.529,
+    "deltasVsJs": {
+      "t30RelErrorPct": 0.000449,
+      "mixingTimeDeltaMs": 0,
+      "lateIaccDelta": 0,
+      "ir5sMaxAbsError": 0.000006231013685464859,
+      "ir5sSnrDb": 77.12034074203524
+    },
+    "tolerances": {
+      "t30RelErrorPctMax": 2,
+      "mixingTimeDeltaMsMax": 3,
+      "lateIaccDeltaMax": 0.03
+    },
+    "pass": true
+  }
+}

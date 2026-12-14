@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "candles-cpp1-sanitizers-v1.0.0",
+  "status": "PASS",
+  "compiler": "g++ (Debian 12.2.0-14+deb12u1) 12.2.0",
+  "flags": "-std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-fast-math -ffp-contract=off",
+  "asanOptions": "detect_leaks=1:halt_on_error=1",
+  "ubsanOptions": "print_stacktrace=1:halt_on_error=1",
+  "runs": [
+    {
+      "binary": "test_primitives",
+      "pass": true,
+      "durationMs": 281.5
+    },
+    {
+      "binary": "test_realtime_alloc",
+      "pass": true,
+      "durationMs": 181.9
+    },
+    {
+      "binary": "test_stability",
+      "pass": true,
+      "durationMs": 9417.3
+    },
+    {
+      "binary": "fixture_runner",
+      "pass": true,
+      "durationMs": 2263.1
+    }
+  ]
+}

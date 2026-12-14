@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "candles-cpp1-allocation-validation-v1.0.0",
+  "status": "PASS",
+  "hookSelfTestPass": true,
+  "profiles": {
+    "ReferencePrecision": {
+      "prepareAllocs": 0,
+      "resetAllocs": 0,
+      "paramUpdateAllocs": 0,
+      "processSampleAllocs": 0,
+      "processBlockAllocs": 0,
+      "traceAllocs": 0,
+      "totalAllocs": 0,
+      "pass": true
+    },
+    "EmbeddedFloat32": {
+      "prepareAllocs": 0,
+      "resetAllocs": 0,
+      "paramUpdateAllocs": 0,
+      "processSampleAllocs": 0,
+      "processBlockAllocs": 0,
+      "traceAllocs": 0,
+      "totalAllocs": 0,
+      "pass": true
+    }
+  }
+}

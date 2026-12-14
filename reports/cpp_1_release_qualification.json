@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "candles-cpp1-release-qualification-v1.0.0",
+  "timestampIso": "2026-12-14T19:48:02.669Z",
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "referencePackageVersion": "1.1.0",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+  "nativeCoreQualificationStatus": "NATIVE_REFERENCE_CORE_QUALIFIED",
+  "embeddedFloat32Status": "QUALIFIED",
+  "freezeSupportStatus": "UNSUPPORTED_DEFERRED_TO_CPP_1B",
+  "fixtureSummary": {
+    "supportedPassed": 13,
+    "supportedTotal": 13,
+    "unsupportedCount": 1,
+    "unsupportedFixtureIds": [
+      "F13_freeze_transition"
+    ],
+    "referenceBitExactCount": 13,
+    "embeddedFloat32SupportedPassed": 13
+  },
+  "listeningStatus": "LISTENING_QUALIFICATION_PENDING",
+  "wasmQualified": false,
+  "hardwareQualified": false,
+  "stm32SiliconMeasured": false,
+  "gates": {
+    "G1_frozenReferenceIntegrity": true,
+    "G2_unitTestsAndApi": true,
+    "G3_parameterContract": true,
+    "G4_referencePrecisionFixtures13of13": true,
+    "G5_referencePrecisionTraces4of4": true,
+    "G6_acousticLabCrossQualificationRef": true,
+    "G7_stabilityLimiterOffUpTo60s": true,
+    "G8_zeroDynamicAllocationProof": true,
+    "G9_asanUbsanZeroErrors": true,
+    "G10_nativeRenderCliWavSmoke": true
+  },
+  "keyMetrics": {
+    "delayRamBytes": 21936,
+    "refInstanceRamBytes": 23536,
+    "f32InstanceRamBytes": 23104,
+    "refSharedLutRomBytes": 32776,
+    "f32SharedLutRomBytes": 16388,
+    "refWorstFixtureErr": 0,
+    "f32MinFixtureSnrDb": 61.46595159,
+    "refT30RelErrorPct": 0,
+    "f32T30RelErrorPct": 0.000449,
+    "refB128MeanUs": 25.8436,
+    "f32B128MeanUs": 21.2238,
+    "jsB128MeanUs": 272.62,
+    "speedupRefVsJs": 10.55,
+    "speedupF32VsJs": 12.85
+  }
+}

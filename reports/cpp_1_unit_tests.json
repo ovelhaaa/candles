@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "candles-cpp1-unit-tests-v1.0.0",
+  "status": "PASS",
+  "passed": 16,
+  "total": 16,
+  "tests": [
+    {"id": "ring_buffer_exact_delay", "group": "primitives", "pass": true, "detail": "Exact 7-sample integer delay over 100 wraps"},
+    {"id": "allpass_diffuser_unit_energy", "group": "primitives", "pass": true, "detail": "energyL=1 energyR=1 maxErr=3.01902148e-09"},
+    {"id": "catmull_rom_cubic_exactness", "group": "primitives", "pass": true, "detail": "errInt=0 errQuad=2.40893e-08 wrapFinite=true"},
+    {"id": "first_order_shelf_and_frozen_coeffs", "group": "primitives", "pass": true, "detail": "errDc=1.11022e-16 errNyq=0 errFc=1.11022e-16 maxFrozenCoeffDiff=4.98934e-13"},
+    {"id": "hadamard4_orthonormal_involution", "group": "primitives", "pass": true, "detail": "normErr=0 involutionErr=1.11022e-16"},
+    {"id": "sine_lut_read_before_advance_and_continuity", "group": "primitives", "pass": true, "detail": "errQ0=0 phaseContinuous=true maxSinErr=2.94107e-07"},
+    {"id": "prepare_validation_guards", "group": "core_api", "pass": true, "detail": "All invalid prepare() contracts cleanly rejected; valid arena accepted"},
+    {"id": "block_size_invariance_ReferencePrecision", "group": "core_api", "pass": true, "detail": "Bit-exact across block sizes 1,16,32,64,128,256,512"},
+    {"id": "reset_reproducibility_ReferencePrecision", "group": "core_api", "pass": true, "detail": "Bit-exact state & phase restoration after reset()"},
+    {"id": "block_size_invariance_EmbeddedFloat32", "group": "core_api", "pass": true, "detail": "Bit-exact across block sizes 1,16,32,64,128,256,512"},
+    {"id": "reset_reproducibility_EmbeddedFloat32", "group": "core_api", "pass": true, "detail": "Bit-exact state & phase restoration after reset()"},
+    {"id": "default_musical_to_frozen_exact", "group": "parameters", "pass": true, "detail": "defaultMusicalParameters() -> exact rt60=2.8, hf=0.48, lf=1.05, depth=0.45ms, rate=0.42Hz, bit-exact audio"},
+    {"id": "musical_parameter_clamping", "group": "parameters", "pass": true, "detail": "Out-of-range values clamped to qualified envelope [0.35..8.0s], damping [0..1], bass [0.5..1.35], modRate [0.05..2.0Hz]"},
+    {"id": "nan_rejection_preserves_state", "group": "parameters", "pass": true, "detail": "NaN parameter returns INVALID without mutating prior DSP state"},
+    {"id": "freeze_unsupported_preserves_state", "group": "parameters", "pass": true, "detail": "Freeze returns UNSUPPORTED (musical & raw) and preserves prior state bit-exact"},
+    {"id": "smooth_realtime_transition_click_free", "group": "parameters", "pass": true, "detail": "maxStepDelta=0.0262997"}
+  ]
+}

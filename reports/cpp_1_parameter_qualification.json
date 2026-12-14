@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "candles-cpp1-parameter-qualification-v1.0.0",
+  "status": "PASS",
+  "reconciledDefaults": {
+    "decaySec": 2.8,
+    "qualifiedDecayRangeSec": [0.35, 8],
+    "damping": 0.588235294118,
+    "mappedHfDecayRatio": 0.48,
+    "bassDecay": 1.05,
+    "modAmount": 1,
+    "mappedModDepthMs": 0.45,
+    "modRateHz": 0.42,
+    "mix": 1,
+    "freezePolicy": "UNSUPPORTED_DEFERRED_TO_CPP_1B"
+  },
+  "checks": {
+    "defaultRoundTripExact": true,
+    "clampingValid": true,
+    "nanRejectionPreservesState": true,
+    "freezeRejectionPreservesState": true,
+    "smoothTransitionClickFree": true,
+    "smoothMaxStepDelta": 0.0262997392565
+  }
+}

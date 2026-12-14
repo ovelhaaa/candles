@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "candles-cpp1-resources-v1.0.0",
+  "algorithmId": "sig-v1-selective",
+  "algorithmVersion": "1.0.0",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+  "delayLayout": {
+    "inDiffDelayBytes": 5224,
+    "fdnDelayBytes": 13944,
+    "outDiffDelayBytes": 2768,
+    "totalDelayRamBytes": 21936,
+    "totalDelayRamKiB": 21.4219
+  },
+  "profiles": {
+    "ReferencePrecision": {
+      "delayRamBytes": 21936,
+      "instanceStateBytes": 1600,
+      "totalInstanceRamBytes": 23536,
+      "totalInstanceRamKiB": 22.9844,
+      "sharedLutRomBytes": 32776,
+      "sharedLutRomKiB": 32.0078,
+      "requiresDynamicAllocation": false,
+      "isRealTimeSafe": true
+    },
+    "EmbeddedFloat32": {
+      "delayRamBytes": 21936,
+      "instanceStateBytes": 1168,
+      "totalInstanceRamBytes": 23104,
+      "totalInstanceRamKiB": 22.5625,
+      "sharedLutRomBytes": 16388,
+      "sharedLutRomKiB": 16.0039,
+      "requiresDynamicAllocation": false,
+      "isRealTimeSafe": true
+    }
+  }
+}

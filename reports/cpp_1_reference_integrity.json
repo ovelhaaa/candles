@@ -1,0 +1,105 @@
+{
+  "milestone": "CPP.1",
+  "report": "reference_integrity",
+  "provenance": {
+    "gitMetadataAvailable": false,
+    "commitSha": "unavailable_no_git_in_sandbox",
+    "branch": null,
+    "workflowRunId": null,
+    "workflowName": null,
+    "ci": false,
+    "timestampIso": "2026-12-14T19:47:25.078Z"
+  },
+  "frozenReference": {
+    "directory": "reference/signature/v1.1",
+    "algorithmId": "sig-v1-selective",
+    "algorithmVersion": "1.0.0",
+    "packageFormatVersion": "1.1.0",
+    "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+    "filesVerifiedCount": 59,
+    "checks": {
+      "manifestValid": true,
+      "allManifestFilesPresentAndHashValid": true,
+      "crossFileConsistencyValid": true,
+      "graphRecompileValid": true,
+      "all14FixturesReproducedBitExact": true,
+      "allEventTimelinesVerified": true,
+      "allTracesReproducedExact": true
+    },
+    "fixturesPassed": 14,
+    "fixturesTotal": 14,
+    "corruptionDetected": 12,
+    "corruptionTotal": 12,
+    "unmodifiedOnDisk": true,
+    "errors": [],
+    "status": "PASS"
+  },
+  "freshTempExportComparison": {
+    "tempExportMode": "ISOLATED_OS_TMPDIR_NEVER_OVERWRITES_FROZEN",
+    "deterministicFilesCompared": 59,
+    "exactMatchCount": 59,
+    "mismatchCount": 0,
+    "mismatches": [],
+    "status": "PASS"
+  },
+  "dspSourceFingerprint": {
+    "algorithm": "SHA-256",
+    "fileCount": 13,
+    "combinedSha256": "76bdd049bc07b6e740f57e672de083d3bc012a73162fbd12e934e1e9a423b805",
+    "files": {
+      "src/dsp/executor/runtime/causalExecutor.ts": {
+        "sha256": "fff46473d4c85382ecf33b3795b8c78812305286c020f928d6ed99b3115d1e7b",
+        "byteLength": 163081
+      },
+      "src/dsp/executor/preparation/preparePlan.ts": {
+        "sha256": "89b520135635bc745b253bcce53a97139879e848b35b4187b11309dd78391ef3",
+        "byteLength": 73645
+      },
+      "src/dsp/primitives/fractionalDelay.ts": {
+        "sha256": "857ae9f2fc94a2a18622ccaee10df28ba2f549dca1cb9a4e5c670540df917b25",
+        "byteLength": 19474
+      },
+      "src/dsp/primitives/numericalPolicy.ts": {
+        "sha256": "8e88a4e79c15c3cee9658d0df6a42f2ced99533ae1674fa4587bf8cf7537e04d",
+        "byteLength": 3807
+      },
+      "src/dsp/modulation/oscillators.ts": {
+        "sha256": "d9f11a1450ed0fd2c49d2a64eca0a4c6323b9241ae12fede63115b1bd268be90",
+        "byteLength": 14104
+      },
+      "src/dsp/absorption/broadband.ts": {
+        "sha256": "7045c64f43b5afa0d5922754087cfe128c38eda7e604dc2444584ab2e89e362c",
+        "byteLength": 5026
+      },
+      "src/dsp/absorption/shelving.ts": {
+        "sha256": "a56391b33bcf0c6adb87267d19a110be3f8104e7dddf6c6a57ee85e634ddac1a",
+        "byteLength": 20716
+      },
+      "src/dsp/absorption/threeBand.ts": {
+        "sha256": "eaf1ae12ab4c26052d3636f11a21e0a230c0c5e5ff822a8103c8d8ffd137f12d",
+        "byteLength": 7940
+      },
+      "src/dsp/fdn/matrix/feedbackMatrices.ts": {
+        "sha256": "c8a8d35a2685ff7636a3eda5d7a1db7c35129db4e8dbba6aae77358f01ded2e9",
+        "byteLength": 37547
+      },
+      "src/dsp/fdn/topology/stereoFdnLayout.ts": {
+        "sha256": "0d50f38c5e86516315c597d66eba6ff5b96dc21f35d915256af6c54535e049ce",
+        "byteLength": 23526
+      },
+      "src/dsp/diffusion/nodeLayout.ts": {
+        "sha256": "e1afeac6a498b614f0cb3a7c9ed4e2408302f44e0e4654a604ab20f68261748f",
+        "byteLength": 6186
+      },
+      "src/dsp/reference/signatureReference.ts": {
+        "sha256": "6e4729ad617c9f4b714876e5f9616e61a6faa37bea441c172fbb78b6a61d5be5",
+        "byteLength": 81043
+      },
+      "src/dsp/reference/referencePackageV1_1.ts": {
+        "sha256": "edc94a191a8a2ce62cdb542d7421b2a43f06ef86b40ab26a30d443ac905a8910",
+        "byteLength": 29449
+      }
+    }
+  },
+  "status": "PASS"
+}

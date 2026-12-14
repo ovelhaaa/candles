@@ -127,7 +127,15 @@
     "report:m3-5": "tsx scripts/generate-m3-5-reports.ts",
     "qualify:m3-5-2": "tsx scripts/qualify-m3-5-2.ts",
     "test:m3-5": "tsx --test tests/m3_5/*.test.ts",
-    "test:m3-5-2": "tsx --test tests/m3_5_2/*.test.ts"
+    "test:m3-5-2": "tsx --test tests/m3_5_2/*.test.ts",
+    "reference:verify:frozen": "tsx scripts/verify-frozen-reference.ts",
+    "cpp:config:generate": "tsx scripts/generate-cpp-signature-config.ts",
+    "cpp:config:check": "tsx scripts/generate-cpp-signature-config.ts --check",
+    "cpp:build": "make -C native MODE=release",
+    "cpp:build:debug": "make -C native MODE=debug",
+    "cpp:build:sanitizers": "make -C native MODE=sanitizers",
+    "cpp:test": "make -C native MODE=release && ./native/build/release/test_primitives --report-dir reports && ./native/build/release/test_realtime_alloc --report-dir reports && ./native/build/release/test_stability --report-dir reports && ./native/build/release/fixture_runner --package reference/signature/v1.1 --report-dir reports && ./native/build/release/signature_benchmark --report-dir reports",
+    "cpp:qualify": "tsx scripts/verify-frozen-reference.ts && tsx scripts/generate-cpp-signature-config.ts --check && npm run cpp:test && npm run cpp:build:sanitizers && tsx scripts/qualify-cpp-1.ts"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",
