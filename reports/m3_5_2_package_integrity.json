@@ -5,7 +5,7 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-14T01:00:37.287Z",
+    "timestampIso": "2026-12-14T16:45:35.287Z",
     "verificationMode": "TWO_PROCESS_INDEPENDENT_DISK_LOAD",
     "packageDirectory": "reference/signature/v1.1",
     "importsSignaturePresets": false
@@ -14,7 +14,7 @@
   "algorithmId": "sig-v1-selective",
   "algorithmVersion": "1.0.0",
   "packageFormatVersion": "1.1.0",
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
   "filesVerifiedCount": 59,
   "checks": {
     "manifestValid": true,

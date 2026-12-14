@@ -2,16 +2,18 @@
   "schemaVersion": "candles-stability-evidence-v1.1.0",
   "algorithmId": "sig-v1-selective",
   "algorithmVersion": "1.0.0",
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
   "executorVersion": "candles-causal-executor-m2.2.0",
   "sampleRate": 48000,
   "ltvStabilityClass": "LTV_EMPIRICALLY_QUALIFIED",
   "stabilityEvidenceBinding": {
     "evidenceBound": true,
-    "boundEffectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
-    "boundExecutorVersion": "candles-causal-executor-m2.2.0",
-    "boundSampleRate": 48000,
-    "reportPath": "reports/m3_5_2_internal_energy_stability.json"
+    "requiredEffectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+    "requiredExecutorVersion": "candles-causal-executor-m2.2.0",
+    "requiredSampleRate": 48000,
+    "providedReportPath": "reports/m3_5_2_internal_energy_stability.json",
+    "providedEffectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+    "bindingReason": "Verified stress evidence bound from reports/m3_5_2_internal_energy_stability.json for exact config digest d51aa57d1684f24730c1aa5685b7f4da."
   },
   "float32PrecisionCheck": [
     {

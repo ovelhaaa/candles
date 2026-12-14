@@ -5,7 +5,7 @@
 The Candles Reference DSP Package freezes the complete, self-contained, executable specification of **`Signature Selective` (`sig-v1-selective`, algorithm version `1.0.0`)** for independent native porting (C++17, WebAssembly, and embedded STM32H743).
 
 - **Historical Preservation (`reference/signature/v1/`)**: The M3.5 v1 package remains completely untouched for historical traceability.
-- **Frozen Native-Port Package (`reference/signature/v1.1/`)**: Upgrades package format to **`1.1.0`** without altering the algorithm semantics (`algorithmVersion: "1.0.0"`, canonical effective config digest `d8f0192094b04e54c93686f70cef5a0a`).
+- **Frozen Native-Port Package (`reference/signature/v1.1/`)**: Upgrades package format to **`1.1.0`** without altering the algorithm semantics (`algorithmVersion: "1.0.0"`, canonical effective config digest `d51aa57d1684f24730c1aa5685b7f4da`).
 - **Two-Process Independence**: Export (`npm run reference:signature:v1.1`) and verification (`npm run reference:verify`) run in separate OS processes. The verifier (`src/dsp/reference/packageLoader.ts`) has **zero imports** from `src/config/signatureSeriesPresets.ts` or `SignatureSeriesCandidate`; it loads and recompiles exclusively from `reference/signature/v1.1/` on disk.
 
 ---
@@ -62,7 +62,7 @@ Total binary PCM footprint across all 14 fixtures (28 `.f32` files): **5,927,936
 
 1. **Manifest Integrity**: Verifies `manifest.json` schema, required files, byte sizes, and SHA-256 digests of all 59 tracked files.
 2. **Cross-File Consistency**: Validates exact agreement across `effective-config.json`, `matrices.json` (all four matrices `A`, `B`, `C`, `D`), `delay-layout.json`, `absorption.json`, `modulation.json`, `fixture-index.json`, and `qualification/stability-evidence.json`.
-3. **Independent Graph Recompilation**: Recompiles `graph.json` through `compileVisualGraph()` + `prepareCausalPlan()` and confirms the compiled `effectiveConfigDigest` (`d8f0192094b04e54c93686f70cef5a0a`) matches the frozen package.
+3. **Independent Graph Recompilation**: Recompiles `graph.json` through `compileVisualGraph()` + `prepareCausalPlan()` and confirms the compiled `effectiveConfigDigest` (`d51aa57d1684f24730c1aa5685b7f4da`) matches the frozen package.
 4. **Integral Binary PCM Reproduction (14/14)**: Loads every `fixtures/Fxx.in.f32`, executes the recompiled `CausalExecutor` (applying every event from `fixtures/Fxx.meta.json`), and verifies bit-exact Float32 parity (`maxAbsError === 0`, `rmsError === 0`, SHA-256 match) against `fixtures/Fxx.out.f32`.
 5. **Event Timeline Verification**: Confirms every scheduled parameter update / reset / freeze event yields its exact expected runtime `policyAction` (`HOT_UPDATE`, `RESET_APPLIED`, `BUFFER_RESIZE_REQUIRED`, etc.).
 6. **Real Executor Trace Verification (5/5)**: Enables `CausalExecutor` Reference Trace Mode on `F04`, `F10`, `F11`, `F12`, and `F13`, confirming exact parity (`traceMaxAbsDiff === 0`) against all 72 exported checkpoints.

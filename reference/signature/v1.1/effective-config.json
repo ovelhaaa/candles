@@ -391,32 +391,38 @@
     "absorptionSmoothTauMs": 12,
     "absorptionUpdateStrideSamples": 32,
     "modulationDepthSmoothTauMs": 10,
-    "modulationDepthFreezeRampNote": "One-pole per-sample smoothing (tau = 10.0 ms, alpha = 1 - exp(-1/(0.010*fs))) toward 0 on freeze request; lossless unity feedback activates only once max(modDepthCurr) < 1e-4 samples."
+    "modulationDepthFreezeRampNote": "One-pole per-sample smoothing (tau = 10.0 ms) toward 0 on freeze request; lossless unity feedback activates only once max(modDepthCurr) < 1e-4 samples."
   },
   "catmullRomSpec": {
-    "formula": "y = y0 + 0.5 * mu * ((y1 - ym1) + mu * (2*ym1 - 5*y0 + 4*y1 - y2 + mu * (3*(y0 - y1) + y2 - ym1)))",
-    "stencilIndices": "d0 = floor(dInst), mu = dInst - d0; ym1 = buf[wrap(ptr - (d0 - 1))], y0 = buf[wrap(ptr - d0)], y1 = buf[wrap(ptr - (d0 + 1))], y2 = buf[wrap(ptr - (d0 + 2))]",
-    "muConvention": "mu = dInst - floor(dInst) in [0, 1); interpolates between delay d0 (y0) and d0+1 (y1) using neighbors d0-1 (ym1) and d0+2 (y2).",
+    "equation": "y = y0 + 0.5 * mu * ((y1 - ym1) + mu * (2*ym1 - 5*y0 + 4*y1 - y2 + mu * (3*(y0 - y1) + y2 - ym1)))",
+    "stencil": "d0 = floor(dInst), mu = dInst - d0; ym1 = buf[wrap(ptr - (d0 - 1))], y0 = buf[wrap(ptr - d0)], y1 = buf[wrap(ptr - (d0 + 1))], y2 = buf[wrap(ptr - (d0 + 2))]",
+    "fractionalConvention": "mu = dInst - floor(dInst) in [0, 1); interpolates between delay d0 (y0) and d0+1 (y1) using neighbors d0-1 (ym1) and d0+2 (y2).",
     "wraparoundRule": "For any index idx = ptr - offset: if idx < 0 -> idx += capacity; if idx >= capacity -> idx -= capacity (all offsets strictly within [1, capacity - 1]).",
-    "guardSamplesRequired": 2,
+    "guardSamples": 2,
     "minCausalDelaySamples": 2,
-    "maxDelaySamplesFormula": "capacitySamples - 3.0 (clamped to min(m_i + maxExcursion, cap - 3))",
-    "exactIntegerBypass": "When mu === 0, returns y0 = buf[wrap(ptr - d0)] directly without cubic polynomial evaluation.",
-    "zeroDepthBehavior": "When modLineActive[i] === 0 OR modDepthCurr[i] === 0, modulator does NOT advance and line reads exact static integer delay m_i: buf[wrap(ptr - m_i)]."
+    "maxDelayRule": "capacitySamples - 3.0 (clamped to min(m_i + maxExcursion, cap - 3))",
+    "exactIntegerPath": "When mu === 0, returns y0 = buf[wrap(ptr - d0)] directly without cubic polynomial evaluation.",
+    "zeroDepthOrInactiveBehavior": "When modLineActive[i] === 0 OR modDepthCurr[i] === 0, modulator does NOT advance and line reads exact static integer delay m_i: buf[wrap(ptr - m_i)]."
   },
   "oscillatorSpec": {
     "waveform": "Pure sine via 4096-interval (4097-entry) Float64 LUT with linear interpolation",
     "lutSize": 4096,
-    "lutArrayLength": 4097,
-    "lutPrecisionJs": "Float64",
-    "lutGenerationEquation": "LUT[k] = sin((2 * PI * k) / 4096) for k = 0..4095; LUT[4096] = 0.0 (sentinel)",
-    "interpolationRule": "idxF = phaseNorm * 4096; idx = floor(idxF) & 4095; frac = idxF - idx; y = LUT[idx] + frac * (LUT[idx + 1] - LUT[idx])",
-    "phaseAccumulatorTypeJs": "Float64_normalized_0_to_1",
-    "phaseIncEquation": "phaseInc[i] = rateHz[i] / sampleRate",
+    "lutLength": 4097,
+    "generationFormula": "LUT[k] = sin((2 * PI * k) / 4096) for k = 0..4095; LUT[4096] = 0.0 (sentinel)",
+    "linearLookupFormula": "idxF = phaseNorm * 4096; idx = floor(idxF) & 4095; frac = idxF - idx; y = LUT[idx] + frac * (LUT[idx + 1] - LUT[idx])",
+    "phaseIncrementFormula": "phaseInc[i] = rateHz[i] / sampleRate",
     "phaseWrapRule": "next = p + phaseInc[i]; if (next >= 1.0) next -= Math.floor(next); else if (next < 0) next -= Math.floor(next)",
     "advanceOrder": "Evaluate LUT at current phase p (READ BEFORE ADVANCE), then store wrapped next phase p + phaseInc[i] for sample n+1.",
-    "resetBehavior": "reset() and panic() restore modPhase[i] = initialPhaseNorm[i] and modPrngState[i] = seed[i] identically to prepare().",
-    "rateSpreadNote": "Per-line rates are deterministically spread around base modRateHz by generateModulationRates() so lines remain mutually incommensurate."
+    "resetBehavior": "reset() and panic() restore modPhase[i] = initialPhaseNorm[i] and modPrngState[i] = seed[i] identically to prepare()."
+  },
+  "stabilityEvidenceBinding": {
+    "evidenceBound": true,
+    "requiredEffectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+    "requiredExecutorVersion": "candles-causal-executor-m2.2.0",
+    "requiredSampleRate": 48000,
+    "providedReportPath": "reports/m3_5_2_internal_energy_stability.json",
+    "providedEffectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
+    "bindingReason": "Verified stress evidence bound from reports/m3_5_2_internal_energy_stability.json for exact config digest d51aa57d1684f24730c1aa5685b7f4da."
   },
   "precisionPolicy": {
     "delayBufferStorage": "Float32",
@@ -438,7 +444,7 @@
       "4. stereoFdn COMPUTE: add dryMix * (D * x_in) to wetMix * (wetL, wetR)",
       "5. stereoFdn WRITE_STATE: apply per-line 2-section cascaded DF2T SOS absorption H_i(z) to u_i -> f_i",
       "6. stereoFdn WRITE_STATE: apply orthogonal feedback matrix A * f (Hadamard butterfly fast path * 0.5 for N=4) -> aOut_i",
-      "7. stereoFdn WRITE_STATE: inject stereo input B * x_in -> write s_i = Math.fround(aOut_i + B[i,0]*xL + B[i,1]*xR) into buf[off_i + ptr_i]; advance ptr_i",
+      "7. stereoFdn WRITE_STATE: inject stereo input B * x_in -> write s_i = aOut_i + B[i,0]*xL + B[i,1]*xR into buf[off_i + ptr_i]; advance ptr_i",
       "8. Output diffuser (out_diff): 2-stage stereo Schroeder all-pass chain",
       "9. Output stage (audioOut): multiply by masterGain (limiter = OFF in reference/analysis mode)"
     ],
@@ -468,17 +474,10 @@
     ],
     "parameterUpdatePath": [
       "1. Validate finite range and causality assumptions BEFORE mutating state",
-      "2. Run O(1) runtime safety guard (freezeEligibility, active-line headroom check, staticLoopBound margin)",
+      "2. Run O(1) runtime safety guard (freezeEligibility, headroom check, staticLoopBound margin)",
       "3. If rejected: return applied=false and preserve prior valid targets/coefficients untouched",
       "4. If accepted: update target parameter; RT60/ratio changes smooth dissipation rate gamma = 3/RT60 (tau = 12.0 ms) and recompute SOS coefficients every 32 samples"
     ]
   },
-  "stabilityEvidenceBinding": {
-    "evidenceBound": true,
-    "boundEffectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
-    "boundExecutorVersion": "candles-causal-executor-m2.2.0",
-    "boundSampleRate": 48000,
-    "reportPath": "reports/m3_5_2_internal_energy_stability.json"
-  },
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a"
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da"
 }

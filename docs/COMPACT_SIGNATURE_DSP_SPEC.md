@@ -4,7 +4,7 @@
 > Verified automatically by `tests/m3_5/foundationIntegrity.test.ts`. Any divergence between this specification and the compiled `CausalExecutor` fails qualification.
 
 - **Candidate ID:** `sig-v1-selective` (version `1.0.0`)
-- **Canonical Effective Config Digest:** `d8f0192094b04e54c93686f70cef5a0a`
+- **Canonical Effective Config Digest:** `d51aa57d1684f24730c1aa5685b7f4da`
 - **Compiler / Executor / IR:** `candles-compiler-m2.2.0` / `candles-causal-executor-m2.2.0` / `2`
 - **Sample Rate / Reference Block Size:** `48000 Hz` / `128 frames`
 - **Temporal Semantics:** `causal_topological_v1` (`compact` memory profile)

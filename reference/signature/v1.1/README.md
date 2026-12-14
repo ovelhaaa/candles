@@ -2,7 +2,7 @@
 
 - **Package ID:** `sig-v1-selective@1.0.0/pkg-1.1.0`
 - **Algorithm:** `sig-v1-selective` (algorithmVersion `1.0.0`, packageFormatVersion `1.1.0`)
-- **Effective Config Digest:** `d8f0192094b04e54c93686f70cef5a0a`
+- **Effective Config Digest:** `d51aa57d1684f24730c1aa5685b7f4da`
 - **Extraction Tap:** `PRE_ABSORPTION_TAP`
 - **Total Delay RAM:** `21936 B` (`21.42 KiB`)
 - **Total Tracked Files (SHA-256 Verified):** `59`

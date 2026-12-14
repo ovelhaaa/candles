@@ -3,7 +3,7 @@
   "fixtureId": "F10_decay_automation",
   "algorithmId": "sig-v1-selective",
   "algorithmVersion": "1.0.0",
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
   "executorVersion": "candles-causal-executor-m2.2.0",
   "sampleRate": 48000,
   "blockSize": 128,

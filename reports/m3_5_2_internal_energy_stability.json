@@ -5,7 +5,7 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-14T01:00:52.819Z",
+    "timestampIso": "2026-12-14T16:44:00.933Z",
     "sampleRate": 48000,
     "blockSize": 128
   },
@@ -13,7 +13,7 @@
   "algorithmVersion": "1.0.0",
   "executorVersion": "candles-causal-executor-m2.2.0",
   "sampleRate": 48000,
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
   "limiterEnabled": false,
   "fdnEnergyWindowDefinition": "NOMINAL_DELAY_WINDOW_M_I",
   "stabilityClassificationWithoutEvidence": "STATIC_CONSERVATIVE_BOUND",

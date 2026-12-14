@@ -147,10 +147,19 @@ export function computeRadix2FftInPlace(re: Float64Array, im: Float64Array): voi
   }
 }
 
+export type SidebandWindowType = 'blackmanHarris4' | 'hann';
+
 export interface SustainedToneSidebandResult {
   toneFreqHz: number;
   sampleRate: number;
   fftSize: number;
+  windowType: SidebandWindowType;
+  binResolutionHz: number;
+  mainlobeHalfBins: number;
+  resolvedOffsetMinHz: number;
+  unresolvedModulationComponents: boolean;
+  unresolvedRatesHz: number[];
+  resolutionNote: string;
   /** Carrier bin energy (dBFS relative to full-scale window) */
   carrierLevelDb: number;
   /** Total sideband energy within +/- bandSpanHz around carrier (excluding carrier mainlobe) relative to carrier (dB) */
@@ -169,7 +178,8 @@ export interface SustainedToneSidebandResult {
 
 /**
  * Measures FM/PM sideband energy around a sustained sinusoidal probe tone using a 4-term
- * Blackman-Harris window (-92 dB sidelobe suppression) after steady-state settle.
+ * Blackman-Harris (-92 dB sidelobe suppression, +/- 4 bin mainlobe) or Hann (+/- 2 bin mainlobe)
+ * window after steady-state settle.
  */
 export function analyzeSustainedToneSidebands(
   signal: Float32Array | Float64Array,
@@ -180,12 +190,15 @@ export function analyzeSustainedToneSidebands(
     fftSize?: number;
     sidebandSpanHz?: number;
     staticReferenceSidebandDb?: number | null;
+    windowType?: SidebandWindowType;
+    expectedModRateHz?: number | number[] | null;
   } = {},
 ): SustainedToneSidebandResult {
   if (!Number.isFinite(sampleRate) || sampleRate <= 0 ||
       !Number.isFinite(toneFreqHz) || toneFreqHz <= 0 || toneFreqHz >= sampleRate / 2) {
     throw new RangeError('Sideband probe frequency must be positive and below Nyquist.');
   }
+  const windowType: SidebandWindowType = options.windowType ?? 'blackmanHarris4';
   // Choose power-of-two FFT size (default 32768 -> 1.46 Hz bin resolution at 48 kHz!)
   const requestedFft = options.fftSize ?? 32768;
   let fftSize = 1024;
@@ -200,18 +213,26 @@ export function analyzeSustainedToneSidebands(
   const re = new Float64Array(fftSize);
   const im = new Float64Array(fftSize);
 
-  // 4-term exact Blackman-Harris window (sidelobes < -92 dB, mainlobe +/- 4 bins)
-  const a0 = 0.35875;
-  const a1 = 0.48829;
-  const a2 = 0.14128;
-  const a3 = 0.01168;
   let winSum = 0;
   const invN = 1 / (fftSize - 1);
-  for (let i = 0; i < fftSize; i++) {
-    const t = 2 * Math.PI * i * invN;
-    const w = a0 - a1 * Math.cos(t) + a2 * Math.cos(2 * t) - a3 * Math.cos(3 * t);
-    winSum += w;
-    re[i] = signal[start + i] * w;
+  if (windowType === 'hann') {
+    for (let i = 0; i < fftSize; i++) {
+      const w = 0.5 * (1 - Math.cos(2 * Math.PI * i * invN));
+      winSum += w;
+      re[i] = signal[start + i] * w;
+    }
+  } else {
+    // 4-term exact Blackman-Harris window (sidelobes < -92 dB, mainlobe +/- 4 bins)
+    const a0 = 0.35875;
+    const a1 = 0.48829;
+    const a2 = 0.14128;
+    const a3 = 0.01168;
+    for (let i = 0; i < fftSize; i++) {
+      const t = 2 * Math.PI * i * invN;
+      const w = a0 - a1 * Math.cos(t) + a2 * Math.cos(2 * t) - a3 * Math.cos(3 * t);
+      winSum += w;
+      re[i] = signal[start + i] * w;
+    }
   }
 
   computeRadix2FftInPlace(re, im);
@@ -231,8 +252,23 @@ export function analyzeSustainedToneSidebands(
     }
   }
 
-  // Carrier mainlobe covers +/- 4 bins for 4-term Blackman-Harris
-  const mainlobeHalfBins = 4;
+  // Carrier mainlobe covers +/- 2 bins for Hann, +/- 4 bins for 4-term Blackman-Harris
+  const mainlobeHalfBins = windowType === 'hann' ? 2 : 4;
+  const resolvedOffsetMinHz = (mainlobeHalfBins + 1) * binHz;
+
+  const expectedRatesRaw =
+    options.expectedModRateHz === undefined || options.expectedModRateHz === null
+      ? []
+      : Array.isArray(options.expectedModRateHz)
+        ? options.expectedModRateHz
+        : [options.expectedModRateHz];
+  const expectedRates = expectedRatesRaw.filter((r) => Number.isFinite(r) && r > 0);
+  const unresolvedRatesHz = expectedRates.filter((r) => r < resolvedOffsetMinHz);
+  const unresolvedModulationComponents = unresolvedRatesHz.length > 0;
+  const resolutionNote = unresolvedModulationComponents
+    ? `${windowType} N=${fftSize} (df=${binHz.toFixed(4)} Hz, resolved >= ${resolvedOffsetMinHz.toFixed(4)} Hz): expected modulation rate(s) [${unresolvedRatesHz.map((r) => r.toFixed(4)).join(', ')} Hz] fall inside carrier mainlobe exclusion.`
+    : `${windowType} N=${fftSize} (df=${binHz.toFixed(4)} Hz, resolved >= ${resolvedOffsetMinHz.toFixed(4)} Hz): first-order sidebands outside carrier mainlobe exclusion.`;
+
   let carrierEnergy = 0;
   for (let b = Math.max(1, carrierBin - mainlobeHalfBins); b <= Math.min(halfN - 1, carrierBin + mainlobeHalfBins); b++) {
     carrierEnergy += re[b] * re[b] + im[b] * im[b];
@@ -290,6 +326,13 @@ export function analyzeSustainedToneSidebands(
     toneFreqHz,
     sampleRate,
     fftSize,
+    windowType,
+    binResolutionHz: Number(binHz.toFixed(6)),
+    mainlobeHalfBins,
+    resolvedOffsetMinHz: Number(resolvedOffsetMinHz.toFixed(4)),
+    unresolvedModulationComponents,
+    unresolvedRatesHz,
+    resolutionNote,
     carrierLevelDb: Number(carrierLevelDb.toFixed(3)),
     sidebandToCarrierDb: Number(sidebandToCarrierDb.toFixed(3)),
     peakSidebandSpurDb: Number(peakSidebandSpurDb.toFixed(3)),

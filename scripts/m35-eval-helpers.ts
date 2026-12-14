@@ -259,7 +259,7 @@ export function evaluateVisualReverbGraph(
       staticLoopBound: stab.sufficientDissipationBound,
       maxDelayVelocitySamplesPerSample: modPlan.estimatedPeakVelocity,
       rt60Sec: absDesign.spec.rt60Sec,
-      empiricallyStressQualified: true,
+      empiricallyStressQualified: false,
     });
     freezeEligibility = stab.freezeEligibility;
     freezeOperatorClass = stab.freezeOperatorClass ?? null;

@@ -49,6 +49,7 @@ export interface BaselineArtifactLike {
   bitExactCount?: unknown;
   failedCount?: unknown;
   failureCount?: unknown;
+  regressionCount?: unknown;
   presets?: unknown;
 }
 
@@ -126,7 +127,8 @@ export function evaluateBaselineGate(options: {
     summary?.failureCount ??
     summary?.regressionCount ?? // Legacy golden verifier uses this field.
     data.failedCount ??
-    data.failureCount;
+    data.failureCount ??
+    data.regressionCount;
 
   if (
     typeof totalRaw !== 'number' ||

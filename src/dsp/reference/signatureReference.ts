@@ -38,6 +38,24 @@ import {
 
 export const REFERENCE_PACKAGE_SCHEMA_VERSION = 'candles-reference-dsp-v1.0.0';
 
+export interface StabilityQualificationEvidence {
+  effectiveConfigDigest: string;
+  executorVersion: string;
+  sampleRate: number;
+  passed: boolean;
+  reportPath: string;
+}
+
+export interface StabilityEvidenceBinding {
+  evidenceBound: boolean;
+  requiredEffectiveConfigDigest: string;
+  requiredExecutorVersion: string;
+  requiredSampleRate: number;
+  providedReportPath: string | null;
+  providedEffectiveConfigDigest: string | null;
+  bindingReason: string;
+}
+
 export interface DiffuserEffectiveConfig {
   nodeId: string;
   label: string;
@@ -172,8 +190,32 @@ export interface EffectiveSignatureConfig {
     defaultTauMs: number;
     absorptionSmoothTauMs: number;
     absorptionUpdateStrideSamples: number;
+    modulationDepthSmoothTauMs: number;
     modulationDepthFreezeRampNote: string;
   };
+  catmullRomSpec: {
+    equation: string;
+    stencil: string;
+    fractionalConvention: string;
+    wraparoundRule: string;
+    guardSamples: number;
+    minCausalDelaySamples: number;
+    maxDelayRule: string;
+    exactIntegerPath: string;
+    zeroDepthOrInactiveBehavior: string;
+  };
+  oscillatorSpec: {
+    waveform: string;
+    lutSize: number;
+    lutLength: number;
+    generationFormula: string;
+    linearLookupFormula: string;
+    phaseIncrementFormula: string;
+    phaseWrapRule: string;
+    advanceOrder: string;
+    resetBehavior: string;
+  };
+  stabilityEvidenceBinding: StabilityEvidenceBinding;
   precisionPolicy: {
     delayBufferStorage: 'Float32';
     jsReferenceAccumulator: 'Float64';
@@ -398,12 +440,31 @@ function extractDiffuserConfig(
   };
 }
 
+function stripEvidenceFieldsForDigest(
+  cfg: Omit<EffectiveSignatureConfig, 'effectiveConfigDigest'>,
+): Record<string, unknown> {
+  const { stabilityEvidenceBinding: _binding, fdn, ...rest } = cfg;
+  const { absorption, ...fdnRest } = fdn;
+  const { ltvStabilityClass: _ltv, ...absRest } = absorption;
+  return {
+    ...rest,
+    fdn: {
+      ...fdnRest,
+      absorption: absRest,
+    },
+  };
+}
+
 /**
  * Extracts 100% authoritative effective configuration directly from compiled Graph IR + prepared executor.
  */
 export function extractEffectiveSignatureConfig(
   candidate: SignatureSeriesCandidate,
-  options: { sampleRate?: number; blockSize?: number } = {},
+  options: {
+    sampleRate?: number;
+    blockSize?: number;
+    stressEvidence?: StabilityQualificationEvidence | null;
+  } = {},
 ): {
   effectiveConfig: EffectiveSignatureConfig;
   graphIr: unknown;
@@ -454,14 +515,14 @@ export function extractEffectiveSignatureConfig(
   const stab = analyzeAbsorptionStability(layout.matrixA, absDesign);
   const modPlan = layout.modulationPlan;
 
-  const ltvStab = classifyLtvStability({
+  const unboundLtvStab = classifyLtvStability({
     isModulationActive: modPlan.enabled,
     isExperimentalInterpolator: modPlan.isExperimental,
     staticStabilityClass: stab.stabilityClass,
     staticLoopBound: stab.sufficientDissipationBound,
     maxDelayVelocitySamplesPerSample: modPlan.estimatedPeakVelocity,
     rt60Sec: absDesign.spec.rt60Sec,
-    empiricallyStressQualified: true,
+    empiricallyStressQualified: false,
   });
 
   let runningOff = 0;
@@ -531,7 +592,7 @@ export function extractEffectiveSignatureConfig(
         lfCrossoverHz: absDesign.spec.lfCrossoverHz,
         hfCrossoverHz: absDesign.spec.hfCrossoverHz,
         stabilityClass: stab.stabilityClass,
-        ltvStabilityClass: ltvStab.classification,
+        ltvStabilityClass: unboundLtvStab.classification,
         staticLoopBound: stab.sufficientDissipationBound,
         maxPoleRadius: stab.maxPoleRadius,
         lines: absDesign.lines.map((l) => ({
@@ -602,10 +663,50 @@ export function extractEffectiveSignatureConfig(
     },
     smoothingPolicy: {
       defaultTauMs: 12.0,
-      absorptionSmoothTauMs: 15.0,
-      absorptionUpdateStrideSamples: 16,
+      absorptionSmoothTauMs: 12.0,
+      absorptionUpdateStrideSamples: 32,
+      modulationDepthSmoothTauMs: 10.0,
       modulationDepthFreezeRampNote:
-        'One-pole per-sample smoothing toward 0 on freeze request; lossless unity feedback activates only once max(modDepthCurr) < 1e-4 samples.',
+        'One-pole per-sample smoothing (tau = 10.0 ms) toward 0 on freeze request; lossless unity feedback activates only once max(modDepthCurr) < 1e-4 samples.',
+    },
+    catmullRomSpec: {
+      equation: 'y = y0 + 0.5 * mu * ((y1 - ym1) + mu * (2*ym1 - 5*y0 + 4*y1 - y2 + mu * (3*(y0 - y1) + y2 - ym1)))',
+      stencil:
+        'd0 = floor(dInst), mu = dInst - d0; ym1 = buf[wrap(ptr - (d0 - 1))], y0 = buf[wrap(ptr - d0)], y1 = buf[wrap(ptr - (d0 + 1))], y2 = buf[wrap(ptr - (d0 + 2))]',
+      fractionalConvention:
+        'mu = dInst - floor(dInst) in [0, 1); interpolates between delay d0 (y0) and d0+1 (y1) using neighbors d0-1 (ym1) and d0+2 (y2).',
+      wraparoundRule:
+        'For any index idx = ptr - offset: if idx < 0 -> idx += capacity; if idx >= capacity -> idx -= capacity (all offsets strictly within [1, capacity - 1]).',
+      guardSamples: 2,
+      minCausalDelaySamples: 2,
+      maxDelayRule: 'capacitySamples - 3.0 (clamped to min(m_i + maxExcursion, cap - 3))',
+      exactIntegerPath: 'When mu === 0, returns y0 = buf[wrap(ptr - d0)] directly without cubic polynomial evaluation.',
+      zeroDepthOrInactiveBehavior:
+        'When modLineActive[i] === 0 OR modDepthCurr[i] === 0, modulator does NOT advance and line reads exact static integer delay m_i: buf[wrap(ptr - m_i)].',
+    },
+    oscillatorSpec: {
+      waveform: 'Pure sine via 4096-interval (4097-entry) Float64 LUT with linear interpolation',
+      lutSize: SINE_LUT_SIZE,
+      lutLength: SINE_LUT_SIZE + 1,
+      generationFormula: 'LUT[k] = sin((2 * PI * k) / 4096) for k = 0..4095; LUT[4096] = 0.0 (sentinel)',
+      linearLookupFormula:
+        'idxF = phaseNorm * 4096; idx = floor(idxF) & 4095; frac = idxF - idx; y = LUT[idx] + frac * (LUT[idx + 1] - LUT[idx])',
+      phaseIncrementFormula: 'phaseInc[i] = rateHz[i] / sampleRate',
+      phaseWrapRule:
+        'next = p + phaseInc[i]; if (next >= 1.0) next -= Math.floor(next); else if (next < 0) next -= Math.floor(next)',
+      advanceOrder:
+        'Evaluate LUT at current phase p (READ BEFORE ADVANCE), then store wrapped next phase p + phaseInc[i] for sample n+1.',
+      resetBehavior:
+        'reset() and panic() restore modPhase[i] = initialPhaseNorm[i] and modPrngState[i] = seed[i] identically to prepare().',
+    },
+    stabilityEvidenceBinding: {
+      evidenceBound: false,
+      requiredEffectiveConfigDigest: '',
+      requiredExecutorVersion: GRAPH_EXECUTOR_VERSION,
+      requiredSampleRate: sampleRate,
+      providedReportPath: null,
+      providedEffectiveConfigDigest: null,
+      bindingReason: 'No verified empirical stress report bound; LTV classification uses conservative unbound bound.',
     },
     precisionPolicy: {
       delayBufferStorage: 'Float32',
@@ -633,17 +734,18 @@ export function extractEffectiveSignatureConfig(
       ],
       modulatedPath: [
         '1. Input diffuser (in_diff): 3-stage stereo Schroeder all-pass chain',
-        '2. stereoFdn READ_STATE: smooth per-line modDepthCurr[i] toward target (or 0 if freeze requested)',
-        '3. stereoFdn READ_STATE: for each active line i (modLineMask bit i == 1 & modDepthCurr[i] > 0): advance LUT sine or SmoothRandom modulator q_i in [-1, 1], clamp dInst = m_i + q_i * modDepthCurr[i] within [minD_i, maxD_i], read causal Catmull-Rom cubic sample u_i (inactive lines read static integer delay m_i)',
-        '4. stereoFdn PRE_ABSORPTION_TAP extraction: wetL = sum_i C[0,i]*u_i, wetR = sum_i C[1,i]*u_i',
-        '5. stereoFdn COMPUTE: combine dryMix * (D * x_in) + wetMix * (wetL, wetR)',
-        '6. stereoFdn WRITE_STATE: apply per-line cascaded DF2T SOS absorption H_i(z) to u_i -> f_i (with control-rate 16-sample smoothed coefficient updates when RT60/ratios change)',
-        '7. stereoFdn WRITE_STATE: apply Hadamard butterfly A * f -> aOut_i; add stereo injection B * x_in; write to buf[off_i + ptr_i] and advance ptr_i',
-        '8. Output diffuser (out_diff) -> audioOut (masterGain)',
+        '2. stereoFdn READ_STATE: smooth per-line modDepthCurr[i] toward target (tau = 10.0 ms, or 0 if freeze requested)',
+        '3. stereoFdn READ_STATE: if absSmoothingActive == 1, smooth gammaMid/hfRatio/lfRatio/lfHz/hfHz (tau = 12.0 ms) and recompute SOS coefficients every 32 samples (or upon convergence)',
+        '4. stereoFdn READ_STATE: for each active line i (modLineMask bit i == 1 & modDepthCurr[i] > 0): evaluate LUT sine at current phase p then advance p += phaseInc[i] (mod 1), clamp dInst = m_i + q_i * modDepthCurr[i] within [minD_i, maxD_i], read causal Catmull-Rom cubic sample u_i (inactive lines read static integer delay m_i)',
+        '5. stereoFdn PRE_ABSORPTION_TAP extraction: wetL = sum_i C[0,i]*u_i, wetR = sum_i C[1,i]*u_i',
+        '6. stereoFdn COMPUTE: combine dryMix * (D * x_in) + wetMix * (wetL, wetR)',
+        '7. stereoFdn WRITE_STATE: apply per-line cascaded DF2T SOS absorption H_i(z) to u_i -> f_i',
+        '8. stereoFdn WRITE_STATE: apply Hadamard butterfly A * f -> aOut_i; add stereo injection B * x_in; write Math.fround(s_i) to buf[off_i + ptr_i] and advance ptr_i',
+        '9. Output diffuser (out_diff) -> audioOut (masterGain)',
       ],
       freezePath: [
         '1. Runtime guard verifies freezeEligibility === FREEZE_SUPPORTED (sigma_max_UB <= 1 + 1e-6) and modFreezePolicy === STATIC_SAFE_FREEZE',
-        '2. On freeze=1: target modulation depth ramps smoothly to 0 via depthAlpha while absorption stays active (modFreezeRampingToStatic = 1)',
+        '2. On freeze=1: target modulation depth ramps smoothly to 0 via depthAlpha (tau = 10.0 ms) while absorption stays active (modFreezeRampingToStatic = 1)',
         '3. Once max(modDepthCurr) < 1e-4: effectiveFreeze activates, modulation snaps to 0 (static integer read), absorption H_i(z) is bypassed (f_i = rawDelayed[i]), and stereo input injection is muted',
         '4. On freeze=0: absorption & input injection resume immediately and modulation depth ramps smoothly back to target',
       ],
@@ -658,12 +760,55 @@ export function extractEffectiveSignatureConfig(
         '1. Validate finite range and causality assumptions BEFORE mutating state',
         '2. Run O(1) runtime safety guard (freezeEligibility, headroom check, staticLoopBound margin)',
         '3. If rejected: return applied=false and preserve prior valid targets/coefficients untouched',
-        '4. If accepted: update target parameter; RT60/ratio changes smooth dissipation rate gamma = 3/RT60 and recompute SOS coefficients every 16 samples',
+        '4. If accepted: update target parameter; RT60/ratio changes smooth dissipation rate gamma = 3/RT60 (tau = 12.0 ms) and recompute SOS coefficients every 32 samples',
       ],
     },
   };
 
-  const effectiveConfigDigest = computeDeterministicDigestHex(canonicalStringify(baseConfig));
+  const effectiveConfigDigest = computeDeterministicDigestHex(
+    canonicalStringify(stripEvidenceFieldsForDigest(baseConfig)),
+  );
+
+  // Evidence-based LTV stability classification: NEVER auto-qualifies and NEVER inherits across mutated digests!
+  const ev = options.stressEvidence ?? null;
+  let evidenceBound = false;
+  let bindingReason = 'No verified empirical stress report provided; LTV classification stays conservative.';
+  if (ev) {
+    if (!ev.passed) {
+      bindingReason = `Provided stress report (${ev.reportPath}) did not pass.`;
+    } else if (ev.effectiveConfigDigest !== effectiveConfigDigest) {
+      bindingReason = `Rejected inheritance: evidence digest ${ev.effectiveConfigDigest} does not match compiled config digest ${effectiveConfigDigest}.`;
+    } else if (ev.executorVersion !== GRAPH_EXECUTOR_VERSION) {
+      bindingReason = `Rejected inheritance: evidence executorVersion ${ev.executorVersion} does not match ${GRAPH_EXECUTOR_VERSION}.`;
+    } else if (ev.sampleRate !== sampleRate) {
+      bindingReason = `Rejected inheritance: evidence sampleRate ${ev.sampleRate} does not match ${sampleRate}.`;
+    } else {
+      evidenceBound = true;
+      bindingReason = `Verified stress evidence bound from ${ev.reportPath} for exact config digest ${effectiveConfigDigest}.`;
+    }
+  }
+
+  const finalLtvStab = classifyLtvStability({
+    isModulationActive: modPlan.enabled,
+    isExperimentalInterpolator: modPlan.isExperimental,
+    staticStabilityClass: stab.stabilityClass,
+    staticLoopBound: stab.sufficientDissipationBound,
+    maxDelayVelocitySamplesPerSample: modPlan.estimatedPeakVelocity,
+    rt60Sec: absDesign.spec.rt60Sec,
+    empiricallyStressQualified: evidenceBound,
+  });
+
+  baseConfig.fdn.absorption.ltvStabilityClass = finalLtvStab.classification;
+  baseConfig.stabilityEvidenceBinding = {
+    evidenceBound,
+    requiredEffectiveConfigDigest: effectiveConfigDigest,
+    requiredExecutorVersion: GRAPH_EXECUTOR_VERSION,
+    requiredSampleRate: sampleRate,
+    providedReportPath: ev ? ev.reportPath : null,
+    providedEffectiveConfigDigest: ev ? ev.effectiveConfigDigest : null,
+    bindingReason,
+  };
+
   return {
     effectiveConfig: {
       ...baseConfig,
@@ -706,10 +851,12 @@ function makeFixturePrng(seed: number) {
 }
 
 /**
- * Generates internal FDN state checkpoints on center impulse (F04) using exact config parameters
- * so C++ implementers can pinpoint exact sample-level divergence in diffusers, FDN delays, SOS filters, or Hadamard!
+ * AUXILIARY_STANDALONE_FDN_MODEL_ONLY:
+ * Standalone FDN-core model retained solely for educational cross-check against real
+ * `CausalExecutor` Reference Trace snapshots (`traces/*.trace.json`), which are the
+ * sole authoritative C++ port reference.
  */
-function computeInternalFdnCheckpoints(
+export function computeInternalFdnCheckpoints(
   cfg: EffectiveSignatureConfig,
   checkpointSamples: number[],
 ): InternalStateCheckpoint[] {
@@ -1313,7 +1460,12 @@ export function generateSignatureFixtures(
 export function buildSignatureReferencePackage(
   candidate: SignatureSeriesCandidate,
   provenance: { gitMetadataAvailable: boolean; commitSha: string; branch: string | null },
-  options: { sampleRate?: number; blockSize?: number; includeLongStress?: boolean } = {},
+  options: {
+    sampleRate?: number;
+    blockSize?: number;
+    includeLongStress?: boolean;
+    stressEvidence?: StabilityQualificationEvidence | null;
+  } = {},
 ): SignatureReferencePackage {
   const sampleRate = options.sampleRate ?? 48000;
   const blockSize = options.blockSize ?? 128;
@@ -1321,6 +1473,7 @@ export function buildSignatureReferencePackage(
   const { effectiveConfig, graphIr, executorMemoryStats } = extractEffectiveSignatureConfig(candidate, {
     sampleRate,
     blockSize,
+    stressEvidence: options.stressEvidence ?? null,
   });
 
   const fixtures = generateSignatureFixtures(candidate, effectiveConfig, {
@@ -1497,7 +1650,7 @@ export function validateReferencePackageRoundTrip(
     d.graphDigest === digest({ nodes: candidate.nodes, edges: candidate.edges }) &&
     d.graphIrDigest === digest(imported.graphIr) &&
     d.effectiveConfigDigest === embeddedDigest &&
-    d.effectiveConfigDigest === digest(configBody) &&
+    d.effectiveConfigDigest === digest(stripEvidenceFieldsForDigest(configBody)) &&
     d.matricesDigest === digest(imported.matrices) &&
     d.absorptionDigest === digest(imported.absorption) &&
     d.modulationDigest === digest(imported.modulation) &&
@@ -1680,7 +1833,29 @@ export function renderCompactSignatureDspSpecMarkdown(pkg: SignatureReferencePac
     ``,
     `---`,
     ``,
-    `## 5. Complete Resource Inventory (M3.5.0-H — Shared Tables Accounted Explicitly)`,
+    `## 5. Catmull-Rom Cubic Fractional Delay & LUT Sine Oscillator Specifications`,
+    ``,
+    `### 5.1 Catmull-Rom Cubic Interpolator (\`src/dsp/primitives/fractionalDelay.ts\`)`,
+    `- **Equation:** \`${c.catmullRomSpec.equation}\``,
+    `- **4-Tap Stencil:** \`${c.catmullRomSpec.stencil}\``,
+    `- **Fractional Convention (\`mu\`):** ${c.catmullRomSpec.fractionalConvention}`,
+    `- **Circular Wraparound:** ${c.catmullRomSpec.wraparoundRule}`,
+    `- **Guard Samples / Causal Bounds:** \`guard = ${c.catmullRomSpec.guardSamples}\`, \`minCausalDelay = ${c.catmullRomSpec.minCausalDelaySamples}\`, \`maxDelay = ${c.catmullRomSpec.maxDelayRule}\``,
+    `- **Exact Integer Path (\`mu == 0\`):** ${c.catmullRomSpec.exactIntegerPath}`,
+    `- **Zero Depth / Inactive Line Behavior:** ${c.catmullRomSpec.zeroDepthOrInactiveBehavior}`,
+    ``,
+    `### 5.2 Deterministic Sine LUT Oscillator (\`src/dsp/modulation/oscillators.ts\`)`,
+    `- **Waveform & Table:** ${c.oscillatorSpec.waveform} (\`size = ${c.oscillatorSpec.lutSize}\`, \`length = ${c.oscillatorSpec.lutLength}\`)`,
+    `- **Generation:** \`${c.oscillatorSpec.generationFormula}\``,
+    `- **Linear Lookup:** \`${c.oscillatorSpec.linearLookupFormula}\``,
+    `- **Phase Increment & Wrap:** \`${c.oscillatorSpec.phaseIncrementFormula}\`; \`${c.oscillatorSpec.phaseWrapRule}\``,
+    `- **Advance Order:** ${c.oscillatorSpec.advanceOrder}`,
+    `- **Reset Behavior:** ${c.oscillatorSpec.resetBehavior}`,
+    `- **Smoothing Policy:** \`defaultTauMs = ${c.smoothingPolicy.defaultTauMs} ms\`, \`absorptionSmoothTauMs = ${c.smoothingPolicy.absorptionSmoothTauMs} ms\`, \`absorptionUpdateStrideSamples = ${c.smoothingPolicy.absorptionUpdateStrideSamples}\`, \`modulationDepthSmoothTauMs = ${c.smoothingPolicy.modulationDepthSmoothTauMs} ms\``,
+    ``,
+    `---`,
+    ``,
+    `## 6. Complete Resource Inventory (M3.5.0-H — Shared Tables Accounted Explicitly)`,
     ``,
     `| Category | Bytes | KiB | Notes |`,
     `| --- | ---: | ---: | --- |`,
@@ -1697,9 +1872,9 @@ export function renderCompactSignatureDspSpecMarkdown(pkg: SignatureReferencePac
     ``,
     `---`,
     ``,
-    `## 6. Reference Fixtures & Float32 Parity`,
+    `## 7. Reference Fixtures, Binary PCM & Float32 Parity`,
     ``,
-    `All **${pkg.fixtures.length} reference fixtures** (\`F01_silence\` through \`F14_long_stress\`) plus internal FDN checkpoints are stored in \`reference/signature/v1/fixtures/\`.`,
+    `All **${pkg.fixtures.length} reference fixtures** (\`F01_silence\` through \`F14_long_stress\`) are stored as integral binary IEEE-754 Float32 LE planar PCM with SHA-256 hashes and real executor Reference Traces in \`reference/signature/v1.1/\` (legacy v1 summary preserved in \`reference/signature/v1/\`).`,
     ``,
     `| Float32 Parity Fixture | Max Abs Err | RMS Err | SNR (dB) | Correlation | Onset Parity | Energy Dev (dB) | Pass |`,
     `| --- | ---: | ---: | ---: | ---: | :---: | ---: | :---: |`,

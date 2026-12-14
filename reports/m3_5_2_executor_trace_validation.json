@@ -5,12 +5,12 @@
     "gitMetadataAvailable": false,
     "commitSha": "unavailable_no_git_in_sandbox",
     "branch": null,
-    "timestampIso": "2026-12-14T01:00:45.267Z",
+    "timestampIso": "2026-12-14T16:43:53.049Z",
     "sampleRate": 48000,
     "blockSize": 128
   },
   "executorVersion": "candles-causal-executor-m2.2.0",
-  "effectiveConfigDigest": "d8f0192094b04e54c93686f70cef5a0a",
+  "effectiveConfigDigest": "d51aa57d1684f24730c1aa5685b7f4da",
   "traceFixtures": [
     {
       "fixtureId": "F04_center_impulse",

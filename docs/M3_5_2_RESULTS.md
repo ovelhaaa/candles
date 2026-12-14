@@ -6,7 +6,7 @@ Milestone **M3.5.2** audits and fixes every technical defect discovered after M3
 
 | Classification Field | Measured Status |
 | --- | --- |
-| Target Algorithm | `sig-v1-selective` (`1.0.0`), digest `d8f0192094b04e54c93686f70cef5a0a` |
+| Target Algorithm | `sig-v1-selective` (`1.0.0`), digest `d51aa57d1684f24730c1aa5685b7f4da` |
 | Reference Package | `reference/signature/v1.1/` (`packageFormatVersion: 1.1.0`, 59 SHA-256 files) |
 | **`portReadinessStatus`** | **`NATIVE_PORT_READY`** *(maximum allowed status for M3.5.2)* |
 | `humanListeningStatus` | `LISTENING_QUALIFICATION_PENDING` |
