@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { analyzeSustainedToneSidebands } from '../../src/dsp/modulation/pitchAnalysis';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -267,4 +268,25 @@ test('M3.5.0-I: All 38 historical presets remain present with deterministic cano
     assert.equal(fp1.digest, fp2.digest);
     assert.equal(fp1.digest.length, 32);
   }
+});
+
+test('M3.5.1: legacy golden verification schema is accepted without hiding regressions', () => {
+  const report = { overallStatus: 'PASS', summary: { totalPresets: 9, bitExactCount: 9, regressionCount: 0 } };
+  assert.equal(evaluateBaselineGate({ rawJsonOrObject: report, expectedCount: 9 }).status, 'PASS');
+  assert.equal(evaluateBaselineGate({ rawJsonOrObject: { ...report, summary: { ...report.summary, regressionCount: 1 } }, expectedCount: 9 }).status, 'FAIL');
+  assert.equal(evaluateBaselineGate({ rawJsonOrObject: { ...report, summary: { ...report.summary, regressionCount: -1 } }, expectedCount: 9 }).status, 'FAIL');
+  assert.equal(evaluateBaselineGate({ rawJsonOrObject: { ...report, summary: { totalPresets: 9, bitExactCount: 9 } }, expectedCount: 9 }).status, 'FAIL');
+});
+
+test('M3.5.1: sideband probe rejects reversed arguments and measures a known spur', () => {
+  const sampleRate = 8192;
+  const tone = new Float32Array(sampleRate);
+  for (let i = 0; i < tone.length; i++) {
+    tone[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / sampleRate) +
+      0.05 * Math.sin(2 * Math.PI * 470 * i / sampleRate);
+  }
+  assert.throws(() => analyzeSustainedToneSidebands(tone, sampleRate, 440), RangeError);
+  const result = analyzeSustainedToneSidebands(tone, 440, sampleRate, { fftSize: sampleRate, startSample: 0 });
+  assert.ok(Math.abs(result.sidebandToCarrierDb + 20) < 0.3, `Expected -20 dB, got ${result.sidebandToCarrierDb}`);
+  assert.equal(result.peakSidebandOffsetHz, 30);
 });

@@ -1483,13 +1483,41 @@ export function validateReferencePackageRoundTrip(
   errors: string[];
 } {
   const errors: string[] = [];
-  const reExtracted = extractEffectiveSignatureConfig(candidate, {
-    sampleRate: pkg.effectiveConfig.sampleRate,
-    blockSize: pkg.effectiveConfig.referenceBlockSize,
+  // Exercise the serialized representation rather than recompiling the caller's
+  // original graph. The registered candidate supplies identity/metadata only.
+  const imported: SignatureReferencePackage = JSON.parse(JSON.stringify(pkg));
+  const digest = (value: unknown) => computeDeterministicDigestHex(canonicalStringify(value));
+  const { effectiveConfigDigest: embeddedDigest, ...configBody } = imported.effectiveConfig;
+  const d = imported.manifest.digests;
+  const packageIntegrityMatch =
+    imported.manifest.schemaVersion === REFERENCE_PACKAGE_SCHEMA_VERSION &&
+    imported.manifest.candidateId === candidate.id &&
+    imported.manifest.candidateVersion === candidate.version &&
+    d.graphDigest === digest(imported.graph) &&
+    d.graphDigest === digest({ nodes: candidate.nodes, edges: candidate.edges }) &&
+    d.graphIrDigest === digest(imported.graphIr) &&
+    d.effectiveConfigDigest === embeddedDigest &&
+    d.effectiveConfigDigest === digest(configBody) &&
+    d.matricesDigest === digest(imported.matrices) &&
+    d.absorptionDigest === digest(imported.absorption) &&
+    d.modulationDigest === digest(imported.modulation) &&
+    d.fixturesDigest === digest(imported.fixtures);
+  if (!packageIntegrityMatch) {
+    return { passed: false, checks: { packageIntegrityMatch }, errors: ['Serialized reference package identity or digest mismatch.'] };
+  }
+  const importedCandidate: SignatureSeriesCandidate = {
+    ...candidate,
+    nodes: imported.graph.nodes,
+    edges: imported.graph.edges,
+  };
+  const reExtracted = extractEffectiveSignatureConfig(importedCandidate, {
+    sampleRate: imported.effectiveConfig.sampleRate,
+    blockSize: imported.effectiveConfig.referenceBlockSize,
   });
 
   const configDigestMatch =
-    reExtracted.effectiveConfig.effectiveConfigDigest === pkg.manifest.digests.effectiveConfigDigest;
+    reExtracted.effectiveConfig.effectiveConfigDigest === d.effectiveConfigDigest &&
+    digest(reExtracted.graphIr) === d.graphIrDigest;
   if (!configDigestMatch) errors.push('Recompiled effectiveConfigDigest diverged from manifest digest.');
 
   const tapMatch =
@@ -1503,22 +1531,27 @@ export function validateReferencePackageRoundTrip(
 
   const matricesMatch =
     canonicalStringify(reExtracted.effectiveConfig.fdn.matrixA) === canonicalStringify(pkg.matrices.matrixA) &&
-    canonicalStringify(reExtracted.effectiveConfig.fdn.matrixC) === canonicalStringify(pkg.matrices.matrixC);
+    canonicalStringify(reExtracted.effectiveConfig.fdn.matrixB) === canonicalStringify(pkg.matrices.matrixB) &&
+    canonicalStringify(reExtracted.effectiveConfig.fdn.matrixC) === canonicalStringify(pkg.matrices.matrixC) &&
+    canonicalStringify(reExtracted.effectiveConfig.fdn.matrixD) === canonicalStringify(pkg.matrices.matrixD);
   if (!matricesMatch) errors.push('Feedback/extraction matrices diverged on round-trip.');
 
-  const reFixtures = generateSignatureFixtures(candidate, reExtracted.effectiveConfig, {
-    sampleRate: pkg.effectiveConfig.sampleRate,
-    blockSize: pkg.effectiveConfig.referenceBlockSize,
-    includeLongStress: false,
+  const reFixtures = generateSignatureFixtures(importedCandidate, reExtracted.effectiveConfig, {
+    sampleRate: imported.effectiveConfig.sampleRate,
+    blockSize: imported.effectiveConfig.referenceBlockSize,
+    includeLongStress: imported.fixtures.find((f) => f.id === 'F14_long_stress')?.totalSamples === imported.effectiveConfig.sampleRate * 10,
   });
-  const coreIds = ['F01_silence', 'F02_left_impulse', 'F04_center_impulse', 'F12_reset_reproducibility', 'F13_freeze_transition'];
-  let fixturesMatch = true;
-  for (const id of coreIds) {
-    const a = pkg.fixtures.find((f) => f.id === id);
-    const b = reFixtures.find((f) => f.id === id);
-    if (!a || !b || a.outputDigestHex !== b.outputDigestHex) {
+  const fixtureIds = new Set(imported.fixtures.map((f) => f.id));
+  const all14FixturesPresent = imported.fixtures.length === 14 && fixtureIds.size === 14 &&
+    reFixtures.every((f) => fixtureIds.has(f.id));
+  let fixturesMatch = all14FixturesPresent;
+  // Compare every record, including automation metadata, checkpoints and
+  // measured metrics; the existing audio digest is still sparse/quantized.
+  for (const expected of reFixtures) {
+    const actual = imported.fixtures.find((f) => f.id === expected.id);
+    if (!actual || canonicalStringify(actual) !== canonicalStringify(expected)) {
       fixturesMatch = false;
-      errors.push(`Fixture ${id} digest diverged on round-trip.`);
+      errors.push(`Fixture ${expected.id} record diverged on round-trip.`);
     }
   }
 
@@ -1526,13 +1559,14 @@ export function validateReferencePackageRoundTrip(
   if (!float32AllPassed) errors.push('One or more Float32 parity checks exceeded pre-declared tolerances.');
 
   const checks = {
+    packageIntegrityMatch,
     configDigestMatch,
     tapMatch,
     coeffsMatch,
     matricesMatch,
     fixturesMatch,
     float32AllPassed,
-    all14FixturesPresent: pkg.fixtures.length === 14,
+    all14FixturesPresent,
   };
 
   return {

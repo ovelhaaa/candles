@@ -332,7 +332,12 @@ export function evaluateVisualReverbGraph(
   if (runPitchBattery) {
     const execTone = createCausalExecutor();
     execTone.prepare(compiled.ir, { enableParamSmoothing: false, telemetryMode: 'offline' });
-    const toneLen = Math.floor(sampleRate * 2.5);
+    // Measure actual near-carrier energy after a settling interval. At 48 kHz
+    // 2^20 samples give 0.046 Hz/bin (the BH carrier exclusion is +/-4 bins).
+    // Closer components remain unresolved; this is not total FM sideband energy.
+    const fftSize = 2 ** 20;
+    const settleSamples = Math.ceil(sampleRate * Math.max(3, durationSec));
+    const toneLen = settleSamples + fftSize;
     const tInL = new Float32Array(toneLen);
     const tInR = new Float32Array(toneLen);
     const tOutL = new Float32Array(toneLen);
@@ -353,8 +358,10 @@ export function evaluateVisualReverbGraph(
       );
     }
     execTone.dispose();
-    const sb = analyzeSustainedToneSidebands(tOutL, sampleRate, 440, { startSample: Math.floor(sampleRate * 1.0) });
-    sustainedToneSidebandRatioDb = Number.isFinite(sb.sidebandToCarrierDb) ? Number(sb.sidebandToCarrierDb.toFixed(2)) : null;
+    const sb = analyzeSustainedToneSidebands(tOutL, 440, sampleRate, { startSample: settleSamples, fftSize });
+    // A missing/very weak carrier is not a meaningful ratio.
+    sustainedToneSidebandRatioDb = sb.carrierLevelDb > -120 && Number.isFinite(sb.sidebandToCarrierDb)
+      ? Number(sb.sidebandToCarrierDb.toFixed(2)) : null;
   }
 
   return {

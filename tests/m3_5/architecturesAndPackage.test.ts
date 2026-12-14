@@ -143,6 +143,15 @@ test('Reference DSP Package (Signature Selective v1) builds 14 fixtures, passes 
 
   const rt = validateReferencePackageRoundTrip(pkg, sig);
   assert.equal(rt.passed, true, `Round-trip failed: ${rt.errors.join('; ')}`);
+  const corruptFixture: typeof pkg = JSON.parse(JSON.stringify(pkg));
+  corruptFixture.fixtures.find((f) => f.id === 'F10_decay_automation')!.outputDigestHex = 'corrupted';
+  assert.equal(validateReferencePackageRoundTrip(corruptFixture, sig).passed, false);
+  const corruptMatrix: typeof pkg = JSON.parse(JSON.stringify(pkg));
+  corruptMatrix.matrices.matrixB.values[0] += 0.1;
+  assert.equal(validateReferencePackageRoundTrip(corruptMatrix, sig).passed, false);
+  const duplicateFixture: typeof pkg = JSON.parse(JSON.stringify(pkg));
+  duplicateFixture.fixtures[13] = duplicateFixture.fixtures[0];
+  assert.equal(validateReferencePackageRoundTrip(duplicateFixture, sig).passed, false);
   assert.ok(pkg.float32PrecisionCheck.every((c) => c.passed), 'Float32 parity checks must pass');
 });
 
